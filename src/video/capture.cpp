@@ -228,6 +228,7 @@ std::unique_ptr<VideoFrame> VideoCapture::capture_frame() {
     // the mapped memory. This also protects against malformed driver results.
     if (buf.index >= static_cast<uint32_t>(num_buffers_)) {
         Logger::error("V4L2 driver returned an invalid buffer index");
+        healthy_.store(false);
         frames_dropped_.fetch_add(1);
         return nullptr;
     }
@@ -237,6 +238,7 @@ std::unique_ptr<VideoFrame> VideoCapture::capture_frame() {
         Logger::error("V4L2 driver returned an invalid buffer payload size");
         if (ioctl(device_fd_, VIDIOC_QBUF, &buf) < 0) {
             Logger::error("Failed to requeue invalid V4L2 buffer: " + std::string(strerror(errno)));
+            healthy_.store(false);
         }
         frames_dropped_.fetch_add(1);
         return nullptr;
@@ -246,7 +248,11 @@ std::unique_ptr<VideoFrame> VideoCapture::capture_frame() {
     auto frame = convert_frame(buffer_ptrs_[buf.index], buf.bytesused);
     if (!frame) {
         // Requeue buffer
-        ioctl(device_fd_, VIDIOC_QBUF, &buf);
+        if (ioctl(device_fd_, VIDIOC_QBUF, &buf) < 0) {
+            Logger::error("Failed to requeue V4L2 buffer after conversion failure: " +
+                          std::string(strerror(errno)));
+            healthy_.store(false);
+        }
         frames_dropped_.fetch_add(1);
         return nullptr;
     }
