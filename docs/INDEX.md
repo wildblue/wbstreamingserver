@@ -13,6 +13,7 @@ This is the authoritative documentation hub for wildblue FPV Streamer.
 | Current build and test evidence | [Build status](BUILD_STATUS.md) |
 | Decisions and authority | [Governance and decisions](GOVERNANCE.md) |
 | Work planned for the next weeks | [Development plan](DEVELOPMENT_PLAN.md) |
+| Parallel engineering lanes and progress policy | [Parallel workstreams](PARALLEL_WORKSTREAMS.md) |
 | How to contribute safely | [Contribution workflow](CONTRIBUTING.md) |
 
 ## Documentation rules
