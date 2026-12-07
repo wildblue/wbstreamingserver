@@ -22,7 +22,7 @@ namespace fpv_streamer {
 struct EncodedFrame {
     std::vector<uint8_t> data;
     int codec_type; // AVMEDIA_TYPE_VIDEO
-    uint64_t timestamp;
+    uint64_t timestamp; // 90 kHz RTP clock ticks after VideoEncoder processing
     uint32_t sequence;
     bool is_keyframe;
     int quality;

@@ -828,6 +828,12 @@ std::unique_ptr<EncodedFrame> VideoEncoder::encode_frame(const VideoFrame& frame
     auto encoded_frame = active_encoder_->encode_frame(frame);
     
     if (encoded_frame) {
+        // RTP uses a 90 kHz video clock. Derive monotonic timestamps from the
+        // captured frame sequence and configured frame rate, not encoder PTS units.
+        const int fps = std::max(1, config_.fps);
+        encoded_frame->timestamp =
+            (static_cast<uint64_t>(frame.sequence) * 90000ULL) / static_cast<uint64_t>(fps);
+
         frames_encoded_.fetch_add(1);
         bytes_encoded_.fetch_add(encoded_frame->data.size());
         
