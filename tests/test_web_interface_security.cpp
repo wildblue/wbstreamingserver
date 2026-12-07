@@ -138,6 +138,55 @@ int main() {
         "POST /api/config HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\n\r\n";
     require(exchange_http(web.port, chunked).find("501 Not Implemented") != std::string::npos,
             "unsupported chunked transfer encoding is rejected");
+
+    const std::string extra_request_token =
+        "GET /api/status EXTRA HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n";
+    require(exchange_http(web.port, extra_request_token).find("400 Bad Request") != std::string::npos,
+            "extra request-line tokens are rejected");
+    const std::string invalid_method =
+        "G@T /api/status HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n";
+    require(exchange_http(web.port, invalid_method).find("400 Bad Request") != std::string::npos,
+            "invalid method tokens are rejected");
+    const std::string absolute_target =
+        "GET http://localhost/api/status HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n";
+    require(exchange_http(web.port, absolute_target).find("400 Bad Request") != std::string::npos,
+            "only origin-form request targets are accepted");
+    const std::string malformed_header =
+        "GET /api/status HTTP/1.1\\r\\nHost: localhost\\r\\nBad Header: value\\r\\n\\r\\n";
+    require(exchange_http(web.port, malformed_header).find("400 Bad Request") != std::string::npos,
+            "malformed header names are rejected");
+    const std::string duplicate_host =
+        "GET /api/status HTTP/1.1\\r\\nHost: localhost\\r\\nHost: example.test\\r\\n\\r\\n";
+    require(exchange_http(web.port, duplicate_host).find("400 Bad Request") != std::string::npos,
+            "duplicate headers are rejected");
+    const std::string missing_host =
+        "GET /api/status HTTP/1.1\\r\\n\\r\\n";
+    require(exchange_http(web.port, missing_host).find("400 Bad Request") != std::string::npos,
+            "HTTP/1.1 requires Host");
+    const std::string invalid_escape =
+        "GET /api/%GG HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n";
+    require(exchange_http(web.port, invalid_escape).find("400 Bad Request") != std::string::npos,
+            "malformed percent escapes are rejected");
+    const std::string encoded_nul =
+        "GET /api/%00status HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n";
+    require(exchange_http(web.port, encoded_nul).find("400 Bad Request") != std::string::npos,
+            "decoded NUL and control bytes are rejected");
+    const std::string wrong_status_method =
+        "POST /api/status HTTP/1.1\\r\\nHost: localhost\\r\\nContent-Length: 0\\r\\n\\r\\n";
+    const std::string wrong_status_response = exchange_http(web.port, wrong_status_method);
+    require(wrong_status_response.find("405 Method Not Allowed") != std::string::npos &&
+            wrong_status_response.find("Allow: GET") != std::string::npos,
+            "known API endpoints enforce method allowlists");
+    const std::string wrong_config_method =
+        "PUT /api/config HTTP/1.1\\r\\nHost: localhost\\r\\nContent-Length: 0\\r\\n\\r\\n";
+    const std::string wrong_config_response = exchange_http(web.port, wrong_config_method);
+    require(wrong_config_response.find("405 Method Not Allowed") != std::string::npos &&
+            wrong_config_response.find("Allow: GET, POST") != std::string::npos,
+            "configuration endpoint reports its allowed methods");
+    const std::string trailing_body =
+        "POST /api/config HTTP/1.1\\r\\nHost: localhost\\r\\nContent-Length: 1\\r\\n\\r\\nxy";
+    require(exchange_http(web.port, trailing_body).find("400 Bad Request") != std::string::npos,
+            "bytes beyond declared Content-Length are rejected");
     server.stop();
 
     web.enable_authentication = true;
