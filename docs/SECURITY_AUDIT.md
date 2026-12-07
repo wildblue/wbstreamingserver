@@ -1,8 +1,8 @@
 # Web management security audit
 
 **Reviewed:** 2026-12-07  
-**Branch:** fix/web-security-baseline  
-**Status:** Containment implementation and dedicated HTTP security tests are in progress; the new test suite has not yet passed CI.
+**Implementation branch:** fix/http-parser-hardening  
+**Status:** Containment and HTTP parser hardening pass the current x86_64 and aarch64 CI security-test gate (run #47926020805). This is not a complete remote-management security solution; release blockers remain.
 
 ## Confirmed findings
 
