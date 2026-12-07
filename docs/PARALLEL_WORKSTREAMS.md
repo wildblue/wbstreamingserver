@@ -128,3 +128,9 @@ The branch table above describes the older PR stack and is historical. The clean
 - **Lane 2 / transport:** PR #10 passed RTP/UDP decode on both architectures in run #47925492536. PR #12 now adds independent packet validation; run #47927329967 was still active at last check.
 - **Lane 4 / security:** PR #9's corrected expanded HTTP parser suite passed both architectures in run #47926020805. Authentication/TLS/CSRF remain critical.
 - **Lane 0 / CI:** build, raw UDP decode, RTP decode and synthetic V4L2 conversion have green evidence on both architectures. The job summary's shell backtick formatting still needs cleanup in a later CI maintenance commit.
+
+
+### Transport lane — packet-level validation complete
+- PR #12 run [#47927938770](https://github.com/wildblue/wbstreamingserver/actions/runs/47927938770) passed on both architectures. The independent proxy validated RTP headers, sequence/SSRC/timestamps, marker bits and FU-A fragmentation while forwarding to FFmpeg.
+- The earlier run #47927329967 failed because the proxy stopped too early; the corrected lifecycle is in the passing run.
+- Next: dedicated Annex-B start-code and sequence-wrap tests, then a real wfb_tx/wfb_rx link. No WFB-NG support claim until that interoperability gate passes.
