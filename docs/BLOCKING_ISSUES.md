@@ -100,3 +100,21 @@ None for the next software-only tasks. Physical camera/board validation will req
 ### BLK-003 transport verification update
 - PR #12 and [run #47927938770](https://github.com/wildblue/wbstreamingserver/actions/runs/47927938770) now validate RTP v2 headers, 1200-byte packet ceiling, payload type, SSRC stability, contiguous sequence numbers, timestamp grouping, marker placement and H.264 FU-A fragmentation while FFmpeg decodes the forwarded stream on both architectures.
 - This is still a synthetic loopback test. Packet loss/reordering, long-run stability, radio FEC/recovery, wfb_tx/wfb_rx interoperability and RF hardware qualification remain open.
+
+
+## Updated evidence and remaining release gates — 2026-12-07
+
+### BLK-003 — revised scope after synthetic transport tests
+Synthetic end-to-end decode is now demonstrated, so the older evidence sentence above that says no end-to-end decode is established is superseded. PR #7 raw UDP run [#47922329211](https://github.com/wildblue/wbstreamingserver/actions/runs/47922329211) and PR #10 RTP/UDP run [#47925492536](https://github.com/wildblue/wbstreamingserver/actions/runs/47925492536) passed on x86_64 and aarch64. PR #12 run [#47927938770](https://github.com/wildblue/wbstreamingserver/actions/runs/47927938770) additionally validates RTP v2 headers, payload type, packet-size ceiling, SSRC, sequence continuity, timestamp grouping, marker placement and FU-A fragmentation while FFmpeg decodes the stream. **Remaining:** packet loss/reordering, jitter, long-duration operation, bounded queues/backpressure, recovery behavior and RF conditions. BLK-003 remains open until those are measured.
+
+### BLK-001 — V4L2 hosted test evidence
+PR #11 run [#47926281087](https://github.com/wildblue/wbstreamingserver/actions/runs/47926281087) passed synthetic single-planar pixel-format conversion tests and the synthetic end-to-end gate on both architectures. This does not close the physical camera requirement; test a real device/driver/kernel through capture, encode, transport and receiver decode.
+
+### BLK-009 — parser regression suite
+PR #9 run [#47926020805](https://github.com/wildblue/wbstreamingserver/actions/runs/47926020805) passed the strict parser and method-validation regression suite on both architectures. Keep integration/review status separate from test status. BLK-006 remains critical because authentication/session security, CSRF, TLS or a supported TLS-proxy deployment model are still incomplete.
+
+### WFB-NG and licensing
+PR #13 updates the architecture document on top of the RTP branch; it is documentation only. No `wfb_tx`/`wfb_rx` interoperability or RF evidence exists. BLK-002 and BLK-010 remain critical/high and open respectively. Do not bundle or link GPLv3-or-later components until the distribution boundary is reviewed.
+
+### Current owner action
+No immediate owner action is required for the next software-only tests. Physical camera/board tests will require the hardware to be made available. No merges or releases have been performed.
