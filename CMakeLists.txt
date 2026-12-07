@@ -97,6 +97,7 @@ add_executable(fpv-streamer
     src/server/server.cpp
     src/streaming/stream_manager.cpp
     src/video/capture.cpp
+    src/video/pixel_converter.cpp
     src/video/encoder.cpp
     src/video/compression.cpp
     src/video/stereo_compositor.cpp
@@ -170,6 +171,19 @@ target_link_libraries(fpv-test-runner
     pthread
     dl
 )
+
+# Camera pixel-format conversion tests (no physical V4L2 device required)
+enable_testing()
+add_executable(fpv-pixel-converter-test
+    tests/test_pixel_converter.cpp
+    src/video/pixel_converter.cpp
+)
+target_include_directories(fpv-pixel-converter-test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${OpenCV_INCLUDE_DIRS}
+)
+target_link_libraries(fpv-pixel-converter-test ${OpenCV_LIBS})
+add_test(NAME v4l2-pixel-conversion COMMAND fpv-pixel-converter-test)
 
 # Add hardware-specific libraries to test runner
 if(ROCKCHIP_MPP_LIBRARY)
