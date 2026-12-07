@@ -64,3 +64,18 @@ Append new entries; do not overwrite history. Record failed runs too, including 
 4. Upload concise test logs and receiver output as artifacts on failure.
 5. Split quick compile, unit/integration, and hardware-specific workflows so a failure in one lane does not block unrelated work.
 6. Keep hardware jobs opt-in or self-hosted; never pretend generic hosted runners emulate vendor media hardware.
+
+
+## End-to-end and security verification — 2026-12-07
+
+| Run | Branch / PR | Result | Verified scope |
+|---|---|---|---|
+| [#47922329211](https://github.com/wildblue/wbstreamingserver/actions/runs/47922329211) | `test/udp-e2e-current` / PR #7 | x86_64 + aarch64 passed | Actual server → H.264 software encode → raw UDP → FFmpeg receiver decode; clean shutdown; logs and build artifacts uploaded. |
+| [#47923072257](https://github.com/wildblue/wbstreamingserver/actions/runs/47923072257) | `fix/web-security-current` / PR #8 | x86_64 + aarch64 passed | Web-management containment CTest, compile, CLI smoke test, raw UDP end-to-end decode and artifacts. |
+| [#47925258356](https://github.com/wildblue/wbstreamingserver/actions/runs/47925258356) | `fix/http-parser-hardening` / PR #9 | Failed on both architectures | CTest failed at the first new negative case because the test strings contained escaped backslashes instead of actual CRLF. Product compilation passed. Corrected in commit `4270622613518979edfdc3ffed8abb72ee77b696`. |
+| [#47926020805](https://github.com/wildblue/wbstreamingserver/actions/runs/47926020805) | `fix/http-parser-hardening` / PR #9 | x86_64 + aarch64 passed | Expanded strict HTTP parser/method tests, compile, CLI smoke test, raw UDP end-to-end decode, artifacts. |
+| [#47925492536](https://github.com/wildblue/wbstreamingserver/actions/runs/47925492536) | `feature/rtp-udp-packetization` / PR #10 | x86_64 + aarch64 passed | Actual server → H.264 RTP/UDP packetization → FFmpeg SDP receiver decode; both logs explicitly report frame decode and clean shutdown. |
+
+The initial PR #9 test failure is retained in the ledger rather than erased. It was a test-harness escaping defect, corrected by the commit above and verified by the successful rerun.
+
+The V4L2 camera work is in [PR #11](https://github.com/wildblue/wbstreamingserver/pull/11). At the last status check, both architecture jobs were still in dependency installation; no result is claimed here until that run completes.
