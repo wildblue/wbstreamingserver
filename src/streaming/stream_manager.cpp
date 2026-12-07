@@ -117,7 +117,7 @@ bool WFBStream::send_frame(const EncodedFrame& frame) {
 }
 
 bool WFBStream::send_rtp_h264_frame(const EncodedFrame& frame) {
-    std::vector<rtp::H264PayloadPacket> payloads;
+    std::vector<rtp::RtpPayloadPacket> payloads;
     std::string packetize_error;
     if (!rtp::packetize_h264_annexb(frame.data, payloads, &packetize_error)) {
         Logger::warn("RTP/H.264 packetization failed: " + packetize_error);
