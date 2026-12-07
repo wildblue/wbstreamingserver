@@ -98,6 +98,24 @@ void test_nv12_and_rgb() {
                                                rgb.data(), rgb.size(), output, error);
     require(rgb_ok, error.c_str());
     require(output.size() == 24, "RGB24 converts to I420");
+
+    std::vector<uint8_t> nv21(stride * height * 3 / 2, 128);
+    for (int y = 0; y < height; ++y)
+        for (int x = 0; x < width; ++x)
+            nv21[y * stride + x] = 100;
+    const bool nv21_ok = convert_v4l2_to_yuv420(V4L2_PIX_FMT_NV21, width, height, stride,
+                                                nv21.data(), nv21.size(), output, error);
+    require(nv21_ok, error.c_str());
+    require(output.size() == 24, "NV21 converts to tightly packed I420");
+
+    std::vector<uint8_t> bgr(width * height * 3, 0);
+    for (size_t i = 0; i < bgr.size(); i += 3) {
+        bgr[i] = 0; bgr[i + 1] = 0; bgr[i + 2] = 255;
+    }
+    const bool bgr_ok = convert_v4l2_to_yuv420(V4L2_PIX_FMT_BGR24, width, height, width * 3,
+                                               bgr.data(), bgr.size(), output, error);
+    require(bgr_ok, error.c_str());
+    require(output.size() == 24, "BGR24 converts to I420");
 }
 
 void test_mjpeg() {
@@ -124,6 +142,15 @@ void test_invalid_inputs() {
     require(!convert_v4l2_to_yuv420(V4L2_PIX_FMT_H264, 4, 2, 0,
                                     source.data(), source.size(), output, error),
             "compressed H264 input rejected until decoder support exists");
+}    require(!convert_v4l2_to_yuv420(V4L2_PIX_FMT_NV12, 4, 4, 5,
+                                    source.data(), source.size(), output, error),
+            "odd NV12 stride rejected");
+    require(!convert_v4l2_to_yuv420(V4L2_PIX_FMT_YUYV, 4, 2, 9,
+                                    source.data(), source.size(), output, error),
+            "odd packed 4:2:2 stride rejected");
+    require(!convert_v4l2_to_yuv420(V4L2_PIX_FMT_YUV420, 4, 4, 6,
+                                    source.data(), source.size(), output, error),
+            "truncated planar YUV420 buffer rejected");
 }
 } // namespace
 
