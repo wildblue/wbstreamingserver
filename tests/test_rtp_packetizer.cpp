@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-using fpv_streamer::rtp::H264PayloadPacket;
+using fpv_streamer::rtp::RtpPayloadPacket;
 using fpv_streamer::rtp::make_rtp_packet;
 using fpv_streamer::rtp::packetize_h264_annexb;
 
@@ -25,7 +25,7 @@ int main() {
         0,0,0,1, 0x67,0x42,0x00,0x1e,
         0,0,1, 0x68,0xce,0x06
     };
-    std::vector<H264PayloadPacket> packets;
+    std::vector<RtpPayloadPacket> packets;
     std::string error;
     check(packetize_h264_annexb(mixed, packets, &error), "mixed Annex-B start codes accepted");
     check(packets.size() == 2, "two NAL units produce two single-NAL packets");
@@ -60,7 +60,7 @@ int main() {
     }
 
     // RTP header fields and 16-bit sequence-number wrap.
-    H264PayloadPacket tiny{{0x65,0xaa}, true};
+    RtpPayloadPacket tiny{{0x65,0xaa}, true};
     const auto last = make_rtp_packet(tiny, 65535, 0x12345678, 0x90abcdef);
     const auto wrapped = make_rtp_packet(tiny, static_cast<uint16_t>(65535 + 1), 0x12345678, 0x90abcdef);
     check(last.size() == 14 && last[0] == 0x80 && last[1] == 0x80 + 96,

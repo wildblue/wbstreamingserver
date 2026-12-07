@@ -1,5 +1,6 @@
 #include "streaming/stream_manager.h"
 #include "streaming/h264_rtp_packetizer.h"
+#include "streaming/h265_rtp_packetizer.h"
 #include "utils/utils.h"
 #include <algorithm>
 #include <cstring>
@@ -77,12 +78,11 @@ bool WFBStream::send_frame(const EncodedFrame& frame) {
         return false;
     }
 
-    if (config_.protocol == "rtp") {
-        return send_rtp_h264_frame(frame);
-    }
+    if (config_.protocol == "rtp" || config_.protocol == "rtp-h264") return send_rtp_h264_frame(frame);
+    if (config_.protocol == "rtp-h265") return send_rtp_h265_frame(frame);
     if (config_.protocol != "udp") {
         Logger::error("Unsupported stream protocol '" + config_.protocol +
-                      "'. Supported modes are udp and rtp; WFB-ng is not implemented.");
+                      "'. Supported modes are udp, rtp (H.264) and rtp-h265 (HEVC); WFB-ng is not implemented.");
         return false;
     }
 
@@ -117,7 +117,7 @@ bool WFBStream::send_frame(const EncodedFrame& frame) {
 }
 
 bool WFBStream::send_rtp_h264_frame(const EncodedFrame& frame) {
-    std::vector<rtp::H264PayloadPacket> payloads;
+    std::vector<rtp::RtpPayloadPacket> payloads;
     std::string packetize_error;
     if (!rtp::packetize_h264_annexb(frame.data, payloads, &packetize_error)) {
         Logger::warn("RTP/H.264 packetization failed: " + packetize_error);
@@ -145,6 +145,21 @@ bool WFBStream::send_rtp_h264_frame(const EncodedFrame& frame) {
         packets_sent_.fetch_add(1);
         total_bytes_sent_.fetch_add(static_cast<uint64_t>(sent));
         last_packet_time_ = std::chrono::high_resolution_clock::now();
+    }
+    return true;
+}
+
+bool WFBStream::send_rtp_h265_frame(const EncodedFrame& frame) {
+    std::vector<rtp::RtpPayloadPacket> payloads;std::string error;
+    if(!rtp::packetize_h265_annexb(frame.data,payloads,&error)){Logger::warn("RTP/HEVC packetization failed: "+error);return false;}
+    const uint32_t timestamp=static_cast<uint32_t>(frame.timestamp); // 90 kHz clock per RFC 7798
+    for(const auto& payload:payloads){
+        const uint16_t sequence=current_sequence_.fetch_add(1);
+        const auto packet=rtp::make_rtp_packet(payload,sequence,timestamp,rtp_ssrc_);
+        const ssize_t sent=sendto(socket_fd_,packet.data(),packet.size(),0,reinterpret_cast<const sockaddr*>(&target_addr_),sizeof(target_addr_));
+        if(sent!=static_cast<ssize_t>(packet.size())){Logger::warn("RTP/HEVC UDP send failed: "+std::string(strerror(errno)));return false;}
+        {std::lock_guard<std::mutex> lock(stats_mutex_);stats_.packets_sent++;stats_.fragments_sent++;stats_.bytes_sent+=static_cast<uint64_t>(sent);stats_.current_sequence=static_cast<uint16_t>(sequence+1);}
+        packets_sent_.fetch_add(1);total_bytes_sent_.fetch_add(static_cast<uint64_t>(sent));last_packet_time_=std::chrono::high_resolution_clock::now();
     }
     return true;
 }

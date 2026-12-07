@@ -11,6 +11,7 @@
 #include <libavutil/frame.h>
 #include <libavutil/mem.h>
 #include <libavutil/error.h>
+#include <libavutil/mathematics.h>
 #include <sys/mman.h>
 #include <linux/v4l2-subdev.h>
 #include <linux/media.h>
@@ -502,13 +503,8 @@ bool SoftwareEncoder::setup_encoder() {
         codec = avcodec_find_encoder(AV_CODEC_ID_H264);
     } else if (encoder_type_ == "h265") {
         codec = avcodec_find_encoder(AV_CODEC_ID_HEVC);
-        if (codec) {
-            Logger::info("Using H.265/HEVC encoder");
-        } else {
-            Logger::warn("H.265/HEVC encoder not available, falling back to H.264");
-            encoder_type_ = "h264";
-            codec = avcodec_find_encoder(AV_CODEC_ID_H264);
-        }
+        if (codec) Logger::info("Using H.265/HEVC encoder");
+        else { Logger::error("H.265/HEVC encoder requested but unavailable"); return false; }
     } else if (encoder_type_ == "mjpeg") {
         codec = avcodec_find_encoder(AV_CODEC_ID_MJPEG);
     } else {
@@ -726,7 +722,8 @@ std::unique_ptr<EncodedFrame> SoftwareEncoder::convert_and_encode(const VideoFra
         // Copy encoded data
         encoded_frame->data.resize(packet_->size);
         memcpy(encoded_frame->data.data(), packet_->data, packet_->size);
-        encoded_frame->timestamp = packet_->pts != AV_NOPTS_VALUE ? packet_->pts : frame.timestamp;
+        const int64_t packet_pts = packet_->pts != AV_NOPTS_VALUE ? packet_->pts : frame_->pts;
+        encoded_frame->timestamp = static_cast<uint64_t>(av_rescale_q(packet_pts, codec_ctx_->time_base, AVRational{1, 90000}));
         encoded_frame->sequence = frame.sequence;
         encoded_frame->is_keyframe = (packet_->flags & AV_PKT_FLAG_KEY) != 0;
         encoded_frame->original_size = frame.data.size();

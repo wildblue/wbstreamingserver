@@ -7,19 +7,15 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "streaming/rtp_packet.h"
 
 namespace fpv_streamer {
 namespace rtp {
 
-struct H264PayloadPacket {
-    std::vector<uint8_t> payload;
-    bool marker = false;
-};
-
 // Convert one Annex-B H.264 access unit into RFC 6184 single-NAL/FU-A payloads.
 // RTP headers are added separately so packetization can be tested without sockets.
 inline bool packetize_h264_annexb(const std::vector<uint8_t>& annex_b,
-                                  std::vector<H264PayloadPacket>& output,
+                                  std::vector<RtpPayloadPacket>& output,
                                   std::string* error = nullptr,
                                   size_t max_rtp_packet_size = 1200) {
     constexpr size_t kRtpHeaderSize = 12;
@@ -90,7 +86,7 @@ inline bool packetize_h264_annexb(const std::vector<uint8_t>& annex_b,
         const uint8_t* data = annex_b.data() + nal.offset;
         const bool last_nal = index + 1 == nals.size();
         if (nal.size <= max_payload) {
-            H264PayloadPacket packet;
+            RtpPayloadPacket packet;
             packet.payload.assign(data, data + nal.size);
             packet.marker = last_nal;
             output.push_back(std::move(packet));
@@ -104,7 +100,7 @@ inline bool packetize_h264_annexb(const std::vector<uint8_t>& annex_b,
         while (offset < nal.size) {
             const size_t chunk = std::min(max_payload - 2, nal.size - offset);
             const bool final = offset + chunk == nal.size;
-            H264PayloadPacket packet;
+            RtpPayloadPacket packet;
             packet.payload.resize(2 + chunk);
             packet.payload[0] = indicator;
             packet.payload[1] = static_cast<uint8_t>(original_type |
@@ -118,27 +114,6 @@ inline bool packetize_h264_annexb(const std::vector<uint8_t>& annex_b,
     }
     if (error) error->clear();
     return !output.empty();
-}
-
-inline std::vector<uint8_t> make_rtp_packet(const H264PayloadPacket& payload,
-                                            uint16_t sequence,
-                                            uint32_t timestamp,
-                                            uint32_t ssrc) {
-    std::vector<uint8_t> packet(12 + payload.payload.size());
-    packet[0] = 0x80;
-    packet[1] = static_cast<uint8_t>((payload.marker ? 0x80 : 0x00) | 96);
-    packet[2] = static_cast<uint8_t>(sequence >> 8);
-    packet[3] = static_cast<uint8_t>(sequence);
-    packet[4] = static_cast<uint8_t>(timestamp >> 24);
-    packet[5] = static_cast<uint8_t>(timestamp >> 16);
-    packet[6] = static_cast<uint8_t>(timestamp >> 8);
-    packet[7] = static_cast<uint8_t>(timestamp);
-    packet[8] = static_cast<uint8_t>(ssrc >> 24);
-    packet[9] = static_cast<uint8_t>(ssrc >> 16);
-    packet[10] = static_cast<uint8_t>(ssrc >> 8);
-    packet[11] = static_cast<uint8_t>(ssrc);
-    std::copy(payload.payload.begin(), payload.payload.end(), packet.begin() + 12);
-    return packet;
 }
 
 } // namespace rtp
