@@ -18,6 +18,8 @@
 
 **Priority:** A, with B and documentation in parallel.
 
+**Progress update (7 December):** The synthetic/sample-source end-to-end path is now verified on x86_64 CI: actual server → FFmpeg H.264 → UDP → FFmpeg receiver decode. The remaining Week 1 gate is physical V4L2 capture and hardening the UDP framing/loss behavior.
+
 - Add deterministic synthetic video source suitable for CI.
 - Add an integration test that launches the server, receives UDP, and decodes at least one frame with FFmpeg.
 - Ensure stream startup, encoder failure, send failure, and shutdown are observable.
