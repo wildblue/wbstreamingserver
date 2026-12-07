@@ -79,3 +79,16 @@ The following open PRs are superseded by the clean workstream branches above. Th
 | #6 | #13 | Old WFB-NG design branch replaced by current RTP-aligned service-integration design |
 
 Keep them open for history until the owner decides to close them. No automatic closure or retargeting.
+
+
+## Current coordination update — 2026-12-08
+
+GitHub settings now confirm Issues, Wiki and Discussions are enabled. Six initial standalone tasks have been seeded as Issues #16–#21; see [AGENT_COORDINATION.md](AGENT_COORDINATION.md) for the claim/handoff protocol and queue policy.
+
+New open PRs after the prior snapshot:
+- PR #14 adds focused H.264 RTP packetizer unit coverage; base is `feature/rtp-udp-packetization`.
+- PR #15 adds RFC 7798 HEVC RTP packetization; head `feature/hevc-rtp-packetization`, base `test/rtp-packetizer-unit-tests`. This is intentionally stacked on PR #14 because it reuses the shared RTP header/payload helper.
+
+As verified 2026-12-08, PR #15's latest head is `5df6d1166d1037cab920c4fa488a2365f41ce6f2`. Actions run #152 is still in progress: x86_64 has passed dependency installation, configure, compilation, RTP packetizer CTests, CLI smoke test and H.264 RTP receiver decode; H.265 RTP receiver decode is active. aarch64 has completed checkout and is still installing dependencies. Do not claim the HEVC change green until both jobs complete successfully.
+
+The repository has 15 open PRs (#1–#15). Several are deliberately stacked; agents must inspect current base/head ancestry before retargeting. The six seeded issues are additional queue entries, not permission to duplicate work already represented by open PRs.
