@@ -13,6 +13,7 @@ WFBStream::WFBStream(const StreamConfig& config)
     : config_(config)
     , socket_fd_(-1)
     , target_port_(config.port)
+    , rtp_ssrc_(static_cast<uint32_t>(::getpid()) ^ 0x57424650u)
     , running_(false)
     , connected_(false) {
     
@@ -75,14 +76,17 @@ bool WFBStream::send_frame(const EncodedFrame& frame) {
         return false;
     }
 
+    if (config_.protocol == "rtp") {
+        return send_rtp_h264_frame(frame);
+    }
     if (config_.protocol != "udp") {
         Logger::error("Unsupported stream protocol '" + config_.protocol +
-                      "'. WFB-ng transport is not implemented; use protocol=udp.");
+                      "'. Supported modes are udp and rtp; WFB-ng is not implemented.");
         return false;
     }
 
-    // Raw H.264/H.265/MJPEG elementary-stream bytes are sent in UDP datagrams.
-    // 1200 bytes avoids IP fragmentation on common Ethernet/Wi-Fi MTUs.
+    // Legacy raw elementary-stream UDP mode. This is not RTP and is not
+    // suitable as the input to wfb_tx; use protocol=rtp for that path.
     constexpr size_t max_datagram = 1200;
     size_t offset = 0;
     while (offset < frame.data.size()) {
@@ -108,6 +112,143 @@ bool WFBStream::send_frame(const EncodedFrame& frame) {
 
     current_sequence_.fetch_add(1);
     last_packet_time_ = std::chrono::high_resolution_clock::now();
+    return true;
+}
+
+bool WFBStream::send_rtp_h264_frame(const EncodedFrame& frame) {
+    constexpr size_t kRtpHeaderSize = 12;
+    constexpr size_t kMaxRtpPacketSize = 1200;
+    constexpr size_t kMaxPayloadSize = kMaxRtpPacketSize - kRtpHeaderSize;
+    constexpr uint8_t kPayloadType = 96;
+    constexpr uint8_t kFuAType = 28;
+
+    struct NalUnit { size_t offset; size_t size; };
+
+    auto find_start_code = [&](size_t from, size_t& code_size) -> size_t {
+        for (size_t i = from; i + 2 < frame.data.size(); ++i) {
+            if (i + 3 < frame.data.size() &&
+                frame.data[i] == 0 && frame.data[i + 1] == 0 &&
+                frame.data[i + 2] == 0 && frame.data[i + 3] == 1) {
+                code_size = 4;
+                return i;
+            }
+            if (frame.data[i] == 0 && frame.data[i + 1] == 0 && frame.data[i + 2] == 1) {
+                code_size = 3;
+                return i;
+            }
+        }
+        code_size = 0;
+        return std::string::npos;
+    };
+
+    std::vector<NalUnit> nals;
+    size_t code_size = 0;
+    size_t start = find_start_code(0, code_size);
+    if (start == std::string::npos) {
+        Logger::warn("RTP/H.264 mode requires Annex-B start codes");
+        return false;
+    }
+    for (size_t i = 0; i < start; ++i) {
+        if (frame.data[i] != 0) {
+            Logger::warn("Unexpected data before first H.264 start code");
+            return false;
+        }
+    }
+
+    while (start != std::string::npos) {
+        const size_t nal_start = start + code_size;
+        size_t next_code_size = 0;
+        const size_t next_start = find_start_code(nal_start, next_code_size);
+        size_t nal_end = next_start == std::string::npos ? frame.data.size() : next_start;
+        while (nal_end > nal_start && frame.data[nal_end - 1] == 0) {
+            --nal_end;
+        }
+        if (nal_end > nal_start) {
+            const uint8_t nal_header = frame.data[nal_start];
+            const uint8_t nal_type = nal_header & 0x1f;
+            if ((nal_header & 0x80) != 0 || nal_type == 0 || nal_type > 23) {
+                Logger::warn("Invalid or unsupported H.264 NAL unit in RTP packetizer");
+                return false;
+            }
+            nals.push_back({nal_start, nal_end - nal_start});
+        }
+        start = next_start;
+        code_size = next_code_size;
+    }
+
+    if (nals.empty()) {
+        Logger::warn("No H.264 NAL units found for RTP packetization");
+        return false;
+    }
+
+    const uint32_t rtp_timestamp = static_cast<uint32_t>(frame.timestamp);
+    auto send_payload = [&](const uint8_t* payload, size_t payload_size, bool marker) -> bool {
+        std::vector<uint8_t> packet(kRtpHeaderSize + payload_size);
+        packet[0] = 0x80;
+        packet[1] = static_cast<uint8_t>((marker ? 0x80 : 0x00) | kPayloadType);
+        const uint16_t sequence = current_sequence_.fetch_add(1);
+        packet[2] = static_cast<uint8_t>(sequence >> 8);
+        packet[3] = static_cast<uint8_t>(sequence);
+        packet[4] = static_cast<uint8_t>(rtp_timestamp >> 24);
+        packet[5] = static_cast<uint8_t>(rtp_timestamp >> 16);
+        packet[6] = static_cast<uint8_t>(rtp_timestamp >> 8);
+        packet[7] = static_cast<uint8_t>(rtp_timestamp);
+        packet[8] = static_cast<uint8_t>(rtp_ssrc_ >> 24);
+        packet[9] = static_cast<uint8_t>(rtp_ssrc_ >> 16);
+        packet[10] = static_cast<uint8_t>(rtp_ssrc_ >> 8);
+        packet[11] = static_cast<uint8_t>(rtp_ssrc_);
+        std::memcpy(packet.data() + kRtpHeaderSize, payload, payload_size);
+
+        const ssize_t sent = sendto(socket_fd_, packet.data(), packet.size(), 0,
+                                    reinterpret_cast<const sockaddr*>(&target_addr_),
+                                    sizeof(target_addr_));
+        if (sent != static_cast<ssize_t>(packet.size())) {
+            Logger::warn("RTP/UDP send failed: " + std::string(strerror(errno)));
+            return false;
+        }
+        {
+            std::lock_guard<std::mutex> lock(stats_mutex_);
+            stats_.packets_sent++;
+            stats_.fragments_sent++;
+            stats_.bytes_sent += static_cast<uint64_t>(sent);
+            stats_.current_sequence = static_cast<uint32_t>(sequence) + 1;
+        }
+        packets_sent_.fetch_add(1);
+        total_bytes_sent_.fetch_add(static_cast<uint64_t>(sent));
+        last_packet_time_ = std::chrono::high_resolution_clock::now();
+        return true;
+    };
+
+    for (size_t nal_index = 0; nal_index < nals.size(); ++nal_index) {
+        const NalUnit& nal = nals[nal_index];
+        const uint8_t* data = frame.data.data() + nal.offset;
+        const bool last_nal = nal_index + 1 == nals.size();
+        if (nal.size <= kMaxPayloadSize) {
+            if (!send_payload(data, nal.size, last_nal)) return false;
+            continue;
+        }
+
+        const uint8_t fu_indicator = static_cast<uint8_t>((data[0] & 0xe0) | kFuAType);
+        const uint8_t nal_type = data[0] & 0x1f;
+        size_t offset = 1;
+        bool first_fragment = true;
+        while (offset < nal.size) {
+            const size_t chunk_size = std::min(kMaxPayloadSize - 2, nal.size - offset);
+            const bool final_fragment = offset + chunk_size == nal.size;
+            std::vector<uint8_t> fu_payload(2 + chunk_size);
+            fu_payload[0] = fu_indicator;
+            fu_payload[1] = static_cast<uint8_t>(nal_type |
+                (first_fragment ? 0x80 : 0x00) |
+                (final_fragment ? 0x40 : 0x00));
+            std::memcpy(fu_payload.data() + 2, data + offset, chunk_size);
+            if (!send_payload(fu_payload.data(), fu_payload.size(), last_nal && final_fragment)) {
+                return false;
+            }
+            first_fragment = false;
+            offset += chunk_size;
+        }
+    }
+
     return true;
 }
 
