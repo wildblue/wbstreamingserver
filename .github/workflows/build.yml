@@ -83,12 +83,26 @@ jobs:
           FPV_TEST_LOG_DIR: ${{ runner.temp }}/fpv-udp-e2e-h265
         run: bash .github/scripts/test_udp_stream.sh 15601 h265
 
+      - name: RTP impairment and sustained receiver test
+        env:
+          FPV_TEST_LOG_DIR: ${{ runner.temp }}/fpv-rtp-impairment
+        run: bash .github/scripts/test_rtp_impairment.sh 15603 15602
+
       - name: Upload end-to-end test logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: fpv-udp-e2e-logs-${{ matrix.arch }}
           path: ${{ runner.temp }}/fpv-udp-e2e-*/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload RTP impairment diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fpv-rtp-impairment-${{ matrix.arch }}
+          path: ${{ runner.temp }}/fpv-rtp-impairment/
           if-no-files-found: ignore
           retention-days: 14
 
