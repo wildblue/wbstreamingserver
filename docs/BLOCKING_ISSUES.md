@@ -1,0 +1,84 @@
+# Blocking issues and release risks
+
+**Updated:** 2026-12-07  
+**Integration branch:** `ci/bring-up-build`  
+**Purpose:** Persistent register of issues that can block a reliable, secure, supportable production release. Update status only when evidence changes.
+
+## Critical blockers
+
+### BLK-002 — WFB-NG transport is not implemented or interoperable
+- **Severity:** Critical
+- **Status:** Open
+- **Evidence:** Current sender uses ordinary UDP carrying encoded elementary-stream bytes. The existing `WFBStream` implementation is a private UDP/FEC-like format, not upstream WFB-NG.
+- **Release impact:** Do not advertise WFB-NG compatibility or rely on WFB-NG link robustness.
+- **Exit criteria:** Interoperate with upstream WFB-NG transmitter/receiver; verify packetization, telemetry, loss/recovery and realistic RF conditions. Review GPLv3-or-later distribution boundary before bundling or linking upstream code.
+
+### BLK-003 — UDP framing, loss recovery and receiver behavior are not production-validated
+- **Severity:** Critical
+- **Status:** Open
+- **Evidence:** Compile and CLI smoke tests pass, but run #115 does not exercise streaming. Raw encoded bytes are sent in UDP chunks; no proven end-to-end receiver decode or robust loss/reassembly behavior is established by this run.
+- **Release impact:** Video delivery, frame integrity, latency and recovery under loss remain unproven.
+- **Exit criteria:** Deterministic sender → receiver integration test that decodes valid frames; documented packet framing; sequence/reassembly/error handling; packet-loss and long-run tests.
+
+### BLK-006 — Web management authentication and exposure controls incomplete
+- **Severity:** Critical
+- **Status:** Open; localhost-only containment required
+- **Evidence:** Authentication is not implemented; current security baseline refuses startup when authentication is requested and binds management listener to loopback. Parser and method enforcement gaps remain.
+- **Release impact:** Do not expose the management interface to LAN or Internet or treat localhost containment as a complete security implementation.
+- **Exit criteria:** Strict HTTP parser, method/route allowlists and 405 behavior, bounded body parsing, robust URL decoding, authentication/session management, CSRF protections, security tests and documented threat model.
+
+## High-priority blockers
+
+### BLK-001 — No physical V4L2 camera validation
+- **Severity:** High
+- **Status:** Open; requires target camera/device
+- **Exit criteria:** Capture from a real camera on a documented kernel/device, encode, transmit and decode at receiver; record format, stride, frame rate and cleanup behavior.
+
+### BLK-004 — Hardware encoder backends are not validated
+- **Severity:** High
+- **Status:** Open
+- **Evidence:** Placeholder hardware paths are disabled; FFmpeg software fallback is the intended baseline. Generic aarch64 CI only compiles on ARM64 and does not validate board-specific acceleration.
+- **Exit criteria:** One backend at a time; build against target SDK, run on physical board, decode output, measure CPU/latency and prove fallback on unsupported devices.
+
+### BLK-005 — Compressed H.264 V4L2 input unsupported
+- **Severity:** High
+- **Status:** Open
+- **Evidence:** Current pixel conversion path explicitly rejects compressed H.264 input until parser/decoder stage exists.
+- **Exit criteria:** Define compressed-input path and tests, or document supported raw formats as the only supported camera inputs.
+
+### BLK-007 — No named SBC runtime support matrix
+- **Severity:** High
+- **Status:** Open
+- **Exit criteria:** For each claimed board, record kernel, userspace, capture path, encoder backend, package/build method and real device test evidence.
+
+### BLK-009 — HTTP parser/security regression tests incomplete
+- **Severity:** High
+- **Status:** Open
+- **Exit criteria:** Tests cover malformed request lines/headers, invalid percent escapes and control bytes, duplicate/conflicting framing headers, body limits, incomplete bodies, endpoint method restrictions and partial writes.
+
+### BLK-010 — WFB-NG GPLv3-or-later licensing boundary not reviewed
+- **Severity:** High
+- **Status:** Open
+- **Evidence:** Repository declares MIT; upstream WFB-NG is GPLv3-or-later. No distribution/linking decision is documented.
+- **Exit criteria:** Decide whether to use an external executable, optional integration, separate package or other compliant boundary; document obligations before redistribution.
+
+## Medium-priority blockers
+
+### BLK-008 — V4L2 multi-planar capture not implemented
+- **Severity:** Medium
+- **Status:** Open
+- **Exit criteria:** Add capability negotiation and multi-planar buffer lifecycle tests, or explicitly limit supported camera devices/formats.
+
+### BLK-011 — Dependency installation timeout
+- **Severity:** Medium
+- **Status:** Mitigated; monitor
+- **Evidence:** APT retry/network timeout and 45-minute install budget were verified by [run #115](https://github.com/wildblue/wbstreamingserver/actions/runs/47906724972) on both x86_64 and aarch64.
+- **Exit criteria:** Reopen only if a future run fails during dependency installation; record exact first failing step and runner architecture.
+
+## Verified CI baseline
+
+[Run #115](https://github.com/wildblue/wbstreamingserver/actions/runs/47906724972), commit `c412b5d96ad46f78b499974e3cfc7a2f6640cae5`: both x86_64 and aarch64 passed dependency installation, configure, compile, CLI help smoke test and artifact upload. This does not close any end-to-end streaming, hardware, WFB-NG or web security blocker.
+
+## Owner action currently required
+
+None for the next software-only tasks. Physical camera/board validation will require access to the relevant hardware when the CI and test harness are ready. No credentials or private configuration are requested.
