@@ -83,7 +83,12 @@ class PacketSequenceMonitor:
             delta = sequence_delta(seq, self.expected)
             if delta and delta < 0x8000:
                 self.metrics["sequence_gaps"] += delta
-                damaged = self.last_timestamp if timestamp != self.last_timestamp else timestamp
+                if timestamp == self.last_timestamp:
+                    damaged = timestamp
+                elif not self.last_marker:
+                    damaged = self.last_timestamp
+                else:
+                    damaged = timestamp
                 if damaged is not None:
                     self.damaged_timestamps.add(damaged)
             elif delta >= 0x8000:
