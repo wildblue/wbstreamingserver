@@ -140,7 +140,7 @@ bool WFBStream::send_rtp_h264_frame(const EncodedFrame& frame) {
             stats_.packets_sent++;
             stats_.fragments_sent++;
             stats_.bytes_sent += static_cast<uint64_t>(sent);
-            stats_.current_sequence = static_cast<uint32_t>(sequence) + 1;
+            stats_.current_sequence = static_cast<uint16_t>(sequence + 1);
         }
         packets_sent_.fetch_add(1);
         total_bytes_sent_.fetch_add(static_cast<uint64_t>(sent));
