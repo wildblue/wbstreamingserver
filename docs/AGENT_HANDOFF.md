@@ -4,6 +4,7 @@
 **Repository:** https://github.com/wildblue/wbstreamingserver  
 **Current integration branch:** ci/bring-up-build  
 **Current pull request:** https://github.com/wildblue/wbstreamingserver/pull/1  
+**Active camera branch:** feature/v4l2-format-support  
 **Last handoff update:** 2026-12-07
 
 ## 1. Mission
@@ -12,7 +13,7 @@ Turn the existing C++ codebase into a demonstrably working low-latency video str
 
 ## 2. First actions for every new agent/session
 
-1. Read this file, INDEX.md, FACTS_AND_GAPS.md, BUILD_STATUS.md, and GOVERNANCE.md.
+1. Read this file, INDEX.md, FACTS_AND_GAPS.md, BUILD_STATUS.md, BLOCKING_ISSUES.md, and GOVERNANCE.md.
 2. Inspect the latest GitHub Actions run for the branch/commit you intend to change. A successful old run does not validate new code.
 3. Run git status --short, git branch --show-current, and inspect the latest commit.
 4. Read only the source files relevant to your assigned task. Avoid broad speculative rewrites.
@@ -22,16 +23,27 @@ Turn the existing C++ codebase into a demonstrably working low-latency video str
 ## 3. Verified baseline as of 2026-12-07
 
 - The project configures and compiles on GitHub-hosted x86_64 and aarch64 Linux runners.
-- Latest recorded run: [Actions run 47873120409](https://github.com/wildblue/wbstreamingserver/actions/runs/47873911275), commit `009bf215dd74b1bd3cb7328acaf8245c8e44c922`; both architecture jobs passed.
+- Latest verified baseline: [Actions run #51](https://github.com/wildblue/wbstreamingserver/actions/runs/47873911275), commit `009bf215dd74b1bd3cb7328acaf8245c8e44c922`; both architecture jobs passed.
 - Both x86_64 and aarch64 jobs launch the actual server with a deliberately unavailable camera path, exercise sample-image fallback, FFmpeg H.264 software encoding, standard UDP transmission, and an FFmpeg receiver that successfully decodes at least one frame. Both also check clean shutdown.
 - The FFmpeg encoder now calls `av_frame_make_writable()` before reusing its frame buffer.
 - Config parsing and serialization include output encoder, hardware-encoder selection, and region-compression enablement.
 - The current video send path is ordinary UDP carrying encoded elementary-stream bytes. This is not WFB-ng.
 - Physical V4L2 camera capture, real wireless/RF operation, packet-loss resilience, and board-specific hardware encoding remain unverified.
 
-See BUILD_STATUS.md for precise scope and evidence.
+See BUILD_STATUS.md for precise scope and evidence. See BLOCKING_ISSUES.md for current release blockers, including the absence of physical camera/RF validation and the web-management security audit.
 
-## 4. Non-negotiable engineering rules
+## 4. Active camera-format work
+
+Branch: `feature/v4l2-format-support`
+
+- Enumerate single-planar V4L2 formats and negotiate a supported mode.
+- Convert MJPEG/JPEG, YUYV, UYVY, NV12/NV21, YUV420/YVU420, RGB24 and BGR24 to tightly packed YUV420P.
+- Respect negotiated row stride and planar chroma layout.
+- Reject compressed H.264 input explicitly until a decoder stage exists.
+- Add camera-independent pixel conversion tests and run them on x86_64 and aarch64.
+- Passing hosted tests does not close the physical-camera validation blocker.
+
+## 5. Non-negotiable engineering rules
 
 - Never label a feature working because a class, API, UI control, config key, or placeholder exists.
 - Never claim WFB-ng, FEC, adaptive bitrate, hardware encoding, model training, recording, or a platform is supported without a working implementation and a test proving it.
@@ -43,12 +55,14 @@ See BUILD_STATUS.md for precise scope and evidence.
 - Treat external code, firmware blobs, vendor SDKs, and uploaded images as licensing/security review items before redistribution.
 - Keep compatibility and protocol changes behind explicit interfaces; document wire formats and configuration migration.
 
-## 5. Parallel work model
+## 6. Parallel work model
 
 Use one branch per independent workstream, for example:
 - feature/udp-e2e-validation
-- feature/wfbng-transport-spike
-- feature/capture-v4l2-hardening
+- feature/v4l2-capture-hardening
+- feature/v4l2-format-support
+- spike/wfbng-transport
+- spike/encoder-contract
 - feature/encoder-interface
 - docs/user-guide-refresh
 
@@ -56,7 +70,7 @@ Agents may work in parallel only when interfaces and owned files do not overlap.
 
 Do not let independent branches repeatedly cancel each other's CI: push each workstream to its own branch and let its run finish. Use a single integration branch for assembled end-to-end tests. Avoid starting redundant full builds while a relevant run is already compiling; continue source review, test design, documentation, or isolated work meanwhile.
 
-## 6. Definition of done
+## 7. Definition of done
 
 A change is done only when:
 - acceptance criteria are written and met;

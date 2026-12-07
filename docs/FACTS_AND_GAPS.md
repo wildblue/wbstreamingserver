@@ -20,6 +20,8 @@ Status meanings:
 | Sample-image fallback health | Verified in synthetic runtime tests | Actual server selected and used the fallback source on both native CI architectures. This does not validate physical camera capture. |
 | FFmpeg H.264 software encoder fallback | Verified in synthetic runtime tests | Encoded H.264 was received and decoded by FFmpeg on x86_64 and aarch64 hosted runners; this does not establish hardware encoder support or performance. |
 | H.264 software encode → UDP → receiver decode | Verified in x86_64 and aarch64 CI for synthetic input | Run #51 starts the actual server with its sample-image fallback on both native runners; FFmpeg receives UDP and decodes at least one H.264 frame on each. This does not prove physical camera support, RF/WFB-ng operation, packet-loss resilience, or named-board support. |
+| V4L2 camera format negotiation and conversion | In progress; not yet verified | Branch `feature/v4l2-format-support` adds format enumeration and conversion for MJPEG/JPEG, YUYV/UYVY, NV12/NV21, YUV420/YVU420, RGB24/BGR24. Unit tests and hosted CI are pending; no physical camera evidence exists. |
+| Compressed H.264 V4L2 input | Not supported | Explicitly rejected until a real decoder/parser stage is implemented. |
 | Raw encoded elementary stream over UDP | Implemented; basic loopback decode verified | Current sender fragments encoded output into UDP datagrams. The x86_64 loopback receiver test passes; loss/fragmentation behavior under real networks still requires testing. |
 
 ## Known non-features / misleading legacy claims

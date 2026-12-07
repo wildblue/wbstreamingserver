@@ -8,17 +8,17 @@
 
 | Workstream | Branch | Can run in parallel? | Output |
 |---|---|---|---|
-| A. End-to-end UDP proof | feature/udp-e2e-test | Yes; core priority | Synthetic source → FFmpeg encode → UDP → receiver decode test |
-| B. Capture hardening | feature/capture-v4l2-hardening | Yes, after source contract agreed | Deterministic source tests, V4L2 error/reconnect handling |
+| A. End-to-end UDP proof | feature/udp-e2e-validation | Complete; PR #2 | Actual server → FFmpeg encode → UDP → receiver decode on x86_64 and aarch64 |
+| B. Capture hardening | feature/v4l2-capture-hardening | PR #3 open | V4L2 buffer safety and capability handling |
 | C. Transport research | spike/wfbng-transport | Yes; research/prototype isolated | WFB-ng compatibility report, receiver/transmitter requirements, licensing/dependency review |
 | D. Encoder interface research | spike/encoder-contract | Yes; avoid edits to active encoder path until contract agreed | Minimal encoder contract and hardware backend feasibility matrix |
-| E. Documentation and CI | docs/project-overhaul | Yes | Truthful user guide, agent handoff, status ledger, CI lanes |
+| E. Documentation and CI | docs/project-overhaul | Core docs complete; maintain continuously | Truthful user guide, agent handoff, status ledger, CI lanes, blocker register |
 
 ## Week 1 — 7–13 December: prove a video path
 
 **Priority:** A, with B and documentation in parallel.
 
-**Progress update (7 December):** The synthetic/sample-source end-to-end path is now verified on both native x86_64 and aarch64 CI runners: actual server → FFmpeg H.264 → UDP → FFmpeg receiver decode. The remaining Week 1 gate is physical V4L2 capture and hardening the UDP framing/loss behavior.
+**Progress update (7 December):** The synthetic/sample-source path is verified on native x86_64 and aarch64 CI runners. PR #3 hardens V4L2 buffer handling. The active branch `feature/v4l2-format-support` now implements single-planar format negotiation and conversion for common camera formats, with camera-independent tests; CI and physical-camera validation are still pending.
 
 - Add deterministic synthetic video source suitable for CI.
 - Add an integration test that launches the server, receives UDP, and decodes at least one frame with FFmpeg.
@@ -32,9 +32,10 @@
 
 ## Week 2 — 14–20 December: make capture and UDP reliable
 
-- Test real V4L2 capture on at least one Linux device.
-- Add camera capability negotiation, timeouts, clean shutdown, and reconnect behavior.
-- Add packet-loss/receiver timeout tests and document practical UDP limitations.
+- Complete and pass the camera-independent V4L2 pixel-conversion tests.
+- Validate real V4L2 capture on at least one Linux device.
+- Add capture timeouts, clean shutdown, and reconnect behavior.
+- Add packet-loss/receiver timeout tests and document practical UDP limitations.\n- Resolve the Critical web-management security blocker before any production deployment.
 - Produce a simple human setup guide with known-good sender and receiver commands.
 - Decide whether raw elementary-stream UDP is an acceptable interim transport or whether a framed/RTP-style transport is needed.
 

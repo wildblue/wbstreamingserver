@@ -18,7 +18,7 @@ Latest verified CI: [run #51](https://github.com/wildblue/wbstreamingserver/acti
 
 ## What exists today
 
-The codebase contains a C++ server, configuration, V4L2 capture and sample-image fallback, FFmpeg software-encoding path, UDP send path, optional image-processing/detection modules, and a web management subsystem. The core capture loop and stream setup have recently received bring-up fixes. The synthetic-source video path is now end-to-end validated on x86_64; physical camera, RF transport and board-specific runtime behavior still need validation.
+The codebase contains a C++ server, V4L2 capture and sample-image fallback, FFmpeg software encoding, ordinary UDP transport, optional image-processing/detection modules, and a web management subsystem. The synthetic-source video path is end-to-end validated on native x86_64 and aarch64 runners. A separate development branch now adds V4L2 format negotiation and conversion to YUV420P; that code still needs CI validation and a physical-camera test.
 
 **Important limitations:**
 - Current video transport is ordinary UDP, not WFB-ng.
@@ -48,7 +48,7 @@ Start at **[docs/INDEX.md](docs/INDEX.md)**.
 Especially useful:
 - [Human user guide](docs/USER_GUIDE.md)
 - [Facts, gaps and feature claims](docs/FACTS_AND_GAPS.md)
-- [Current build status and evidence](docs/BUILD_STATUS.md)
+- [Current build status and evidence](docs/BUILD_STATUS.md)\n- [Blocking issues and release gates](docs/BLOCKING_ISSUES.md)
 - [AI agent handoff](docs/AGENT_HANDOFF.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Governance and authorization](docs/GOVERNANCE.md)
@@ -57,7 +57,7 @@ Especially useful:
 
 ## Development
 
-The integration work is currently tracked in [PR #1](https://github.com/wildblue/wbstreamingserver/pull/1). Work on independent tasks in dedicated branches and integrate through pull requests. Do not merge to the default branch or publish releases without the repository owner's approval.
+Build infrastructure is tracked in [PR #1](https://github.com/wildblue/wbstreamingserver/pull/1), end-to-end video validation in [PR #2](https://github.com/wildblue/wbstreamingserver/pull/2), and V4L2 buffer hardening in [PR #3](https://github.com/wildblue/wbstreamingserver/pull/3). Camera format conversion is being developed on feature/v4l2-format-support. Work on independent tasks in dedicated branches and integrate through pull requests. Do not merge to the default branch or publish releases without the repository owner's approval.
 
 The first product acceptance gate is simple and strict: the server emits valid encoded frames and a separate receiver successfully decodes them. A green compiler alone is not enough.
 
