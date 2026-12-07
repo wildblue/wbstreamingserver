@@ -1,8 +1,10 @@
 name: Build and test FPV Streamer
 
 on:
+  # Development branches are checked by pull_request events; requiring a draft PR
+  # at task start avoids duplicate push + PR matrix runs for the same commit.
   push:
-    branches: [main, "ci/**", "feature/**", "fix/**", "test/**", "spike/**", "docs/**"]
+    branches: [main]
   pull_request:
     branches: [main, "ci/**", "feature/**", "fix/**", "test/**", "spike/**", "docs/**"]
   # Keep a low-cost integration heartbeat; scheduled runs execute from the default branch.
