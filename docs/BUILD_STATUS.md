@@ -6,16 +6,16 @@
 
 ## Latest verified run
 
-<https://github.com/wildblue/wbstreamingserver/actions/runs/47758123723>
+<https://github.com/wildblue/wbstreamingserver/actions/runs/47873120409>
 
 - Workflow: **Build and test FPV Streamer**
-- Run: **#13**
-- Commit: 2c4d7842fdc9463a0d3f34b83374cd78f10b101d
+- Run: **#50**
+- Commit: `7f1f0a47574c0a99c292196f92823053b1f77353`
 - Result: **success**
-- x86_64: configure, compile, CLI help smoke test, artifact upload — passed.
+- x86_64: configure, compile, CLI help, actual server startup, sample-image fallback, FFmpeg H.264 encode, UDP transmission, receiver decode of at least one frame, clean shutdown — passed.
 - aarch64: configure, compile, CLI help smoke test, artifact upload — passed.
 
-Artifacts are attached to the Actions run and expire according to workflow retention. This does not prove a video stream has been received or decoded.
+The end-to-end job currently runs on x86_64 only. ARM64 is compile/smoke-tested; no ARM64 runtime stream claim is made. Logs and binaries are attached to the Actions run and expire according to workflow retention.
 
 The documentation overhaul is now committed in the same integration branch. Its final archive/organization commit is f8755aa; it changes documentation only. A fresh workflow run is being triggered on the final documentation tree so the exact current branch head is covered.
 
@@ -27,7 +27,7 @@ The documentation overhaul is now committed in the same integration branch. Its 
 | 2 | Compile fpv-streamer | Passed x86_64 + aarch64 |
 | 3 | CLI help smoke test | Passed x86_64 + aarch64 |
 | 4 | Unit tests for capture/encoder/transport | Not yet established in CI |
-| 5 | Synthetic source → encoder → UDP receiver decode | Not yet verified |
+| 5 | Synthetic source → encoder → UDP receiver decode | Passed on x86_64 CI | Actual server process, sample-image fallback, FFmpeg H.264 software encoding, loopback UDP, FFmpeg receiver decoded at least one frame; run #50. |
 | 6 | Physical V4L2 camera → encoder → UDP receiver decode | Not yet verified |
 | 7 | Long-run stability, packet loss, latency and resource tests | Not yet verified |
 | 8 | WFB-ng interoperability with standard receiver | Not implemented / not verified |
@@ -46,7 +46,8 @@ File: .github/workflows/build.yml
 
 | Date | Commit | Result | Meaning |
 |---|---|---|---|
-| 2026-12-07 | 2c4d784 | x86_64 + aarch64 passed | Compile and CLI smoke test only; no streaming proof. |
+| 2026-12-07 | 2c4d784 | x86_64 + aarch64 passed | Initial compile and CLI smoke test only. |
+| 2026-12-07 | 7f1f0a4 | x86_64 + aarch64 passed; x86_64 UDP decode passed | Actual server emitted H.264 over loopback UDP; FFmpeg decoded at least one frame. Physical camera and ARM64 runtime remain unverified. |
 
 Append new entries; do not overwrite history. Record failed runs too, including the first failing step and corrective commit. Always link the run.
 
