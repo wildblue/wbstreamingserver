@@ -1,7 +1,7 @@
 # WFB-NG integration design
 
 **Research date:** 2026-12-07  
-**Status:** Phase 1 H.264 RTP/UDP groundwork is implemented in PR #10 and passed hosted x86_64/aarch64 receiver decode in [run #47925492536](https://github.com/wildblue/wbstreamingserver/actions/runs/47925492536). PR #12 adds packet-level RTP/FU-A validation and is still under CI validation. No WFB-NG process adapter or radio interoperability is implemented or claimed.
+**Status:** Phase 1 H.264 RTP/UDP groundwork is implemented in PR #10 and passed hosted x86_64/aarch64 receiver decode in [run #47925492536](https://github.com/wildblue/wbstreamingserver/actions/runs/47925492536). PR #12 adds packet-level RTP/FU-A validation and passed on both architectures in [run #47927938770](https://github.com/wildblue/wbstreamingserver/actions/runs/47927938770). Dedicated packetizer edge-case tests and radio interoperability remain open. No WFB-NG process adapter or radio interoperability is implemented or claimed.
 
 ## Executive decision
 
@@ -71,8 +71,8 @@ Use explicit ports and radio-port values on both sides. Upstream versions/docume
 ### Phase 1 — RTP groundwork (initial implementation verified)
 - Implement H.264 Annex-B RTP packetization using RFC 6184 single-NAL and FU-A payloads, payload type 96, 90 kHz timestamps and a 1200-byte packet ceiling. Done in PR #10.
 - Pass loopback RTP receiver decode on x86_64 and aarch64. Done in [run #47925492536](https://github.com/wildblue/wbstreamingserver/actions/runs/47925492536).
-- Add packet-level header/sequence/timestamp/marker/FU-A validation before forwarding to FFmpeg. In progress in PR #12; do not mark complete until its CI passes.
-- Add dedicated packetizer edge-case tests and confirm the exact payload ceiling for the deployed WFB-NG release. Still open.
+- Add packet-level header/sequence/timestamp/marker/FU-A validation before forwarding to FFmpeg. Passed in PR #12 on x86_64 and aarch64 ([run #47927938770](https://github.com/wildblue/wbstreamingserver/actions/runs/47927938770)).
+- Add dedicated packetizer edge-case tests for 3/4-byte Annex-B start codes and sequence wrap, and confirm the exact payload ceiling for the deployed WFB-NG release. Still open.
 - Preserve the synthetic server-to-receiver test as a regression gate.
 
 ### Phase 2 — External WFB-NG process adapter
@@ -96,7 +96,7 @@ Use explicit ports and radio-port values on both sides. Upstream versions/docume
 
 | Gate | Required proof |
 |---|---|
-| RTP packetizer | Hosted H.264 RTP/UDP receiver decode passed on both architectures; PR #12 packet validator pending; dedicated edge-case unit tests still required |
+| RTP packetizer | Hosted H.264 RTP/UDP receiver decode and packet-level header/FU-A validator passed on both architectures; dedicated edge-case unit tests still required |
 | MTU safety | Tests prove configured datagrams remain within the deployed WFB-NG payload limit |
 | Process adapter | Start/stop/restart, missing binary, bad config, dead process and socket error tests |
 | WFB-NG interoperability | Real wfb_tx ↔ radio ↔ wfb_rx link passes video decode with the same keys and radio-port configuration |
