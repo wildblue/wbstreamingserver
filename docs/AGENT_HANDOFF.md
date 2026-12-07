@@ -112,3 +112,34 @@ No PR has been merged to `main`, and no release has been published.
 - The initial run #47927329967 failed because the proxy stopped after the first access unit before FFmpeg had decoded a frame. The corrected test keeps forwarding until the receiver exits. This was a test-harness lifecycle issue, not a packetizer regression.
 - Remaining RTP work: dedicated tests for Annex-B 3/4-byte start-code parsing and sequence wrap, long-running receiver behavior, and real WFB-NG interoperability.
 - PR #13 ports the updated WFB-NG architecture document onto the RTP branch. It remains documentation-only and does not claim WFB-NG support.
+
+
+## 10. Authoritative continuation snapshot — 2026-12-07 23:50 CET
+
+This section supersedes stale branch/PR descriptions in earlier handoff sections. Verify GitHub again before the next change.
+
+### Repository and governance state
+- Default branch: `main`, still at `fdef3043703757048e897adba8f2e43b8b5830ca`; no project PR has been merged and no release has been published.
+- Integration foundation: PR #1 remains open against `main`, head `ci/bring-up-build` at `140fa653a079297e2a77feaad3162773d0a7543b`. It is not merged; the nightly schedule is therefore not active on the default branch.
+- All active feature PRs below are open drafts. Preserve the dependency graph; do not retarget stacked PRs blindly.
+
+### Current active PR graph and evidence
+- PR #7 `test/udp-e2e-current` → `ci/bring-up-build`: synthetic server → H.264 software encode → raw UDP → FFmpeg decode. Run [#47922329211](https://github.com/wildblue/wbstreamingserver/actions/runs/47922329211) passed on x86_64 and aarch64.
+- PR #8 `fix/web-security-current` → PR #7: localhost-only web-management containment and initial security tests. Run [#47923072257](https://github.com/wildblue/wbstreamingserver/actions/runs/47923072257) passed on both architectures. Authentication/TLS/CSRF are not implemented.
+- PR #9 `fix/http-parser-hardening` → PR #8: strict HTTP parser, URL decoding and endpoint method validation. Corrected run [#47926020805](https://github.com/wildblue/wbstreamingserver/actions/runs/47926020805) passed on both architectures. Review/integration is still pending.
+- PR #10 `feature/rtp-udp-packetization` → PR #7: H.264 Annex-B RTP/UDP packetization. Run [#47925492536](https://github.com/wildblue/wbstreamingserver/actions/runs/47925492536) passed with FFmpeg receiver decode on both architectures.
+- PR #11 `feature/v4l2-camera-current` → PR #7: V4L2 lifecycle and single-planar pixel conversion. Run [#47926281087](https://github.com/wildblue/wbstreamingserver/actions/runs/47926281087) passed synthetic conversion tests and the existing end-to-end gate on both architectures. No physical camera was tested.
+- PR #12 `test/rtp-packet-validation` → PR #10: RTP header/sequence/timestamp/marker/FU-A validator plus FFmpeg decode. Run [#47927938770](https://github.com/wildblue/wbstreamingserver/actions/runs/47927938770), run number 130, passed all steps on both architectures.
+- PR #13 `docs/wfbng-plan-current` → PR #10: documentation-only update aligning WFB-NG design with the RTP foundation. No WFB-NG implementation or interoperability is claimed.
+
+### Latest inspected run details
+Run [#47927938770](https://github.com/wildblue/wbstreamingserver/actions/runs/47927938770) completed successfully. Both architecture jobs passed setup, checkout, dependency installation, compiler-cache restore, configure, compile, CLI smoke test, RTP packet validation plus end-to-end FFmpeg decode, diagnostic-log upload, cache statistics, build-artifact upload, job summary and post-job cleanup.
+
+### Next engineering actions
+1. Add isolated, deterministic C++ packetizer unit tests for Annex-B 3/4-byte start codes, single-NAL packetization, FU-A boundaries, sequence wrap, timestamps and marker placement. Current PR #12 validates a real synthetic stream but is not a substitute for focused edge-case tests.
+2. Fix/update the parallel workstream map and build/blocker ledger before further feature claims; those files were stale relative to PRs #7–#13.
+3. Begin a minimal external `wfb_tx`/`wfb_rx` interoperability spike only after documenting the exact upstream interface and licensing boundary. Keep this on its own branch/PR and never call RTP itself WFB-NG.
+4. Continue security hardening/review while keeping the management listener loopback-only.
+5. Keep physical camera and hardware encoder validation as explicit hardware gates.
+
+No merge to `main`, release, package publication, or default-branch change is authorized.
