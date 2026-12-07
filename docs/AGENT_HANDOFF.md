@@ -7,7 +7,8 @@
 **Active camera branch:** feature/v4l2-format-support  
 **Active security branch:** fix/web-security-baseline  
 **WFB-NG design:** spike/wfbng-integration-design  
-**Last handoff update:** 2026-12-07
+**Last handoff update:** 2026-12-07  
+**Latest CI correction:** `0c26fdc54545cb4edc0d86fe384a8eba10c4d231`
 
 ## 1. Mission
 
@@ -44,6 +45,9 @@ Branch: `feature/v4l2-format-support`
 - Respect negotiated row stride and planar chroma layout.
 - Reject compressed H.264 input explicitly until a decoder stage exists.
 - Add camera-independent pixel conversion tests and run them on x86_64 and aarch64.
+- Latest run #90: aarch64 passed configure/build/conversion tests/CLI/UDP decode; x86_64 timed out in dependency installation while downloading OpenCV. No C++ compile failure was observed on x86_64 because compilation never began.
+- The CI workflow now allows 45 minutes for dependency installation and 60 minutes for the whole job; this adjustment is awaiting a fresh run.
+- The connected GitHub integration does not currently expose workflow dispatch, and no run was associated with the later timeout-fix commit at the time of handoff.
 - Passing hosted tests does not close the physical-camera validation blocker.
 
 ## 5. Non-negotiable engineering rules
