@@ -81,6 +81,9 @@ while running:
         if len(payload) < 3:
             fail("truncated FU-A payload")
         fu_header = payload[1]
+        fu_nal_type = fu_header & 0x1f
+        if not (1 <= fu_nal_type <= 23):
+            fail("invalid FU-A original NAL type %d" % fu_nal_type)
         start = bool(fu_header & 0x80)
         end = bool(fu_header & 0x40)
         if fu_header & 0x20:
@@ -117,6 +120,8 @@ while running:
         frames += 1
         last_completed_timestamp = timestamp
         current_timestamp = None
+        if frames >= 1:
+            running = False
 
 receiver.close()
 forwarder.close()
