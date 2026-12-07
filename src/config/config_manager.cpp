@@ -72,6 +72,13 @@ bool ConfigManager::load_from_file(const std::string& file_path) {
                 video_config_.fps = std::stoi(value);
             } else if (key == "video.bitrate") {
                 video_config_.bitrate = std::stoi(value);
+            } else if (key == "video.output_encoder") {
+                video_config_.output_encoder = value;
+                video_config_.encoder_type = value;
+            } else if (key == "video.use_hardware_encoder") {
+                video_config_.use_hardware_encoder = (value == "true");
+            } else if (key == "video.enable_region_compression") {
+                video_config_.enable_region_compression = (value == "true");
             } else if (key == "stream.protocol") {
                 stream_config_.protocol = value;
             } else if (key == "stream.target_address") {
