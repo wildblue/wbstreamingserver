@@ -64,17 +64,16 @@ jobs:
           test -x build/fpv-streamer
           build/fpv-streamer --help
 
-      - name: End-to-end UDP stream decode (x86_64)
-        if: matrix.arch == 'x86_64'
+      - name: End-to-end UDP stream decode
         env:
           FPV_TEST_LOG_DIR: ${{ runner.temp }}/fpv-udp-e2e
         run: bash .github/scripts/test_udp_stream.sh 15600
 
       - name: Upload end-to-end test logs
-        if: always() && matrix.arch == 'x86_64'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: fpv-udp-e2e-logs
+          name: fpv-udp-e2e-logs-${{ matrix.arch }}
           path: ${{ runner.temp }}/fpv-udp-e2e/
           if-no-files-found: ignore
           retention-days: 14
