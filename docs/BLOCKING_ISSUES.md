@@ -139,3 +139,42 @@ No immediate owner action is required for the next software-only tests. Physical
 - PR #15 / [run #152](https://github.com/wildblue/wbstreamingserver/actions/runs/47941081006) passed both x86_64 and aarch64, including actual-server H.265 RTP/UDP receiver decode. This does not close BLK-002, BLK-003, BLK-004, BLK-001 or BLK-006.
 - PR #9 strict parser/method tests passed on both architectures in run #47926020805; BLK-009 remains open for remaining parser edge cases and security review. BLK-006 remains critical because authentication and CSRF are not implemented.
 - New follow-up issues: #16 transport robustness, #17 WFB-NG interoperability, #18 physical camera qualification, #19 management authentication/CSRF, #20 hardware encoder qualification, #21 packaging/release readiness.
+
+
+## Mainline evidence update — 2026-12-08
+
+### BLK-003 — UDP/RTP transport loss, recovery and production validation
+
+The current mainline now has H.264 and H.265 RTP packetization, packetizer unit tests, and synthetic independent FFmpeg receiver decode on x86_64 and aarch64. HEVC integration was merged in PR #23 after exact-head [run #169](https://github.com/wildblue/wbstreamingserver/actions/runs/47947697776) passed.
+
+A deterministic eight-second impairment scenario also passed on both architectures in [run #170](https://github.com/wildblue/wbstreamingserver/actions/runs/47947938826), covering injected loss, duplication, reordering and jitter with RTP sequence/AU diagnostics. The clean mainline integration is pending in [PR #24](https://github.com/wildblue/wbstreamingserver/pull/24), exact-head run #172.
+
+**Still open:** no retransmission or recovery implementation; no production receiver/reassembly path; no long-duration soak; no physical RF test; no WFB-NG radio interoperability. Keep BLK-003 Critical and open.
+
+### BLK-006 — Web management authentication and exposure controls
+
+The containment and strict HTTP parser/method suites passed both architectures on their feature branches ([run #137](https://github.com/wildblue/wbstreamingserver/actions/runs/47935541521)), but PRs #8/#9 have not been integrated into main. Retargeting the containment PR to main exposed merge conflicts with the later RTP/CMake/workflow changes. PR #8 is open against main but not mergeable; PR #9 remains stacked on PR #8.
+
+**Still open:** mainline integration, real authentication/session management, CSRF, TLS or a documented authenticated reverse-proxy model, strict route policy and independent security review. Management must remain localhost-only; do not expose it to LAN or Internet.
+
+### BLK-001 — Physical V4L2 camera validation
+
+PR #11's synthetic pixel-conversion and build tests passed both architectures in [run #136](https://github.com/wildblue/wbstreamingserver/actions/runs/47929261052). PR #11 has not been integrated; retargeting it to main exposed merge conflicts in shared build files. No physical camera was attached to CI.
+
+**Still open:** mainline integration, actual device capture/negotiation, real frame delivery, shutdown and unplug/replug behavior. Multi-planar V4L2 remains unsupported.
+
+### BLK-009 — HTTP parser/security regression coverage
+
+Strict parser, URL decoding and method/route regression tests passed on the feature branch in run #137. The tests and parser changes are not yet in main because PR #8/#9 require conflict resolution. Keep open until clean mainline integration and remaining malformed-input/security review are complete.
+
+### Other release blockers unchanged
+
+- BLK-002: WFB-NG process adapter and real upstream interoperability are not implemented. PR #13 merged design documentation only.
+- BLK-004: hardware encoder backends remain disabled/unvalidated; software FFmpeg is the verified path.
+- BLK-005: compressed H.264 V4L2 input remains unsupported.
+- BLK-007: no named SBC runtime support matrix is qualified.
+- BLK-008: V4L2 multi-planar capture is not implemented.
+- BLK-010: GPLv3-or-later WFB-NG distribution boundary remains unreviewed.
+- BLK-011: dependency timeout is mitigated by the current CI budget; continue monitoring.
+
+Do not label the software production-ready while any Critical blocker remains open.
