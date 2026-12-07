@@ -12,24 +12,27 @@ Turn the existing C++ codebase into a demonstrably working low-latency video str
 
 ## 2. First actions for every new agent/session
 
-1. Read this file, INDEX.md, FACTS_AND_GAPS.md, BUILD_STATUS.md, and GOVERNANCE.md.
+1. Read this file, INDEX.md, FACTS_AND_GAPS.md, BUILD_STATUS.md, BLOCKING_ISSUES.md, PARALLEL_WORKSTREAMS.md, and GOVERNANCE.md.
 2. Inspect the latest GitHub Actions run for the branch/commit you intend to change. A successful old run does not validate new code.
-3. Run git status --short, git branch --show-current, and inspect the latest commit.
+3. Inspect the latest commit and working tree; do not assume the branch has no uncommitted changes.
 4. Read only the source files relevant to your assigned task. Avoid broad speculative rewrites.
 5. Create a dedicated branch from the current integration branch. Do not commit unrelated work into another agent's branch.
 6. Before coding, state the problem, acceptance test, files/interfaces affected, and whether the work can be isolated.
 
 ## 3. Verified baseline as of 2026-12-07
 
-- The project configures and compiles on GitHub-hosted x86_64 and aarch64 Linux runners.
-- Latest recorded run: [Actions run 47758123723](https://github.com/wildblue/wbstreamingserver/actions/runs/47758123723), commit 2c4d7842fdc9463a0d3f34b83374cd78f10b101d; both architecture jobs passed compile and CLI help smoke test.
+- Integration branch commit verified: `c412b5d96ad46f78b499974e3cfc7a2f6640cae5`.
+- Latest recorded Actions run: [#115](https://github.com/wildblue/wbstreamingserver/actions/runs/47906724972); both x86_64 and aarch64 completed successfully.
+- Both jobs passed dependency installation, compiler-cache restore, CMake configure, compilation, CLI help smoke test, cache statistics and artifact upload.
+- Artifacts were uploaded for both architectures; they are short-lived CI artifacts, not a versioned release.
+- The increased APT installation budget has now been verified on both architectures.
 - The active video loop was changed from a callback/wait arrangement that could deadlock into active capture polling.
 - Sample-image fallback health reporting was corrected.
 - Placeholder hardware encoder paths are disabled rather than advertised as functional; FFmpeg software encoding is the intended fallback.
 - The current video send path is ordinary UDP carrying encoded elementary-stream bytes. This is not WFB-ng.
 - A successful compile and CLI help check do not prove camera capture, UDP delivery, or receiver playback.
 
-See BUILD_STATUS.md for precise scope and evidence.
+See BUILD_STATUS.md for the evidence ledger and validation ladder.
 
 ## 4. Non-negotiable engineering rules
 
@@ -42,19 +45,19 @@ See BUILD_STATUS.md for precise scope and evidence.
 - No credentials, private keys, passwords, or personal configuration data in source or documentation.
 - Treat external code, firmware blobs, vendor SDKs, and uploaded images as licensing/security review items before redistribution.
 - Keep compatibility and protocol changes behind explicit interfaces; document wire formats and configuration migration.
+- Do not expose the management API beyond localhost until strict parsing, authentication and CSRF controls have passed tests.
 
 ## 5. Parallel work model
 
-Use one branch per independent workstream, for example:
-- feature/udp-e2e-test
-- feature/wfbng-transport-spike
-- feature/capture-v4l2-hardening
-- feature/encoder-interface
-- docs/user-guide-refresh
+Use the six lanes in PARALLEL_WORKSTREAMS.md: integration/CI, V4L2 capture, transport/WFB-NG, hardware encoders/platforms, web management/security, and packaging/release docs.
 
-Agents may work in parallel only when interfaces and owned files do not overlap. If two tasks need the same interface, first create a short interface proposal and get it reviewed before parallel implementation. Merge completed work into the integration branch through pull requests; rebase/cherry-pick only when necessary and preserve commit history.
-
-Do not let independent branches repeatedly cancel each other's CI: push each workstream to its own branch and let its run finish. Use a single integration branch for assembled end-to-end tests. Avoid starting redundant full builds while a relevant run is already compiling; continue source review, test design, documentation, or isolated work meanwhile.
+- New independent PRs target `ci/bring-up-build` while PR #1 remains open.
+- PR #2–#4 are intentionally stacked because their end-to-end and capture/format changes currently have source dependencies.
+- PR #5 security and PR #6 WFB-NG design are logically independent but currently inherit capture-branch history. Do not retarget blindly; isolate their actual changes onto clean branches first.
+- Create a draft PR at task start so pull-request CI validates the work. Direct pushes to development branches do not trigger this workflow; pushes to `main` do.
+- Do not let independent branches repeatedly cancel each other's CI: concurrency is scoped by workflow/ref.
+- Avoid redundant full builds while a relevant run is already compiling; continue source review, test design, documentation or isolated work meanwhile.
+- The nightly integration heartbeat is scheduled in the workflow but will only run after that workflow is on the default branch.
 
 ## 6. Definition of done
 
