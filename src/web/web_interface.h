@@ -41,9 +41,8 @@ struct HTTPResponse {
     
     HTTPResponse() {
         headers["Content-Type"] = "text/html";
-        headers["Access-Control-Allow-Origin"] = "*";
-        headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE";
-        headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
+        headers["X-Content-Type-Options"] = "nosniff";
+        headers["Cache-Control"] = "no-store";
     }
 };
 
