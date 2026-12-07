@@ -107,7 +107,7 @@ jobs:
             echo "## FPV Streamer build: ${{ matrix.arch }}"
             echo ""
             echo "- Runner: ${{ matrix.runner }}"
-            echo "- Commit: ${{ github.sha }}
+            echo "- Commit: ${{ github.sha }}"
             echo "- Result: **${{ job.status }}**"
             echo ""
             echo "The hardware-specific encoder paths still require validation on their target boards."
