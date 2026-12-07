@@ -22,12 +22,13 @@ Turn the existing C++ codebase into a demonstrably working low-latency video str
 ## 3. Verified baseline as of 2026-12-07
 
 - The project configures and compiles on GitHub-hosted x86_64 and aarch64 Linux runners.
-- Latest recorded run: [Actions run 47758123723](https://github.com/wildblue/wbstreamingserver/actions/runs/47758123723), commit 2c4d7842fdc9463a0d3f34b83374cd78f10b101d; both architecture jobs passed compile and CLI help smoke test.
-- The active video loop was changed from a callback/wait arrangement that could deadlock into active capture polling.
-- Sample-image fallback health reporting was corrected.
-- Placeholder hardware encoder paths are disabled rather than advertised as functional; FFmpeg software encoding is the intended fallback.
+- Latest recorded run: [Actions run 47873120409](https://github.com/wildblue/wbstreamingserver/actions/runs/47873120409), commit `7f1f0a47574c0a99c292196f92823053b1f77353`; both architecture jobs passed.
+- The x86_64 job launches the actual server with a deliberately unavailable camera path, exercises sample-image fallback, FFmpeg H.264 software encoding, standard UDP transmission, and an FFmpeg receiver that successfully decodes at least one frame. It also checks clean shutdown.
+- The ARM64 job compiles and runs the CLI help smoke test only. No ARM64 runtime stream result is claimed.
+- The FFmpeg encoder now calls `av_frame_make_writable()` before reusing its frame buffer.
+- Config parsing and serialization include output encoder, hardware-encoder selection, and region-compression enablement.
 - The current video send path is ordinary UDP carrying encoded elementary-stream bytes. This is not WFB-ng.
-- A successful compile and CLI help check do not prove camera capture, UDP delivery, or receiver playback.
+- Physical V4L2 camera capture, real wireless/RF operation, packet-loss resilience, and board-specific hardware encoding remain unverified.
 
 See BUILD_STATUS.md for precise scope and evidence.
 
