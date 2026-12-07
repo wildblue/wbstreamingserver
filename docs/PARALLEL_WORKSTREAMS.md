@@ -94,3 +94,29 @@ For every active lane, report:
 - blocker, owner/action needed, and whether work can continue elsewhere.
 
 A lane is not "active" merely because a branch exists. If it has no runnable next task, mark it blocked or queued and continue another lane. The project owner should only be interrupted for decisions, hardware access, credentials, or other actions that genuinely require them.
+
+
+## Authoritative workstream state — 2026-12-07
+
+The branch table above describes the older PR stack and is historical. The clean replacement workstreams below are now authoritative:
+
+| PR | Lane | Head branch | Base | Latest evidence |
+|---|---|---|---|---|
+| #7 | End-to-end integration baseline | `test/udp-e2e-current` | `ci/bring-up-build` | [#47922329211](https://github.com/wildblue/wbstreamingserver/actions/runs/47922329211) — both architectures passed actual server → H.264 → raw UDP → FFmpeg decode. |
+| #8 | Web management containment | `fix/web-security-current` | PR #7 head | [#47923072257](https://github.com/wildblue/wbstreamingserver/actions/runs/47923072257) — both architectures passed security CTest and raw UDP E2E. |
+| #9 | Strict HTTP parser/method hardening | `fix/http-parser-hardening` | PR #8 head | [#47926020805](https://github.com/wildblue/wbstreamingserver/actions/runs/47926020805) — both architectures passed expanded negative tests and E2E. |
+| #10 | RTP transport groundwork | `feature/rtp-udp-packetization` | PR #7 head | [#47925492536](https://github.com/wildblue/wbstreamingserver/actions/runs/47925492536) — both architectures decoded H.264 through RTP/UDP. |
+| #11 | V4L2 capture and pixel formats | `feature/v4l2-camera-current` | PR #7 head | [#47926281087](https://github.com/wildblue/wbstreamingserver/actions/runs/47926281087) — active at last check; verify before updating status. |
+
+### How to integrate the clean work
+- PR #7 is the common integration baseline. Do not merge it to `main` without owner approval.
+- PR #8 and PR #10 are independent source workstreams. PR #9 correctly stacks on PR #8 because it extends the same HTTP implementation/tests.
+- PR #11 is independent source work, but like PR #8 it modifies CMake and the build workflow. Reconcile the test target names and CTest commands when combining these branches; do not overwrite one workflow with another.
+- PR #2 is superseded by PR #7; PR #3/#4 by the clean PR #11 port; PR #5 by PR #8/#9; PR #6 remains design-only. Keep old PRs as references until the clean replacements are reviewed; then close them with explicit supersession notes rather than merging their inherited stacks.
+- PR #10 is RTP over UDP only. It is not WFB-NG. The external WFB-NG adapter, radio service orchestration, real wfb_tx/wfb_rx interoperability, RF testing and GPL distribution review remain future gates.
+
+### Current next actions
+1. Verify PR #11 run #47926281087 and review any pixel-converter test failures.
+2. Add dedicated RTP packetizer unit tests; current end-to-end test proves receiver decode but not every FU-A boundary/sequence edge case.
+3. Continue strict HTTP parser work in PR #9; preserve loopback-only management until auth/session/CSRF/TLS gates pass.
+4. Begin hardware encoder lane only with an available SDK and a named physical target. Do not add a generic “ARM supported” claim.
