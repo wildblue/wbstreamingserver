@@ -45,8 +45,8 @@ stream.port=$PORT
 web.port=0
 EOF
 
-if ! command -v ffmpeg >/dev/null 2>&1; then
-  echo "ffmpeg CLI is required for the UDP decode test" >&2
+if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v python3 >/dev/null 2>&1; then
+  echo "ffmpeg and python3 are required for the RTP validation/decode test" >&2
   exit 2
 fi
 
@@ -117,7 +117,9 @@ if [[ "$decoded" -ne 1 ]]; then
   exit 1
 fi
 
-kill -TERM "$PROXY_PID"
+if kill -0 "$PROXY_PID" 2>/dev/null; then
+  kill -TERM "$PROXY_PID" 2>/dev/null || true
+fi
 set +e
 wait "$PROXY_PID"
 proxy_status=$?
