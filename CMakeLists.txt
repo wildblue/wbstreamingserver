@@ -212,3 +212,8 @@ add_test(NAME rtp-h264-packetizer COMMAND fpv-rtp-packetizer-test)
 add_executable(fpv-hevc-rtp-packetizer-test tests/test_h265_rtp_packetizer.cpp)
 target_include_directories(fpv-hevc-rtp-packetizer-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 add_test(NAME rtp-hevc-packetizer COMMAND fpv-hevc-rtp-packetizer-test)
+
+# Python standard-library tests for RTP impairment and sequence accounting.
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+add_test(NAME rtp-transport-impairment-unit
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_rtp_impairment.py)
