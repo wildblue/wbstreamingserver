@@ -66,43 +66,13 @@ HardwareEncoder::~HardwareEncoder() {
 }
 
 bool HardwareEncoder::initialize() {
-    Logger::info("Initializing hardware encoder: " + encoder_type_);
-    
-    if (use_mmal_) {
-        if (!initialize_mmal_encoder()) {
-            Logger::warn("MMAL encoder initialization failed, falling back to software");
-            use_mmal_ = false;
-        }
-    }
-    
-    if (use_v4l2_) {
-        if (!initialize_v4l2_encoder()) {
-            Logger::warn("V4L2 encoder initialization failed");
-            use_v4l2_ = false;
-        }
-    }
-    
-    if (use_rockchip_mpp_) {
-        if (!initialize_rockchip_mpp()) {
-            Logger::warn("Rockchip MPP encoder initialization failed");
-            use_rockchip_mpp_ = false;
-        }
-    }
-    
-    if (use_rga_) {
-        if (!initialize_rga()) {
-            Logger::warn("RGA initialization failed");
-            use_rga_ = false;
-        }
-    }
-    
-    if (use_mmal_ || use_v4l2_ || use_rockchip_mpp_ || use_rga_) {
-        healthy_.store(true);
-        Logger::info("Hardware encoder initialized successfully");
-        return true;
-    }
-    
-    Logger::warn("No hardware encoder available");
+    // The current MMAL, MPP and RGA paths are placeholders. The V4L2 path
+    // does not configure a complete OUTPUT/CAPTURE streaming queue either.
+    // Never advertise these paths as encoders or pass raw frames as encoded
+    // video; let VideoEncoder select the real FFmpeg software fallback.
+    Logger::warn("No production-ready hardware encoder backend is available; "
+                 "using the FFmpeg software encoder");
+    healthy_.store(false);
     return false;
 }
 
