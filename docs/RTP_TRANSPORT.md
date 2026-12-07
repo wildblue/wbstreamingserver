@@ -1,6 +1,6 @@
 # RTP/UDP video transport
 
-**Status:** Implementation under CI validation on `feature/rtp-udp-packetization`. This is RTP over ordinary UDP, not WFB-NG.
+**Status:** Implementation submitted for hosted x86_64/aarch64 RTP receiver validation. This is RTP over ordinary UDP, not WFB-NG.
 
 ## Configuration
 
