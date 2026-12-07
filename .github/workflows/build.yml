@@ -4,7 +4,10 @@ on:
   push:
     branches: [main, "ci/**", "feature/**", "fix/**", "test/**", "spike/**", "docs/**"]
   pull_request:
-    branches: [main]
+    branches: [main, "ci/**", "feature/**", "fix/**", "test/**", "spike/**", "docs/**"]
+  # Keep a low-cost integration heartbeat; scheduled runs execute from the default branch.
+  schedule:
+    - cron: "23 2 * * *"
   workflow_dispatch:
 
 permissions:
@@ -19,6 +22,7 @@ jobs:
     name: Build (${{ matrix.arch }})
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         include:
           - arch: x86_64
@@ -27,7 +31,7 @@ jobs:
             runner: ubuntu-24.04-arm
 
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     steps:
       - name: Check out source
