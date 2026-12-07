@@ -16,7 +16,7 @@ WFBStream::WFBStream(const StreamConfig& config)
     , running_(false)
     , connected_(false) {
     
-    target_address_ = "255.255.255.255"; // Broadcast by default
+    target_address_ = config.target_address;
 }
 
 WFBStream::~WFBStream() {
@@ -24,7 +24,7 @@ WFBStream::~WFBStream() {
 }
 
 bool WFBStream::initialize() {
-    Logger::info("Initializing WFB Stream");
+    Logger::info("Initializing UDP video stream");
     
     if (!setup_wfb_socket()) {
         Logger::error("Failed to setup WFB socket");
@@ -40,7 +40,7 @@ bool WFBStream::initialize() {
     running_.store(true);
     connected_.store(true);
     
-    Logger::info("WFB Stream initialized: " + target_address_ + ":" + std::to_string(target_port_));
+    Logger::info("UDP video stream initialized: " + target_address_ + ":" + std::to_string(target_port_));
     return true;
 }
 
@@ -49,7 +49,7 @@ void WFBStream::stop() {
         return;
     }
     
-    Logger::info("Stopping WFB Stream");
+    Logger::info("Stopping UDP video stream");
     running_.store(false);
     connected_.store(false);
     
@@ -62,7 +62,7 @@ void WFBStream::stop() {
         socket_fd_ = -1;
     }
     
-    Logger::info("WFB Stream stopped");
+    Logger::info("UDP video stream stopped");
 }
 
 bool WFBStream::is_healthy() const {
@@ -70,40 +70,43 @@ bool WFBStream::is_healthy() const {
 }
 
 bool WFBStream::send_frame(const EncodedFrame& frame) {
-    if (!is_healthy()) {
+    if (!is_healthy() || frame.data.empty()) {
         return false;
     }
-    
-    // Send as data packet with fragmentation if needed
-    if (frame.data.size() > 900) {
-        // Fragment large frames
-        auto packets = fragment_data(frame.data.data(), frame.data.size(), 
-                                   frame.is_keyframe ? 1 : 0);
-        
-        // Apply FEC
-        if (config_.enable_fec && packets.size() > 1) {
-            apply_fec(packets);
-        }
-        
-        // Send all fragments
-        for (const auto& packet : packets) {
-            send_packet_fragment(packet);
-        }
-    } else {
-        // Send as single packet
-        WFBPacket single_packet;
-        single_packet.sequence_number = current_sequence_.load();
-        single_packet.total_fragments = 1;
-        single_packet.fragment_number = 0;
-        single_packet.packet_type = frame.is_keyframe ? 1 : 0;
-        single_packet.timestamp = frame.timestamp;
-        single_packet.data_length = std::min(frame.data.size(), sizeof(single_packet.data));
-        memcpy(single_packet.data, frame.data.data(), single_packet.data_length);
-        
-        send_packet(single_packet);
+
+    if (config_.protocol != "udp") {
+        Logger::error("Unsupported stream protocol '" + config_.protocol +
+                      "'. WFB-ng transport is not implemented; use protocol=udp.");
+        return false;
     }
-    
+
+    // Raw H.264/H.265/MJPEG elementary-stream bytes are sent in UDP datagrams.
+    // 1200 bytes avoids IP fragmentation on common Ethernet/Wi-Fi MTUs.
+    constexpr size_t max_datagram = 1200;
+    size_t offset = 0;
+    while (offset < frame.data.size()) {
+        const size_t chunk_size = std::min(max_datagram, frame.data.size() - offset);
+        const ssize_t sent = sendto(socket_fd_, frame.data.data() + offset, chunk_size, 0,
+                                    reinterpret_cast<const sockaddr*>(&target_addr_),
+                                    sizeof(target_addr_));
+        if (sent != static_cast<ssize_t>(chunk_size)) {
+            Logger::warn("UDP video send failed: " + std::string(strerror(errno)));
+            return false;
+        }
+
+        {
+            std::lock_guard<std::mutex> lock(stats_mutex_);
+            stats_.packets_sent++;
+            stats_.fragments_sent++;
+            stats_.bytes_sent += static_cast<uint64_t>(sent);
+        }
+        packets_sent_.fetch_add(1);
+        total_bytes_sent_.fetch_add(static_cast<uint64_t>(sent));
+        offset += chunk_size;
+    }
+
     current_sequence_.fetch_add(1);
+    last_packet_time_ = std::chrono::high_resolution_clock::now();
     return true;
 }
 
@@ -156,31 +159,17 @@ void WFBStream::set_target_address(const std::string& address, int port) {
 }
 
 bool WFBStream::setup_wfb_socket() {
-    // Create UDP socket
+    // Send-only socket: do not bind the destination port, so a local viewer
+    // such as ffplay can bind and receive on that port.
     socket_fd_ = socket(AF_INET, SOCK_DGRAM, 0);
     if (socket_fd_ < 0) {
-        Logger::error("Failed to create socket: " + std::string(strerror(errno)));
+        Logger::error("Failed to create UDP socket: " + std::string(strerror(errno)));
         return false;
     }
-    
-    // Setup local address
-    memset(&local_addr_, 0, sizeof(local_addr_));
-    local_addr_.sin_family = AF_INET;
-    local_addr_.sin_addr.s_addr = htonl(INADDR_ANY);
-    local_addr_.sin_port = htons(config_.port);
-    
-    // Bind socket
-    if (bind(socket_fd_, (sockaddr*)&local_addr_, sizeof(local_addr_)) < 0) {
-        Logger::error("Failed to bind socket: " + std::string(strerror(errno)));
-        close(socket_fd_);
-        socket_fd_ = -1;
-        return false;
-    }
-    
-    // Setup target address
-    set_target_address(target_address_, target_port_);
-    
-    Logger::info("WFB socket setup complete");
+
+    set_target_address(config_.target_address, config_.port);
+    Logger::info("UDP video sender ready for " + target_address_ + ":" +
+                 std::to_string(target_port_));
     return true;
 }
 
@@ -341,32 +330,17 @@ bool WFBStream::apply_fec(std::vector<WFBPacket>& packets) {
 }
 
 void WFBStream::monitor_connection() {
-    Logger::info("WFB connection monitoring started");
-    
+    Logger::info("UDP transport monitor started");
+
     while (running_.load()) {
-        try {
-            // Update statistics
-            update_statistics();
-            
-            // Check connection health
-            auto now = std::chrono::high_resolution_clock::now();
-            auto time_since_last = std::chrono::duration_cast<std::chrono::seconds>(now - last_packet_time_);
-            
-            if (time_since_last.count() > 30) { // No packets for 30 seconds
-                Logger::warn("No packets sent for 30 seconds");
-                connected_.store(false);
-            } else {
-                connected_.store(true);
-            }
-            
-            std::this_thread::sleep_for(std::chrono::seconds(1));
-            
-        } catch (const std::exception& e) {
-            Logger::error("Exception in WFB monitor: " + std::string(e.what()));
-        }
+        update_statistics();
+        // UDP has no receiver handshake. "Connected" only means the local
+        // sending socket is available, not that a remote viewer is present.
+        connected_.store(is_healthy());
+        std::this_thread::sleep_for(std::chrono::seconds(1));
     }
-    
-    Logger::info("WFB connection monitoring stopped");
+
+    Logger::info("UDP transport monitor stopped");
 }
 
 void WFBStream::update_statistics() {
