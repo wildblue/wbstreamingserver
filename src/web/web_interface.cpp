@@ -365,6 +365,15 @@ bool WebInterface::handle_connection(int client_socket, const std::string& clien
         request_data.append(buffer, static_cast<size_t>(n));
     }
 
+    // This server closes after one request; reject pipelined or trailing bytes
+    // instead of allowing them to be confused with the declared request body.
+    char extra_byte = 0;
+    const ssize_t extra_bytes = recv(client_socket, &extra_byte, 1, MSG_PEEK | MSG_DONTWAIT);
+    if (extra_bytes > 0) {
+        send_error(400, "Bad Request", "Bytes beyond declared Content-Length");
+        return false;
+    }
+
     HTTPRequest request = parse_request(request_data);
     request.client_ip = client_ip;
     if (request.method.empty() || request.path.empty()) {
