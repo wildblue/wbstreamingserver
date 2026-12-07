@@ -95,3 +95,8 @@ None for the next software-only tasks. Physical camera/board validation will req
 ### BLK-001 verification update
 - PR #11 and [run #47926281087](https://github.com/wildblue/wbstreamingserver/actions/runs/47926281087) passed synthetic pixel conversion tests on x86_64 and aarch64, including negotiated stride/plane order and supported packed/semi-planar formats.
 - This is not physical camera evidence. Keep BLK-001 open until a real camera and target kernel/driver have been tested through capture, encode, transport and receiver decode.
+
+
+### BLK-003 transport verification update
+- PR #12 and [run #47927938770](https://github.com/wildblue/wbstreamingserver/actions/runs/47927938770) now validate RTP v2 headers, 1200-byte packet ceiling, payload type, SSRC stability, contiguous sequence numbers, timestamp grouping, marker placement and H.264 FU-A fragmentation while FFmpeg decodes the forwarded stream on both architectures.
+- This is still a synthetic loopback test. Packet loss/reordering, long-run stability, radio FEC/recovery, wfb_tx/wfb_rx interoperability and RF hardware qualification remain open.
