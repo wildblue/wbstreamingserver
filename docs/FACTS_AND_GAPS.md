@@ -16,10 +16,10 @@ Status meanings:
 |---|---|---|
 | CMake configure and compile | Verified in CI | x86_64 and aarch64 jobs passed on commit 2c4d784; see [run 47758123723](https://github.com/wildblue/wbstreamingserver/actions/runs/47758123723). |
 | CLI help startup | Verified in CI | fpv-streamer --help passed on both runners. This is only a smoke test. |
-| Active frame polling loop | Implemented, not end-to-end verified | Fix removes the circular wait dependency; needs synthetic-source and camera tests. |
-| Sample-image fallback health | Implemented, not end-to-end verified | Health check now accepts the fallback source. Need runtime validation. |
-| FFmpeg software encoder fallback | Implemented, not end-to-end verified | Intended operational encoder path; output validity and decode test still required. |
-| H.264 software encode → UDP → receiver decode | Verified in x86_64 CI for synthetic input | Run #50 starts the actual server with its sample-image fallback; FFmpeg receives UDP and decodes at least one H.264 frame. This does not prove physical camera support, RF/WFB-ng operation, packet-loss resilience, or ARM64 runtime behavior. |
+| Active frame polling loop | Verified in synthetic runtime tests | Actual server frame loop ran on x86_64 and aarch64 and delivered decodable frames; physical V4L2 capture remains unverified. |
+| Sample-image fallback health | Verified in synthetic runtime tests | Actual server selected and used the fallback source on both native CI architectures. This does not validate physical camera capture. |
+| FFmpeg H.264 software encoder fallback | Verified in synthetic runtime tests | Encoded H.264 was received and decoded by FFmpeg on x86_64 and aarch64 hosted runners; this does not establish hardware encoder support or performance. |
+| H.264 software encode → UDP → receiver decode | Verified in x86_64 and aarch64 CI for synthetic input | Run #51 starts the actual server with its sample-image fallback on both native runners; FFmpeg receives UDP and decodes at least one H.264 frame on each. This does not prove physical camera support, RF/WFB-ng operation, packet-loss resilience, or named-board support. |
 | Raw encoded elementary stream over UDP | Implemented; basic loopback decode verified | Current sender fragments encoded output into UDP datagrams. The x86_64 loopback receiver test passes; loss/fragmentation behavior under real networks still requires testing. |
 
 ## Known non-features / misleading legacy claims
