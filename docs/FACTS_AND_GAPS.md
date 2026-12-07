@@ -10,7 +10,7 @@ Status meanings:
 - **Planned** — accepted direction, not implemented.
 - **Unknown** — not yet audited sufficiently.
 
-## What is actually verified
+## Verified capabilities and active work
 
 | Capability | Status | Evidence / limit |
 |---|---|---|
@@ -22,6 +22,8 @@ Status meanings:
 | H.264 software encode → UDP → receiver decode | Verified in x86_64 and aarch64 CI for synthetic input | Run #51 starts the actual server with its sample-image fallback on both native runners; FFmpeg receives UDP and decodes at least one H.264 frame on each. This does not prove physical camera support, RF/WFB-ng operation, packet-loss resilience, or named-board support. |
 | V4L2 camera format negotiation and conversion | In progress; not yet verified | Branch `feature/v4l2-format-support` adds format enumeration and conversion for MJPEG/JPEG, YUYV/UYVY, NV12/NV21, YUV420/YVU420, RGB24/BGR24. Unit tests and hosted CI are pending; no physical camera evidence exists. |
 | Compressed H.264 V4L2 input | Not supported | Explicitly rejected until a real decoder/parser stage is implemented. |
+| V4L2 format negotiation and pixel conversion | In progress; aarch64 CI passed | The camera branch adds single-planar enumeration and conversion for MJPEG/JPEG, YUYV/UYVY, NV12/NV21, YUV420/YVU420, RGB24/BGR24. Native aarch64 build/tests passed in run #47885800255; x86_64 still pending. No physical camera test. |
+| Web management security | Critical blocker confirmed; containment in progress | Source audit found unauthenticated API, INADDR_ANY bind and wildcard CORS. PR #5 restricts to loopback and hardens parsing; remote management is not safe or supported until real auth/TLS and tests exist. |
 | Raw encoded elementary stream over UDP | Implemented; basic loopback decode verified | Current sender fragments encoded output into UDP datagrams. The x86_64 loopback receiver test passes; loss/fragmentation behavior under real networks still requires testing. |
 
 ## Known non-features / misleading legacy claims

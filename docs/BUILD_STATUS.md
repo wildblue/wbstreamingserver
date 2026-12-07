@@ -3,6 +3,7 @@
 **Updated:** 2026-12-07  
 **Integration branch:** ci/bring-up-build  
 **Active capture workstream:** feature/v4l2-format-support  
+**Active security workstream:** fix/web-security-baseline  
 **Pull request:** [#1 — reproducible x86_64 and ARM64 build checks](https://github.com/wildblue/wbstreamingserver/pull/1)
 
 ## Latest verified run
@@ -18,7 +19,7 @@
 
 Both architectures ran the integration test natively on GitHub-hosted runners. This is not board-specific hardware validation. Logs and binaries are attached to the Actions run and expire according to workflow retention.
 
-The current synthetic-stream baseline is in PR #2. V4L2 buffer lifecycle hardening is in PR #3. Pixel-format negotiation/conversion is under development on `feature/v4l2-format-support`; its CI result is not yet verified.
+The current synthetic-stream baseline is in PR #2. V4L2 buffer lifecycle hardening is in PR #3. Pixel-format negotiation/conversion is in PR #4. Native aarch64 build, pixel-conversion tests, CLI smoke test and synthetic UDP decode passed in run [#47885800255](https://github.com/wildblue/wbstreamingserver/actions/runs/47885800255); x86_64 has not completed. Web containment is in PR #5; native aarch64 compile and synthetic UDP decode passed in run [#47886615772](https://github.com/wildblue/wbstreamingserver/actions/runs/47886615772); x86_64 has not completed.
 
 ## Validation ladder
 
@@ -27,7 +28,7 @@ The current synthetic-stream baseline is in PR #2. V4L2 buffer lifecycle hardeni
 | 1 | CMake configure | Passed x86_64 + aarch64 |
 | 2 | Compile fpv-streamer | Passed x86_64 + aarch64 |
 | 3 | CLI help smoke test | Passed x86_64 + aarch64 |
-| 4 | V4L2 pixel conversion unit tests | Added on active branch; CI pending |
+| 4 | V4L2 pixel conversion unit tests | Passed aarch64; x86_64 pending |
 | 5 | Synthetic source → encoder → UDP receiver decode | Passed on x86_64 + aarch64 CI | Actual server process, sample-image fallback, FFmpeg H.264 software encoding, loopback UDP, FFmpeg receiver decoded at least one frame on both native runners; run #51. |
 | 6 | Physical V4L2 camera → encoder → UDP receiver decode | Not yet verified; required after format tests |
 | 7 | Long-run stability, packet loss, latency and resource tests | Not yet verified |

@@ -21,6 +21,7 @@ Latest verified CI: [run #51](https://github.com/wildblue/wbstreamingserver/acti
 The codebase contains a C++ server, V4L2 capture and sample-image fallback, FFmpeg software encoding, ordinary UDP transport, optional image-processing/detection modules, and a web management subsystem. The synthetic-source video path is end-to-end validated on native x86_64 and aarch64 runners. A separate development branch now adds V4L2 format negotiation and conversion to YUV420P; that code still needs CI validation and a physical-camera test.
 
 **Important limitations:**
+- The web-management API is currently unauthenticated in the original implementation. A loopback-only containment fix is in review; do not expose port 8080 to a LAN or the Internet.
 - Current video transport is ordinary UDP, not WFB-ng.
 - Legacy custom packet/FEC code is not proof of WFB-ng compatibility.
 - Placeholder hardware encoder paths are disabled; use the FFmpeg software path for the current baseline.
@@ -49,6 +50,8 @@ Especially useful:
 - [Human user guide](docs/USER_GUIDE.md)
 - [Facts, gaps and feature claims](docs/FACTS_AND_GAPS.md)
 - [Current build status and evidence](docs/BUILD_STATUS.md)\n- [Blocking issues and release gates](docs/BLOCKING_ISSUES.md)
+- [Web management security audit](docs/SECURITY_AUDIT.md)
+- [WFB-NG integration design](docs/WFB_NG_INTEGRATION_DESIGN.md)
 - [AI agent handoff](docs/AGENT_HANDOFF.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Governance and authorization](docs/GOVERNANCE.md)
