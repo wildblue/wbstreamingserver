@@ -97,3 +97,45 @@ The repository has 15 open PRs (#1–#15). Several are deliberately stacked; age
 ## HEVC RTP gate completed — 2026-12-08
 
 PR #15's latest head `5df6d1166d1037cab920c4fa488a2365f41ce6f2` passed [Actions run #152](https://github.com/wildblue/wbstreamingserver/actions/runs/47941081006) on x86_64 and aarch64. Both architecture jobs passed all packetizer tests and the actual server-to-FFmpeg H.264 and H.265 RTP/UDP receiver-decode steps; logs and binaries were uploaded. This closes the hosted synthetic HEVC RTP/UDP decode gate only. It does not close the WFB-NG, packet-loss/recovery, physical-camera or hardware-encoding work.
+
+
+## Mainline state after merge batch — 2026-12-08
+
+**Default branch:** `main`  
+**Latest main commit:** `f502e814cb46f65007eaad7914826adf645a4cdf`  
+**Main exact-head CI:** [run #171](https://github.com/wildblue/wbstreamingserver/actions/runs/47948022036), x86_64 + aarch64 passed.
+
+### Merged work
+
+| PR | Integrated scope | Evidence |
+|---|---|---|
+| #1 | CI foundation and coordination docs | #157, exact PR head passed both architectures |
+| #7 | Actual server → H.264 encode → raw UDP → FFmpeg decode baseline | #135, both architectures |
+| #10 | H.264 RTP/UDP packetization | #138, both architectures |
+| #12 | RTP header/sequence/timestamp/marker/FU-A validator | #130, both architectures |
+| #14 | H.264 packetizer unit tests | #147, both architectures |
+| #13 | WFB-NG integration design documentation | #143 |
+| #23 | RFC 7798 HEVC RTP/UDP packetization and H.265 receiver gate | #169, exact head, both architectures |
+
+### Current open workstreams
+
+| PR | Branch → base | Status and next action |
+|---|---|---|
+| #24 | `integration/rtp-impairment-mainline` → `main` | Clean mainline-only impairment test. Run #172 active; both jobs installing dependencies at last inspection. Merge only after exact-head x86_64/aarch64 success. |
+| #8 | `fix/web-security-current` → `main` | Containment CTest passed on its branch in run #137, but base retarget exposed merge conflicts. Reconcile on a fresh mainline branch. |
+| #9 | `fix/http-parser-hardening` → PR #8 | Strict parser/method tests passed as part of run #137; remains stacked until PR #8 integration is reconciled. |
+| #11 | `feature/v4l2-camera-current` → `main` | Synthetic pixel conversion CTest passed in run #136; base retarget exposed conflicts. Reconcile on a fresh mainline branch. |
+
+### Lane status
+
+- **CI/release engineering:** CI foundation is on main. Nightly schedule is now eligible to run from the default branch; verify first scheduled execution. Keep x86_64/aarch64 evidence exact-head.
+- **Camera capture:** PR #11 has synthetic format-conversion evidence, but is not integrated and has no physical camera validation. Multi-planar capture remains open.
+- **Transport:** H.264 and H.265 RTP/UDP are integrated. Eight-second deterministic impairment implementation passed run #170; clean mainline integration is PR #24/run #172. Issue #16 remains open for long soak and RF validation.
+- **WFB-NG:** architecture plan is integrated by PR #13; no executable adapter, wfb_tx/wfb_rx interoperability, radio telemetry or RF recovery is implemented.
+- **Web security:** feature-branch containment/parser tests passed, but not integrated. Keep listener loopback-only; authentication, CSRF and TLS remain Critical release gates.
+- **Hardware/platform:** hardware encoder paths remain disabled/unvalidated. Generic aarch64 CI is not named-board qualification.
+- **Packaging/release:** continue issue #21; no release candidate until critical blockers close.
+
+### Legacy branch handling
+
+PR #15 is closed as superseded by PR #23. PR #22 is superseded by clean PR #24 and should be closed after #24 merges. PRs #2–#6 are historical/superseded and are not merge candidates. Do not merge any branch whose diff includes already-integrated parent work without first checking its merge base and conflicts.
