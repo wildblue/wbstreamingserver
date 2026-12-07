@@ -137,12 +137,6 @@ bool Server::initialize_components() {
             return false;
         }
         
-        // Set up frame ready callback for thread synchronization
-        video_capture_->set_frame_ready_callback([this]() {
-            new_frame_ready_.store(true);
-            frame_ready_condition_.notify_one();
-        });
-        
         // Initialize video encoder
         video_encoder_ = std::make_unique<VideoEncoder>(config_.get_video_config());
         if (!video_encoder_->initialize()) {
@@ -231,72 +225,71 @@ void Server::main_loop() {
 
 void Server::frame_processing_thread() {
     Logger::info("Frame processing thread started");
-    
+
+    const int target_fps = std::max(1, config_.get_video_config().fps);
+    const auto frame_period = std::chrono::microseconds(1000000 / target_fps);
+    auto next_frame_time = std::chrono::steady_clock::now();
+
     while (running_.load()) {
         try {
-            // Wait for new frame
-            std::unique_lock<std::mutex> lock(component_mutex_);
-            frame_ready_condition_.wait(lock, [this] { return new_frame_ready_.load() || !running_.load(); });
-            
-            if (!running_.load()) break;
-            
-            // Process the frame
-            processing_timer_->start();
-            
-            // Capture frame
+            // Capture is non-blocking. Poll it directly; do not wait for a
+            // callback from capture_frame(), because that would deadlock.
             auto frame = video_capture_->capture_frame();
             if (!frame) {
-                Logger::warn("Failed to capture frame");
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
                 continue;
             }
-            
-            frames_processed_.fetch_add(1);
-            
-            // Apply lens correction if enabled
+
+            processing_timer_->start();
+
             if (lens_corrector_ && config_.get_detection_config().enable_lens_correction) {
                 lens_corrector_->process_frame(*frame);
             }
-            
-            // Apply motion detection
+
             if (motion_detector_ && config_.get_detection_config().enable_motion_detection) {
                 motion_detector_->process_frame(*frame);
             }
-            
-            // Apply object detection
+
             if (object_detector_ && config_.get_detection_config().enable_object_detection) {
                 object_detector_->process_frame(*frame);
             }
-            
-            // Apply region-based compression
+
             if (compression_engine_) {
                 compression_engine_->process_frame(*frame);
             }
-            
-            // Encode frame
+
+            frames_processed_.fetch_add(1);
+
             auto encoded_frame = video_encoder_->encode_frame(*frame);
-            if (!encoded_frame) {
-                Logger::warn("Failed to encode frame");
-                continue;
-            }
-            
-            // Stream frame
-            if (stream_manager_ && stream_manager_->is_connected()) {
+            if (!encoded_frame || encoded_frame->data.empty()) {
+                Logger::warn("Video encoder produced no output");
+            } else if (stream_manager_ && stream_manager_->is_connected()) {
                 if (stream_manager_->send_frame(*encoded_frame)) {
                     frames_streamed_.fetch_add(1);
+                } else {
+                    Logger::warn("Failed to transmit encoded frame");
                 }
             }
-            
+
             processing_timer_->stop();
             performance_stats_.avg_processing_time_ms = processing_timer_->get_elapsed_ms();
-            
-            new_frame_ready_.store(false);
-            
+
+            // Pace synthetic/sample input to the configured frame rate.
+            next_frame_time += frame_period;
+            const auto now = std::chrono::steady_clock::now();
+            if (next_frame_time > now) {
+                std::this_thread::sleep_until(next_frame_time);
+            } else {
+                // Do not accumulate latency when processing falls behind.
+                next_frame_time = now;
+            }
         } catch (const std::exception& e) {
             Logger::error("Exception in frame processing: " + std::string(e.what()));
             performance_stats_.error_count++;
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
     }
-    
+
     Logger::info("Frame processing thread stopped");
 }
 
