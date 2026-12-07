@@ -143,3 +143,13 @@ Run [#47927938770](https://github.com/wildblue/wbstreamingserver/actions/runs/47
 5. Keep physical camera and hardware encoder validation as explicit hardware gates.
 
 No merge to `main`, release, package publication, or default-branch change is authorized.
+
+
+## 11. RTP packetizer unit tests completed — 2026-12-07
+
+- [PR #14](https://github.com/wildblue/wbstreamingserver/pull/14), head `96dc89c748247f41599d7436bddc777c7fda434e`, is an open draft stacked on PR #10.
+- Run [#47939249156](https://github.com/wildblue/wbstreamingserver/actions/runs/47939249156), run number 145, passed on x86_64 and aarch64. Both jobs passed dependency installation, compiler-cache restore, configure, streamer compile, the new RTP packetizer CTest suite, CLI smoke test, RTP/UDP FFmpeg receiver decode, diagnostic-log upload, cache statistics, binary artifact upload, job summary and post-job cleanup.
+- The new socket-independent H.264 Annex-B packetizer is now exercised for mixed 3-byte/4-byte start codes, multi-NAL marker placement, FU-A fragmentation/reconstruction, packet-size limit, invalid NAL rejection, RTP header serialization and 16-bit sequence wrap.
+- Run #47938978028 (run 142) failed at CMake configure because the newly appended CMake comment used `//` instead of `#`. This was corrected, along with shell quoting in the workflow summary, before run 145. Run 144 was cancelled by the subsequent corrective commit; run 145 is the authoritative green result.
+- Upstream WFB-NG source review corrected the integration boundary: use the WFB-NG-managed service/profile UDP endpoint; leave radio setup and `wfb_tx` lifecycle to upstream `wfb-server`. See PR #13 and the updated `docs/WFB_NG_INTEGRATION_DESIGN.md`.
+- Next transport gates: packet loss/reordering, jitter, long-run stability and actual WFB-NG interoperability. This green run does not close those release blockers.

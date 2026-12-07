@@ -118,3 +118,8 @@ PR #13 updates the architecture document on top of the RTP branch; it is documen
 
 ### Current owner action
 No immediate owner action is required for the next software-only tests. Physical camera/board tests will require the hardware to be made available. No merges or releases have been performed.
+
+
+### BLK-003 — RTP packetizer edge-case tests
+- PR #14 and [run #47939249156](https://github.com/wildblue/wbstreamingserver/actions/runs/47939249156) passed the new packetizer unit suite on x86_64 and aarch64, in addition to the live synthetic RTP receiver-decode gate.
+- This improves confidence in Annex-B parsing, marker placement, FU-A reconstruction, packet-size checks and RTP sequence wrap. It does not validate packet loss/reordering, jitter, long-run operation, FEC/radio recovery or real WFB-NG interoperability. BLK-003 remains open.

@@ -68,3 +68,8 @@ The following capabilities now have hosted synthetic evidence on x86_64 and aarc
 - Strict HTTP parser/method regression suite: PR #9, run #47926020805.
 
 These are hosted synthetic tests, not physical camera, RF/WFB-NG, named-board hardware-encoder, long-run packet-loss or production-security evidence. WFB-NG interoperability remains unimplemented; web management must remain localhost-only until authentication/session, CSRF and TLS deployment controls are complete.
+
+
+## RTP packetizer unit-test evidence — 2026-12-07
+
+PR #14 and [Actions run #47939249156](https://github.com/wildblue/wbstreamingserver/actions/runs/47939249156) passed on x86_64 and aarch64. The production packetizer now uses a socket-independent helper covered by CTest for Annex-B 3/4-byte start codes, multiple NAL units and marker placement, FU-A fragmentation/reconstruction, packet-size constraints, invalid NAL rejection, RTP header fields and sequence-number wrap. The existing actual-server → RTP/UDP → FFmpeg receiver decode test also passed. All changes remain in open draft PRs; no merge or release occurred.

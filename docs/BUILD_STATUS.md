@@ -113,3 +113,6 @@ For run #47927938770, both jobs' step summaries were inspected individually: set
 - No WFB-NG process adapter, wfb_tx/wfb_rx interoperability, FEC/radio telemetry, or RF test is implemented.
 - Web management remains localhost-only; parser hardening has passing tests on its PR, but authentication/session/CSRF/TLS and final review remain open.
 - All PRs remain open drafts; no merge to main or release has occurred.
+
+
+| [#47939249156](https://github.com/wildblue/wbstreamingserver/actions/runs/47939249156) | PR #14 / `test/rtp-packetizer-unit-tests` | x86_64 + aarch64 passed | Standalone Annex-B/RFC 6184 packetizer CTest (start-code parsing, marker placement, FU-A reconstruction, MTU rejection, invalid NALs, RTP header fields and sequence wrap), compile, CLI smoke test, RTP/UDP receiver decode, logs and artifacts. |

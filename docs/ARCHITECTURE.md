@@ -27,8 +27,8 @@ The first release gate is to prove this complete path, not to maximize the numbe
 
 - **Capture:** V4L2 capture plus sample-image fallback exists. The processing loop now actively polls capture rather than waiting on a callback that capture itself would need to trigger.
 - **Encoding:** FFmpeg software encoding is the safe baseline. The hardware abstraction must not report success until a backend produces valid codec output.
-- **Transport:** Current video frame transmission is raw encoded elementary-stream bytes over UDP. UDP datagrams are not a complete low-loss FPV transport; packetization, frame boundaries, MTU, loss behavior, and receiver compatibility need explicit design.
-- **WFB-ng:** Must be a separate, standards-compatible transport adapter. Do not reuse the old custom packet format and call it WFB-ng.
+- **Transport:** Two explicit modes now exist in draft PRs: legacy raw elementary-stream bytes over UDP and H.264 Annex-B RTP/UDP (RFC 6184 single-NAL/FU-A). Hosted x86_64/aarch64 tests demonstrate actual server-to-FFmpeg receiver decode for both. RTP packet headers and FU-A edge cases also have dedicated CTest coverage. Loss/reordering, jitter and long-run reliability remain unverified.
+- **WFB-ng:** Not implemented. The planned integration is an RTP/UDP endpoint connected to the upstream-managed WFB-NG service/profile. Upstream `wfb-server` owns radio/interface initialization and `wfb_tx` process supervision; do not duplicate that lifecycle or call ordinary RTP WFB-NG.
 - **Web/API:** Treat management interface as a separate subsystem. It must not be required for the core video path to start and stream.
 - **Detection/recording:** Optional modules. They must be isolated so disabled features do not add latency or prevent streaming.
 

@@ -38,7 +38,7 @@ All PRs #7–#13 are currently open drafts. Do not merge any PR or publish a rel
 ### Lane 2 — Transport and WFB-NG
 - PR #10 supplies H.264 Annex-B RTP/UDP. PR #12 validates packet structure and FU-A fragmentation; both architecture jobs pass.
 - PR #13 updates design docs only. RTP is not WFB-NG.
-- Next: isolated packetizer unit tests, then a minimal external `wfb_tx`/`wfb_rx` process adapter/interoperability spike. Measure packet loss, recovery and latency with real hardware. Review GPLv3-or-later boundary before redistribution.
+- PR #14's focused packetizer unit tests now pass on both architectures. Next: packet-loss/reordering, jitter and long-run tests, then integrate with the upstream-managed WFB-NG service/profile UDP endpoint and prove real `wfb_tx`/`wfb_rx` radio interoperability. Do not independently manage radios or spawn `wfb_tx` as the default path. Review GPLv3-or-later boundary before redistribution.
 
 ### Lane 3 — Hardware encoders and platform support
 - Software FFmpeg encode is the verified baseline. Hardware backends remain unvalidated/disabled rather than advertised as functional.
