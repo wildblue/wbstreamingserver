@@ -39,4 +39,4 @@ This branch is a containment patch, not a complete remote-management security so
 5. Add further tests for malformed URL escapes, socket timeout behavior, partial writes, and malformed request lines.
 6. Perform a separate security review before allowing LAN or Internet exposure.
 
-**Deployment rule:** Until those requirements are met, use the management interface only from the same host. Do not expose port 8080 to a LAN, public network, or untrusted container.
+**Deployment rule:** Until those requirements are met, do not expose port 8080 to a LAN, public network, or untrusted container. Loopback-only binding reduces network exposure but is not a complete security boundary against malicious browser pages, local processes, or DNS-rebinding/CSRF techniques. Keep the service stopped when not needed and use it only in a trusted local environment.
