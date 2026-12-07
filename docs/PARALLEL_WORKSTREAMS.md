@@ -1,0 +1,99 @@
+# Parallel development workstreams
+
+**Status date:** 2026-12-07 23:50 CET  
+**Integration foundation:** PR #1, branch `ci/bring-up-build` → `main` (open; not merged)  
+**Default branch:** `main` (unchanged)
+
+## Operating principle
+
+Keep independent engineering work moving in separate branches and PRs. Stack only when there is a real code or test dependency. CI evidence belongs to the exact PR head commit. The project owner retains final approval for merges and releases.
+
+## Current live PR graph (verified against GitHub)
+
+| PR | Branch → base | Work and current evidence |
+|---|---|---|
+| #1 | `ci/bring-up-build` → `main` | CI foundation, build matrix, caching, timeout/trigger policy and project handoff docs. Open, non-draft, not merged. Nightly schedule is not active until this workflow reaches the default branch. |
+| #7 | `test/udp-e2e-current` → `ci/bring-up-build` | Clean integration baseline: actual server → H.264 software encode → raw UDP → FFmpeg receiver decode. Run #47922329211 passed x86_64 + aarch64. |
+| #8 | `fix/web-security-current` → PR #7 | Loopback-only management containment and security CTest. Run #47923072257 passed both architectures. |
+| #9 | `fix/http-parser-hardening` → PR #8 | Strict HTTP parsing, URL decoding and method allowlists/405. Corrected run #47926020805 passed both architectures. |
+| #10 | `feature/rtp-udp-packetization` → PR #7 | H.264 Annex-B RTP/UDP packetizer. Run #47925492536 passed receiver decode on both architectures. |
+| #11 | `feature/v4l2-camera-current` → PR #7 | V4L2 lifecycle and single-planar format conversion. Run #47926281087 passed synthetic conversion and end-to-end tests on both architectures; no physical camera. |
+| #12 | `test/rtp-packet-validation` → PR #10 | RTP packet validator, FU-A checks and FFmpeg decode. Run #47927938770 (run 130) passed all steps on both architectures. |
+| #13 | `docs/wfbng-plan-current` → PR #10 | Documentation-only WFB-NG plan update aligned with the RTP work. No implementation/interoperability claim. |
+
+All PRs #7–#13 are currently open drafts. Do not merge any PR or publish a release without explicit owner approval. Do not retarget stacked PRs casually; each inherits changes from its base.
+
+## Six workstream lanes
+
+### Lane 0 — CI, integration and release engineering
+- Keep x86_64 and aarch64 build/test jobs independent with `fail-fast: false`, compiler caching, bounded dependency installation, diagnostics and artifacts.
+- Current CI foundation is PR #1. Run #148 validates the documentation-only path filter and baseline matrix; it is not active on main until owner-approved merge. Latest meaningful streaming gate is PR #14 run #47939618393, green on both architectures.
+- Next: add focused packetizer unit tests and expand loss/long-run test coverage. Keep the nightly workflow marked inactive until PR #1 is merged by the owner.
+
+### Lane 1 — Camera capture and pixel formats
+- PR #11 owns V4L2 capture lifecycle and supported single-planar conversion (YUV420/YVU420, NV12/NV21, YUYV/UYVY, RGB24/BGR24 and MJPEG/JPEG to YUV420P).
+- Hosted synthetic tests pass; no physical camera, multi-planar capture or compressed H.264 camera-input support is proven.
+- Next: audit buffer lifecycle and add multi-planar only behind test fixtures; prepare a real-camera validation procedure without claiming hardware support.
+
+### Lane 2 — Transport and WFB-NG
+- PR #10 supplies H.264 Annex-B RTP/UDP. PR #12 validates packet structure and FU-A fragmentation; both architecture jobs pass.
+- PR #13 updates design docs only. RTP is not WFB-NG.
+- PR #14's focused packetizer unit tests now pass on both architectures. Next: packet-loss/reordering, jitter and long-run tests, then integrate with the upstream-managed WFB-NG service/profile UDP endpoint and prove real `wfb_tx`/`wfb_rx` radio interoperability. Do not independently manage radios or spawn `wfb_tx` as the default path. Review GPLv3-or-later boundary before redistribution.
+
+### Lane 3 — Hardware encoders and platform support
+- Software FFmpeg encode is the verified baseline. Hardware backends remain unvalidated/disabled rather than advertised as functional.
+- New A733 lead: CedarC/VE2 external H.264 CLI exists, but it is a non-V4L2 vendor-runtime path with a redistribution caveat; see docs/PLATFORM_SUPPORT.md and BLK-012. No A733 backend is implemented or qualified.
+- Next: define a non-vendored runtime contract and test on the named A733 board before implementing an adapter. Generic aarch64 CI is not board qualification.
+
+### Lane 4 — Web management and security
+- PR #8 contains the loopback-only security baseline; PR #9 adds strict parser and method tests.
+- Both have passing x86_64/aarch64 CI on their exact PR heads. Authentication, session handling, CSRF, TLS/proxy deployment model and full review remain release blockers.
+- Keep listener loopback-only; do not enable LAN/Internet exposure.
+
+### Lane 5 — Packaging, operator docs and release readiness
+- Maintain supported-device matrix, service/install/upgrade/rollback docs, configuration migration and release checklist.
+- No production release is justified until camera, transport loss/recovery, WFB-NG if required, security, and named-board validation gates pass.
+- Keep blocker register synchronized with the exact evidence and do not overstate CI results.
+
+## Branch/CI rules
+1. Until PR #1 is merged, new independent branches should start from `ci/bring-up-build`; after owner-approved merge, use `main`.
+2. New independent PRs target the integration base directly. Stack only for real source/API/test dependencies.
+3. Create a draft PR at task start because development-branch pushes alone do not trigger this workflow; PR events are the validation trigger.
+4. x86_64 and aarch64 run in parallel, capped at two matrix jobs. Avoid needless commits while a relevant run is compiling.
+5. A nightly workflow scheduled for 02:23 UTC only runs from the default branch. It is not active while PR #1 remains open.
+6. No merge to `main`, release publication, repository permission change or licensing decision without owner approval.
+
+## Progress reporting contract
+For each active lane, record branch/PR/head SHA, exact latest CI run and steps, last acceptance criterion passed, next action, blocker and whether owner action is required. A branch without a concrete next task is queued, not active. Continue independent work when another lane is blocked.
+
+
+## Legacy PRs retained for history
+
+The following open PRs are superseded by the clean workstream branches above. They are **not** current merge candidates and must not be merged:
+
+| Legacy PR | Superseded by | Reason |
+|---|---|---|
+| #2 | #7 | Old end-to-end validation branch replaced by clean integration baseline |
+| #3 and #4 | #11 | Old stacked V4L2 lifecycle/format chain replaced by clean camera branch |
+| #5 | #8 and #9 | Old web-security chain replaced by containment and parser-hardening PRs |
+| #6 | #13 | Old WFB-NG design branch replaced by current RTP-aligned service-integration design |
+
+Keep them open for history until the owner decides to close them. No automatic closure or retargeting.
+
+
+## Current coordination update — 2026-12-08
+
+GitHub settings now confirm Issues, Wiki and Discussions are enabled. Six initial standalone tasks have been seeded as Issues #16–#21; see [AGENT_COORDINATION.md](AGENT_COORDINATION.md) for the claim/handoff protocol and queue policy.
+
+New open PRs after the prior snapshot:
+- PR #14 adds focused H.264 RTP packetizer unit coverage; base is `feature/rtp-udp-packetization`.
+- PR #15 adds RFC 7798 HEVC RTP packetization; head `feature/hevc-rtp-packetization`, base `test/rtp-packetizer-unit-tests`. This is intentionally stacked on PR #14 because it reuses the shared RTP header/payload helper.
+
+As verified 2026-12-08, PR #15's latest head is `5df6d1166d1037cab920c4fa488a2365f41ce6f2`. Actions run #152 is still in progress: x86_64 has passed dependency installation, configure, compilation, RTP packetizer CTests, CLI smoke test and H.264 RTP receiver decode; H.265 RTP receiver decode is active. aarch64 has completed checkout and is still installing dependencies. Do not claim the HEVC change green until both jobs complete successfully.
+
+The repository has 15 open PRs (#1–#15). Several are deliberately stacked; agents must inspect current base/head ancestry before retargeting. The six seeded issues are additional queue entries, not permission to duplicate work already represented by open PRs.
+
+
+## HEVC RTP gate completed — 2026-12-08
+
+PR #15's latest head `5df6d1166d1037cab920c4fa488a2365f41ce6f2` passed [Actions run #152](https://github.com/wildblue/wbstreamingserver/actions/runs/47941081006) on x86_64 and aarch64. Both architecture jobs passed all packetizer tests and the actual server-to-FFmpeg H.264 and H.265 RTP/UDP receiver-decode steps; logs and binaries were uploaded. This closes the hosted synthetic HEVC RTP/UDP decode gate only. It does not close the WFB-NG, packet-loss/recovery, physical-camera or hardware-encoding work.

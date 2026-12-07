@@ -72,6 +72,10 @@ bool ConfigManager::load_from_file(const std::string& file_path) {
                 video_config_.fps = std::stoi(value);
             } else if (key == "video.bitrate") {
                 video_config_.bitrate = std::stoi(value);
+            } else if (key == "stream.protocol") {
+                stream_config_.protocol = value;
+            } else if (key == "stream.target_address") {
+                stream_config_.target_address = value;
             } else if (key == "stream.port") {
                 stream_config_.port = std::stoi(value);
             } else if (key == "web.port") {
@@ -135,6 +139,8 @@ bool ConfigManager::save_to_file(const std::string& file_path) {
     file << "video.quality=" << video_config_.quality << "\n";
     file << "video.use_hardware_encoder=" << (video_config_.use_hardware_encoder ? "true" : "false") << "\n";
     
+    file << "stream.protocol=" << stream_config_.protocol << "\n";
+    file << "stream.target_address=" << stream_config_.target_address << "\n";
     file << "stream.port=" << stream_config_.port << "\n";
     file << "stream.interface=" << stream_config_.interface << "\n";
     file << "stream.enable_fec=" << (stream_config_.enable_fec ? "true" : "false") << "\n";

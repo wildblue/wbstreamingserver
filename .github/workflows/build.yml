@@ -1,0 +1,101 @@
+name: Build and test FPV Streamer
+
+on:
+  # Development branches are checked by pull_request events; requiring a draft PR
+  # at task start avoids duplicate push + PR matrix runs for the same commit.
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main, "ci/**", "feature/**", "fix/**", "test/**", "spike/**", "docs/**"]
+    # Documentation-only changes do not need a full native build matrix.
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+  # Keep a low-cost integration heartbeat; scheduled runs execute from the default branch.
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fpv-streamer-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo timeout 10m apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=90 -o Acquire::https::Timeout=90 update
+          sudo timeout 45m apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=90 -o Acquire::https::Timeout=90 install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config ccache \
+            libv4l-dev \
+            libavcodec-dev libavformat-dev libavutil-dev libswscale-dev \
+            libjson-c-dev libopencv-dev
+
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('CMakeLists.txt', 'src/**/*.cpp', 'src/**/*.h') }}
+          restore-keys: |
+            ccache-${{ runner.os }}-${{ matrix.arch }}-
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+
+      - name: Compile streamer
+        run: cmake --build build --target fpv-streamer --parallel 2
+
+      - name: Smoke test command-line interface
+        run: |
+          test -x build/fpv-streamer
+          build/fpv-streamer --help
+
+      - name: Show compiler cache statistics
+        if: always()
+        run: ccache --show-stats || true
+
+      - name: Upload build artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fpv-streamer-${{ matrix.arch }}
+          path: build/fpv-streamer
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Write job summary
+        if: always()
+        run: |
+          {
+            echo "## FPV Streamer build: ${{ matrix.arch }}"
+            echo ""
+            echo "- Runner: `${{ matrix.runner }}`"
+            echo "- Commit: `${{ github.sha }}`"
+            echo "- Result: **${{ job.status }}**"
+            echo ""
+            echo "The hardware-specific encoder paths still require validation on their target boards."
+          } >> "$GITHUB_STEP_SUMMARY"

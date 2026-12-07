@@ -1,0 +1,141 @@
+# Blocking issues and release risks
+
+**Updated:** 2026-12-07  
+**Integration branch:** `ci/bring-up-build`  
+**Purpose:** Persistent register of issues that can block a reliable, secure, supportable production release. Update status only when evidence changes.
+
+## Critical blockers
+
+### BLK-002 — WFB-NG transport is not implemented or interoperable
+- **Severity:** Critical
+- **Status:** Open
+- **Evidence:** Current sender uses ordinary UDP carrying encoded elementary-stream bytes. The existing `WFBStream` implementation is a private UDP/FEC-like format, not upstream WFB-NG.
+- **Release impact:** Do not advertise WFB-NG compatibility or rely on WFB-NG link robustness.
+- **Exit criteria:** Interoperate with upstream WFB-NG transmitter/receiver; verify packetization, telemetry, loss/recovery and realistic RF conditions. Review GPLv3-or-later distribution boundary before bundling or linking upstream code.
+
+### BLK-003 — UDP framing, loss recovery and receiver behavior are not production-validated
+- **Severity:** Critical
+- **Status:** Open
+- **Evidence:** Synthetic loopback receiver decode is now verified: PR #7 passed actual-server H.264 raw-UDP decode; PR #10 passed H.264 RTP/UDP decode; PR #15 passed H.264 and H.265 RTP/UDP decode on x86_64 and aarch64 in [run #152](https://github.com/wildblue/wbstreamingserver/actions/runs/47941081006). These are deterministic hosted tests, not real RF or loss/reordering tests. Raw UDP framing remains elementary-stream chunks and is not a robust production transport.
+- **Release impact:** Video delivery is proven on a synthetic loopback path for selected modes, but packet loss, reordering, jitter, long-run stability, RF behavior, frame integrity under loss and recovery remain unproven.
+- **Exit criteria:** Deterministic sender → receiver decode is met for current H.264/H.265 RTP/UDP paths; continue with documented packet framing, receiver behavior for incomplete access units, packet-loss/reordering/jitter tests, long-run tests and realistic RF validation. Track next work in [issue #16](https://github.com/wildblue/wbstreamingserver/issues/16).
+
+### BLK-006 — Web management authentication and exposure controls incomplete
+- **Severity:** Critical
+- **Status:** Open; localhost-only containment required
+- **Evidence:** Authentication and CSRF protections are not implemented; current security baseline refuses startup when authentication is requested and binds management listener to loopback. Strict HTTP parsing and route-method regression tests were added in PR #9 and passed both architectures in run #47926020805, but the complete security model still needs independent review.
+- **Release impact:** Do not expose the management interface to LAN or Internet or treat localhost containment as a complete security implementation.
+- **Exit criteria:** Strict HTTP parser, method/route allowlists and 405 behavior, bounded body parsing, robust URL decoding, authentication/session management, CSRF protections, security tests and documented threat model.
+
+## High-priority blockers
+
+### BLK-001 — No physical V4L2 camera validation
+- **Severity:** High
+- **Status:** Open; requires target camera/device
+- **Exit criteria:** Capture from a real camera on a documented kernel/device, encode, transmit and decode at receiver; record format, stride, frame rate and cleanup behavior.
+
+### BLK-004 — Hardware encoder backends are not validated
+- **Severity:** High
+- **Status:** Open
+- **Evidence:** Placeholder hardware paths are disabled; FFmpeg software fallback is the intended baseline. Generic aarch64 CI only compiles on ARM64 and does not validate board-specific acceleration.
+- **Exit criteria:** One backend at a time; build against target SDK, run on physical board, decode output, measure CPU/latency and prove fallback on unsupported devices.
+
+### BLK-005 — Compressed H.264 V4L2 input unsupported
+- **Severity:** High
+- **Status:** Open
+- **Evidence:** Current pixel conversion path explicitly rejects compressed H.264 input until parser/decoder stage exists.
+- **Exit criteria:** Define compressed-input path and tests, or document supported raw formats as the only supported camera inputs.
+
+### BLK-007 — No named SBC runtime support matrix
+- **Severity:** High
+- **Status:** Open
+- **Exit criteria:** For each claimed board, record kernel, userspace, capture path, encoder backend, package/build method and real device test evidence.
+
+### BLK-009 — HTTP parser/security regression tests incomplete
+- **Severity:** High
+- **Status:** Open
+- **Exit criteria:** Tests cover malformed request lines/headers, invalid percent escapes and control bytes, duplicate/conflicting framing headers, body limits, incomplete bodies, endpoint method restrictions and partial writes.
+
+### BLK-010 — WFB-NG GPLv3-or-later licensing boundary not reviewed
+- **Severity:** High
+- **Status:** Open
+- **Evidence:** Repository declares MIT; upstream WFB-NG is GPLv3-or-later. No distribution/linking decision is documented.
+- **Exit criteria:** Decide whether to use an external executable, optional integration, separate package or other compliant boundary; document obligations before redistribution.
+
+## Medium-priority blockers
+
+### BLK-008 — V4L2 multi-planar capture not implemented
+- **Severity:** Medium
+- **Status:** Open
+- **Exit criteria:** Add capability negotiation and multi-planar buffer lifecycle tests, or explicitly limit supported camera devices/formats.
+
+### BLK-011 — Dependency installation timeout
+- **Severity:** Medium
+- **Status:** Mitigated; monitor
+- **Evidence:** APT retry/network timeout and 45-minute install budget were verified by [run #115](https://github.com/wildblue/wbstreamingserver/actions/runs/47906724972) on both x86_64 and aarch64.
+- **Exit criteria:** Reopen only if a future run fails during dependency installation; record exact first failing step and runner architecture.
+
+## Verified CI baseline
+
+[Run #115](https://github.com/wildblue/wbstreamingserver/actions/runs/47906724972), commit `c412b5d96ad46f78b499974e3cfc7a2f6640cae5`: both x86_64 and aarch64 passed dependency installation, configure, compile, CLI help smoke test and artifact upload. This does not close any end-to-end streaming, hardware, WFB-NG or web security blocker.
+
+## Owner action currently required
+
+None for the next software-only tasks. Physical camera/board validation will require access to the relevant hardware when the CI and test harness are ready. No credentials or private configuration are requested.
+
+
+## New evidence — 2026-12-07
+
+- **BLK-003:** PR #7 raw UDP and PR #10 RTP/UDP receiver-decode gates both passed on x86_64 and aarch64. This closes only synthetic loopback decode. It does not prove packet-loss recovery, long-run reliability, RF performance or WFB-NG interoperability.
+- **BLK-009:** PR #9 adds strict request-line parsing, header token/value validation, duplicate-header rejection, HTTP/1.1 Host enforcement, safe URL decoding, method allowlists/405 responses and negative tests. The corrected test suite passed on both architectures in run #47926020805. Keep the issue open until reviewed and integrated; BLK-006 remains critical because authentication/TLS/CSRF are not complete.
+- **BLK-001:** PR #11 ports the V4L2 capture lifecycle and pixel conversion work to the clean PR #7 baseline. CI was still active at the time of this update; physical camera validation remains open regardless of hosted test outcome.
+- **BLK-011:** Dependency installation has passed on both architectures in runs #47922329211, #47923072257, #47926020805 and #47925492536. Keep mitigated and monitor.
+
+
+### BLK-001 verification update
+- PR #11 and [run #47926281087](https://github.com/wildblue/wbstreamingserver/actions/runs/47926281087) passed synthetic pixel conversion tests on x86_64 and aarch64, including negotiated stride/plane order and supported packed/semi-planar formats.
+- This is not physical camera evidence. Keep BLK-001 open until a real camera and target kernel/driver have been tested through capture, encode, transport and receiver decode.
+
+
+### BLK-003 transport verification update
+- PR #12 and [run #47927938770](https://github.com/wildblue/wbstreamingserver/actions/runs/47927938770) now validate RTP v2 headers, 1200-byte packet ceiling, payload type, SSRC stability, contiguous sequence numbers, timestamp grouping, marker placement and H.264 FU-A fragmentation while FFmpeg decodes the forwarded stream on both architectures.
+- This is still a synthetic loopback test. Packet loss/reordering, long-run stability, radio FEC/recovery, wfb_tx/wfb_rx interoperability and RF hardware qualification remain open.
+
+
+## Updated evidence and remaining release gates — 2026-12-07
+
+### BLK-003 — revised scope after synthetic transport tests
+Synthetic end-to-end decode is now demonstrated, so the older evidence sentence above that says no end-to-end decode is established is superseded. PR #7 raw UDP run [#47922329211](https://github.com/wildblue/wbstreamingserver/actions/runs/47922329211) and PR #10 RTP/UDP run [#47925492536](https://github.com/wildblue/wbstreamingserver/actions/runs/47925492536) passed on x86_64 and aarch64. PR #12 run [#47927938770](https://github.com/wildblue/wbstreamingserver/actions/runs/47927938770) additionally validates RTP v2 headers, payload type, packet-size ceiling, SSRC, sequence continuity, timestamp grouping, marker placement and FU-A fragmentation while FFmpeg decodes the stream. **Remaining:** packet loss/reordering, jitter, long-duration operation, bounded queues/backpressure, recovery behavior and RF conditions. BLK-003 remains open until those are measured.
+
+### BLK-001 — V4L2 hosted test evidence
+PR #11 run [#47926281087](https://github.com/wildblue/wbstreamingserver/actions/runs/47926281087) passed synthetic single-planar pixel-format conversion tests and the synthetic end-to-end gate on both architectures. This does not close the physical camera requirement; test a real device/driver/kernel through capture, encode, transport and receiver decode.
+
+### BLK-009 — parser regression suite
+PR #9 run [#47926020805](https://github.com/wildblue/wbstreamingserver/actions/runs/47926020805) passed the strict parser and method-validation regression suite on both architectures. Keep integration/review status separate from test status. BLK-006 remains critical because authentication/session security, CSRF, TLS or a supported TLS-proxy deployment model are still incomplete.
+
+### WFB-NG and licensing
+PR #13 updates the architecture document on top of the RTP branch; it is documentation only. No `wfb_tx`/`wfb_rx` interoperability or RF evidence exists. BLK-002 and BLK-010 remain critical/high and open respectively. Do not bundle or link GPLv3-or-later components until the distribution boundary is reviewed.
+
+### Current owner action
+No immediate owner action is required for the next software-only tests. Physical camera/board tests will require the hardware to be made available. No merges or releases have been performed.
+
+
+### BLK-003 — RTP packetizer edge-case tests
+- PR #14 and [run #47939249156](https://github.com/wildblue/wbstreamingserver/actions/runs/47939249156) passed the new packetizer unit suite on x86_64 and aarch64, in addition to the live synthetic RTP receiver-decode gate.
+- This improves confidence in Annex-B parsing, marker placement, FU-A reconstruction, packet-size checks and RTP sequence wrap. It does not validate packet loss/reordering, jitter, long-run operation, FEC/radio recovery or real WFB-NG interoperability. BLK-003 remains open.
+
+
+### BLK-012 — Allwinner A733 CedarC/VE2 hardware encoder integration (High)
+- A733 silicon specifications list H.264/H.265 hardware encode up to 4K30 and MJPEG/JPEG up to 4K15, but the current wbStreamingServer hardware encoder backend remains disabled.
+- A community CedarC/VE2 H.264 CLI prototype is documented for Orange Pi Zero 3W / Debian 12 / kernel 6.6.98. It uses /dev/cedar_dev_ve2 and /dev/dma_heap/system, consumes tightly packed NV12 on stdin and emits Annex-B H.264 on stdout. This is not a standard V4L2 M2M path and has not been validated on our target board.
+- Its repository explicitly states that Allwinner/Radxa runtime libraries and headers were extracted from a vendor image and that no written redistribution grant is included. Do not vendor or redistribute these files without permission.
+- H.265 and MJPEG are silicon capabilities only; no usable project integration has been validated.
+- Release impact: software fallback remains available, so this is not a global release blocker, but A733 hardware acceleration must not be advertised until the board/kernel/runtime/legal gates in docs/PLATFORM_SUPPORT.md pass.
+
+
+## Verification update — 2026-12-08
+
+- BLK-003 is narrowed: synthetic loopback decode is now verified for raw H.264 UDP and H.264/H.265 RTP/UDP. Production transport robustness remains blocked by loss, reordering, jitter, long-run and RF validation; see issue #16.
+- PR #15 / [run #152](https://github.com/wildblue/wbstreamingserver/actions/runs/47941081006) passed both x86_64 and aarch64, including actual-server H.265 RTP/UDP receiver decode. This does not close BLK-002, BLK-003, BLK-004, BLK-001 or BLK-006.
+- PR #9 strict parser/method tests passed on both architectures in run #47926020805; BLK-009 remains open for remaining parser edge cases and security review. BLK-006 remains critical because authentication and CSRF are not implemented.
+- New follow-up issues: #16 transport robustness, #17 WFB-NG interoperability, #18 physical camera qualification, #19 management authentication/CSRF, #20 hardware encoder qualification, #21 packaging/release readiness.

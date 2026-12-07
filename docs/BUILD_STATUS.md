@@ -1,0 +1,154 @@
+# Build and validation status
+
+**Updated:** 2026-12-07  
+**Integration branch:** ci/bring-up-build  
+**Pull request:** [#1 — reproducible x86_64 and ARM64 build checks](https://github.com/wildblue/wbstreamingserver/pull/1)
+
+## Latest verified run
+
+[GitHub Actions run #115](https://github.com/wildblue/wbstreamingserver/actions/runs/47906724972)
+
+- Workflow: **Build and test FPV Streamer**
+- Commit: `c412b5d96ad46f78b499974e3cfc7a2f6640cae5`
+- Result: **success**
+- x86_64: dependency installation, compiler-cache restore, CMake configure, compile, CLI help smoke test, cache statistics, artifact upload, and job summary — all passed.
+- aarch64: the same steps — all passed.
+- Artifacts: `fpv-streamer-x86_64` and `fpv-streamer-aarch64`, both uploaded and unexpired at verification time (14-day retention).
+
+This run verifies the increased APT installation budget on both architectures. It does **not** prove a video stream has been received or decoded.
+
+Previous verified run: [run #111](https://github.com/wildblue/wbstreamingserver/actions/runs/47906489160), both architecture jobs passed.
+
+## Validation ladder
+
+| Level | Test | Current state |
+|---|---|---|
+| 1 | CMake configure | Passed x86_64 + aarch64 |
+| 2 | Compile fpv-streamer | Passed x86_64 + aarch64 |
+| 3 | CLI help smoke test | Passed x86_64 + aarch64 |
+| 4 | Unit tests for capture/encoder/transport | Not yet established as a complete CI suite |
+| 5 | Synthetic source → encoder → UDP receiver decode | Not yet verified end-to-end on current integration head |
+| 6 | Physical V4L2 camera → encoder → UDP receiver decode | Not yet verified |
+| 7 | Long-run stability, packet loss, latency and resource tests | Not yet verified |
+| 8 | WFB-ng interoperability with standard receiver | Not implemented / not verified |
+| 9 | Board-specific hardware encoder validation | Not implemented / not verified |
+
+## Build workflow
+
+File: `.github/workflows/build.yml`
+
+- Native x86_64 and aarch64 Ubuntu 24.04 jobs run in parallel.
+- CMake + Ninja build with ccache.
+- Build artifacts are uploaded on success.
+- Pushes to `main` trigger the workflow.
+- Pull requests targeting `main`, `ci/**`, `feature/**`, `fix/**`, `test/**`, `spike/**`, and `docs/**` trigger the workflow for source/build changes. Markdown-only and `docs/`-only PRs are skipped; mixed code+documentation PRs still run.
+- Matrix concurrency is capped at two jobs; `fail-fast: false` allows both architectures to finish.
+- A nightly run is scheduled for 02:23 UTC. GitHub only executes scheduled workflows from the default branch, so this heartbeat is **not active until the workflow is merged into `main`**.
+- A manual `workflow_dispatch` trigger is defined in YAML; dispatch availability depends on GitHub permissions/UI or an external caller.
+
+## Build status ledger
+
+| Date | Run / commit | Result | Meaning |
+|---|---|---|---|
+| 2026-12-07 | [#115](https://github.com/wildblue/wbstreamingserver/actions/runs/47906724972) / `c412b5d` | x86_64 + aarch64 passed | Dependency installation, configure, compile, CLI smoke test and artifacts all passed. No end-to-end streaming proof. |
+| 2026-12-07 | [#111](https://github.com/wildblue/wbstreamingserver/actions/runs/47906489160) | x86_64 + aarch64 passed | Verified the increased dependency-installation budget. |
+| 2026-12-07 | [#13](https://github.com/wildblue/wbstreamingserver/actions/runs/47758123723) | x86_64 + aarch64 passed | Earlier compile and CLI smoke-test baseline. |
+
+Append new entries; do not overwrite history. Record failed runs too, including the first failing step and corrective commit. Always link the run.
+
+## Next CI improvements
+
+1. Add FFmpeg CLI to test dependencies.
+2. Add deterministic synthetic frame source test.
+3. Add a loopback UDP receiver integration test that decodes at least one H.264 frame.
+4. Upload concise test logs and receiver output as artifacts on failure.
+5. Split quick compile, unit/integration, and hardware-specific workflows so a failure in one lane does not block unrelated work.
+6. Keep hardware jobs opt-in or self-hosted; never pretend generic hosted runners emulate vendor media hardware.
+
+
+## End-to-end and security verification — 2026-12-07
+
+| Run | Branch / PR | Result | Verified scope |
+|---|---|---|---|
+| [#47922329211](https://github.com/wildblue/wbstreamingserver/actions/runs/47922329211) | `test/udp-e2e-current` / PR #7 | x86_64 + aarch64 passed | Actual server → H.264 software encode → raw UDP → FFmpeg receiver decode; clean shutdown; logs and build artifacts uploaded. |
+| [#47923072257](https://github.com/wildblue/wbstreamingserver/actions/runs/47923072257) | `fix/web-security-current` / PR #8 | x86_64 + aarch64 passed | Web-management containment CTest, compile, CLI smoke test, raw UDP end-to-end decode and artifacts. |
+| [#47925258356](https://github.com/wildblue/wbstreamingserver/actions/runs/47925258356) | `fix/http-parser-hardening` / PR #9 | Failed on both architectures | CTest failed at the first new negative case because the test strings contained escaped backslashes instead of actual CRLF. Product compilation passed. Corrected in commit `4270622613518979edfdc3ffed8abb72ee77b696`. |
+| [#47926020805](https://github.com/wildblue/wbstreamingserver/actions/runs/47926020805) | `fix/http-parser-hardening` / PR #9 | x86_64 + aarch64 passed | Expanded strict HTTP parser/method tests, compile, CLI smoke test, raw UDP end-to-end decode, artifacts. |
+| [#47925492536](https://github.com/wildblue/wbstreamingserver/actions/runs/47925492536) | `feature/rtp-udp-packetization` / PR #10 | x86_64 + aarch64 passed | Actual server → H.264 RTP/UDP packetization → FFmpeg SDP receiver decode; both logs explicitly report frame decode and clean shutdown. |
+
+The initial PR #9 test failure is retained in the ledger rather than erased. It was a test-harness escaping defect, corrected by the commit above and verified by the successful rerun.
+
+The V4L2 camera work is in [PR #11](https://github.com/wildblue/wbstreamingserver/pull/11). At the last status check, both architecture jobs were still in dependency installation; no result is claimed here until that run completes.
+
+
+| [#47926281087](https://github.com/wildblue/wbstreamingserver/actions/runs/47926281087) | `feature/v4l2-camera-current` / PR #11 | x86_64 + aarch64 passed | V4L2 pixel-conversion CTest, compile, CLI smoke test and raw UDP end-to-end decode. Synthetic fixtures only; no physical camera attached. |
+| [#47927329967](https://github.com/wildblue/wbstreamingserver/actions/runs/47927329967) | `test/rtp-packet-validation` / PR #12 | In progress at last check | Adds RTP header/sequence/timestamp/marker/FU-A validation proxy before FFmpeg decode. Do not claim a result until all steps finish. |
+
+
+| [#47927329967](https://github.com/wildblue/wbstreamingserver/actions/runs/47927329967) | `test/rtp-packet-validation` / PR #12 | Initial run failed on both architectures | Validator stopped after the first access unit before FFmpeg had decoded a frame; test harness timing/lifecycle issue. Corrected by keeping proxy active until receiver exits. |
+| [#47927938770](https://github.com/wildblue/wbstreamingserver/actions/runs/47927938770) | `test/rtp-packet-validation` / PR #12 | x86_64 + aarch64 passed | RTP v2 header/payload/MTU, sequence continuity, SSRC, timestamp grouping, marker placement and FU-A fragmentation validated; FFmpeg decoded H.264; clean shutdown and artifacts. |
+
+The initial PR #12 failure is retained for audit. The corrected run is the acceptance evidence.
+
+
+## Latest continuation verification — 2026-12-07
+
+The previous entries above describe the initial CI bring-up. The following newer PR-specific evidence supersedes any older statement that end-to-end video or RTP validation is still pending:
+
+| PR / run | Result | Verified scope |
+|---|---|---|
+| [#7 / #47922329211](https://github.com/wildblue/wbstreamingserver/actions/runs/47922329211) | x86_64 + aarch64 passed | Actual server, sample-image fallback, H.264 software encode, raw UDP send, independent FFmpeg receiver decode, clean shutdown and artifacts. |
+| [#8 / #47923072257](https://github.com/wildblue/wbstreamingserver/actions/runs/47923072257) | x86_64 + aarch64 passed | Web-management localhost containment/security CTest plus compile, CLI and end-to-end raw UDP decode. |
+| [#9 / #47926020805](https://github.com/wildblue/wbstreamingserver/actions/runs/47926020805) | x86_64 + aarch64 passed | Strict HTTP parser/method regression tests, compile, CLI and end-to-end decode. Earlier failing harness run is retained above. |
+| [#10 / #47925492536](https://github.com/wildblue/wbstreamingserver/actions/runs/47925492536) | x86_64 + aarch64 passed | H.264 RTP/UDP packetization with independent FFmpeg SDP receiver decode and clean shutdown. |
+| [#11 / #47926281087](https://github.com/wildblue/wbstreamingserver/actions/runs/47926281087) | x86_64 + aarch64 passed | V4L2 synthetic pixel-conversion tests, compile, CLI and existing end-to-end gate. No physical camera. |
+| [#12 / #47927938770](https://github.com/wildblue/wbstreamingserver/actions/runs/47927938770), run 130 | x86_64 + aarch64 passed | RTP v2 header/payload/size/SSRC/sequence/timestamp/marker checks, FU-A fragmentation validation, FFmpeg receiver decode, clean shutdown and artifacts. |
+
+For run #47927938770, both jobs' step summaries were inspected individually: setup, checkout, dependency installation, compiler cache, configure, compile, CLI smoke test, end-to-end RTP validation/decode, diagnostic logs, cache statistics, artifact upload, job summary and post-job cleanup all succeeded.
+
+### Current interpretation
+- Synthetic end-to-end video delivery is demonstrated for raw UDP and H.264 RTP/UDP on hosted x86_64 and aarch64 runners.
+- RTP packet structure and FU-A fragmentation are validated on a synthetic test stream. Dedicated packetizer edge-case unit tests and long-run/loss/reordering tests remain open.
+- V4L2 format conversion has synthetic tests; real camera capture remains unverified.
+- No WFB-NG process adapter, wfb_tx/wfb_rx interoperability, FEC/radio telemetry, or RF test is implemented.
+- Web management remains localhost-only; parser hardening has passing tests on its PR, but authentication/session/CSRF/TLS and final review remain open.
+- All PRs remain open drafts; no merge to main or release has occurred.
+
+
+| [#47939249156](https://github.com/wildblue/wbstreamingserver/actions/runs/47939249156) | PR #14 / `test/rtp-packetizer-unit-tests` | x86_64 + aarch64 passed | Standalone Annex-B/RFC 6184 packetizer CTest (start-code parsing, marker placement, FU-A reconstruction, MTU rejection, invalid NALs, RTP header fields and sequence wrap), compile, CLI smoke test, RTP/UDP receiver decode, logs and artifacts. |
+
+
+| [#47939618393](https://github.com/wildblue/wbstreamingserver/actions/runs/47939618393) | PR #14 exact head 7558ed1594e8fc1979638b70763957147ad25f00 | x86_64 + aarch64 passed | RTP packetizer CTest, sequence-statistics wrap fix, CLI smoke test, RTP/UDP FFmpeg receiver decode, diagnostics and artifacts. |
+| [#47939821008](https://github.com/wildblue/wbstreamingserver/actions/runs/47939821008) | PR #1 integration workflow 339bcef6041099bb78ab0ea05a906482f2bc2f33 | x86_64 + aarch64 passed | Documentation-only PR path filters plus normal configure, compile, CLI smoke test and build artifact upload. This foundation run does not include the feature PRs' CTest/RTP gates. |
+
+
+## Legacy PR inventory note — 2026-12-07
+
+The open PR audit confirms legacy PRs #2–#6 remain open but are superseded by clean PRs #7, #11, #8/#9 and #13 respectively. They are not merge candidates. They remain open for historical review until owner decision.
+
+
+## HEVC RTP validation — 2026-12-08 (in progress at handoff)
+
+PR [#15](https://github.com/wildblue/wbstreamingserver/pull/15), head `5df6d1166d1037cab920c4fa488a2365f41ce6f2`, adds RFC 7798 HEVC RTP/UDP packetization and a second independent FFmpeg receiver-decode gate.
+
+Latest run: [#152](https://github.com/wildblue/wbstreamingserver/actions/runs/47941081006).
+
+At the latest step-level inspection:
+- x86_64: dependency install, compiler cache restore, configure, compile, RTP packetizer unit tests, CLI smoke test and H.264 RTP receiver decode all passed. H.265 RTP/UDP receiver decode was active; artifacts and job summary were pending.
+- aarch64: checkout passed; dependency installation was active; all later steps were pending.
+
+Run #151 for the preceding HEVC commit was cancelled after the branch head changed. It is not a failure and is not validation evidence for the latest head. Run #152 must be rechecked before reporting final status.
+
+The H.265 path is software FFmpeg HEVC encoder + RFC 7798 RTP/UDP. It is not WFB-NG and does not qualify hardware encoding.
+
+
+## RFC 7798 HEVC RTP end-to-end gate — 2026-12-08
+
+[Actions run #152](https://github.com/wildblue/wbstreamingserver/actions/runs/47941081006) completed successfully for PR [#15](https://github.com/wildblue/wbstreamingserver/pull/15), head `5df6d1166d1037cab920c4fa488a2365f41ce6f2`.
+
+- x86_64: dependency install, cache restore, CMake configure, compile, RTP packetizer CTests, CLI help smoke test, H.264 RTP/UDP receiver decode, H.265 RTP/UDP receiver decode, log upload, ccache stats, binary artifact upload and job summary all passed.
+- aarch64: the same steps all passed.
+- Both architecture jobs completed with conclusion `success`; test logs and `fpv-streamer` artifacts were uploaded (14-day retention).
+- The workflow's `Write job summary` and post-job cache cleanup completed successfully.
+
+This is the first verified synthetic loopback H.265 RTP/UDP receiver-decode gate in this project. It does not validate physical camera capture, packet-loss recovery, WFB-NG interoperability, or hardware HEVC encoding. The preceding run #151 was cancelled after the branch head changed and is not counted as a failure.
