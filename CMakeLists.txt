@@ -203,3 +203,9 @@ set_target_properties(fpv-streamer PROPERTIES
 )
 
 install(TARGETS fpv-streamer fpv-test-runner DESTINATION bin)
+
+# Focused, dependency-light RTP/H.264 packetizer unit tests.
+enable_testing()
+add_executable(fpv-rtp-packetizer-test tests/test_rtp_packetizer.cpp)
+target_include_directories(fpv-rtp-packetizer-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+add_test(NAME rtp-h264-packetizer COMMAND fpv-rtp-packetizer-test)

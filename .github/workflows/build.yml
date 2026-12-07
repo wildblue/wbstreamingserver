@@ -67,7 +67,10 @@ jobs:
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       - name: Compile streamer
-        run: cmake --build build --target fpv-streamer --parallel 2
+        run: cmake --build build --target fpv-streamer fpv-rtp-packetizer-test --parallel 2
+
+      - name: Run RTP packetizer unit tests
+        run: ctest --test-dir build --output-on-failure
 
       - name: Smoke test command-line interface
         run: |
@@ -107,8 +110,8 @@ jobs:
           {
             echo "## FPV Streamer build: ${{ matrix.arch }}"
             echo ""
-            echo "- Runner: `${{ matrix.runner }}`"
-            echo "- Commit: `${{ github.sha }}`"
+            echo "- Runner: ${{ matrix.runner }}"
+            echo "- Commit: ${{ github.sha }}"
             echo "- Result: **${{ job.status }}**"
             echo ""
             echo "The hardware-specific encoder paths still require validation on their target boards."
