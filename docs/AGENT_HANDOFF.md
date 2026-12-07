@@ -70,3 +70,29 @@ A change is done only when:
 - a reviewer can understand the change from the PR description and diff.
 
 For streaming, the product-level acceptance gate is an end-to-end receiver decoding frames from the server. A compile-only green check is not that gate.
+
+
+## 7. Latest development handoff — 2026-12-07
+
+### Verified work
+- [PR #7](https://github.com/wildblue/wbstreamingserver/pull/7): clean end-to-end baseline; [run #47922329211](https://github.com/wildblue/wbstreamingserver/actions/runs/47922329211) passed on x86_64 and aarch64. The actual server encoded H.264 and an independent FFmpeg receiver decoded over raw UDP.
+- [PR #8](https://github.com/wildblue/wbstreamingserver/pull/8): localhost-only management containment and initial security CTest; [run #47923072257](https://github.com/wildblue/wbstreamingserver/actions/runs/47923072257) passed on both architectures.
+- [PR #9](https://github.com/wildblue/wbstreamingserver/pull/9): strict HTTP request parsing, header validation, URL decoding and endpoint method allowlists; [run #47926020805](https://github.com/wildblue/wbstreamingserver/actions/runs/47926020805) passed on both architectures. The earlier failed run was a test-string CRLF escaping error; the corrected test commit is `4270622`.
+- [PR #10](https://github.com/wildblue/wbstreamingserver/pull/10): H.264 RTP/UDP packetization; [run #47925492536](https://github.com/wildblue/wbstreamingserver/actions/runs/47925492536) passed on both architectures. Job logs explicitly confirm FFmpeg RTP receiver decode and clean shutdown.
+- [PR #11](https://github.com/wildblue/wbstreamingserver/pull/11): clean V4L2 capture lifecycle and pixel-format conversion branch; CI was active at the last handoff check. Do not claim it passed until inspected.
+
+### Current branch topology
+- PR #7 is the clean integration-test baseline targeting `ci/bring-up-build`.
+- PR #8 (security containment) and PR #10 (RTP transport) are separate workstreams based on PR #7.
+- PR #9 (strict HTTP parser hardening) is intentionally stacked on PR #8.
+- PR #11 (V4L2 capture and pixel conversion) is separate from security and transport, based on PR #7. It adds CMake and workflow test integration; reconcile shared build-file changes with PR #8 during integration.
+- Older PRs #2–#6 remain historical/stacked branches. Do not merge or retarget them blindly. PR #7 replaces the old end-to-end work; PR #11 is the clean port of the V4L2 capture/format stack; PR #8/#9 carry web security; PR #10 begins RTP transport groundwork.
+
+### Next engineering actions
+1. Inspect PR #11 run #47926281087 to completion, including every job step and CTest output.
+2. Add focused RTP packetizer tests for Annex-B 3/4-byte start codes, FU-A fragmentation flags, sequence wrap, timestamp progression and marker placement.
+3. Continue WFB-NG adapter work only after RTP packetization is stable; real `wfb_tx` ↔ `wfb_rx` interoperability and RF hardware tests remain mandatory.
+4. Keep web management loopback-only. Authentication, TLS or a documented TLS proxy model, session/CSRF protection and security review remain open.
+5. Keep physical camera validation and hardware encoder qualification as explicit device gates.
+
+No PR has been merged to `main`, and no release has been published.
