@@ -136,7 +136,28 @@ bool Server::initialize_components() {
             Logger::error("Failed to initialize video capture");
             return false;
         }
-        
+
+        // Camera drivers may negotiate a mode different from the requested
+        // dimensions/FPS. Every downstream component must use the actual mode,
+        // otherwise the encoder may read/write mismatched frame dimensions.
+        VideoConfig active_video_config = config_.get_video_config();
+        active_video_config.width = video_capture_->get_actual_width();
+        active_video_config.height = video_capture_->get_actual_height();
+        if (video_capture_->get_actual_fps() > 0) {
+            active_video_config.fps = video_capture_->get_actual_fps();
+        }
+        config_.update_video_config(active_video_config);
+
+        DetectionConfig active_detection_config = config_.get_detection_config();
+        active_detection_config.width = active_video_config.width;
+        active_detection_config.height = active_video_config.height;
+        config_.update_detection_config(active_detection_config);
+
+        Logger::info("Downstream pipeline configured for negotiated capture mode: " +
+                     std::to_string(active_video_config.width) + "x" +
+                     std::to_string(active_video_config.height) + "@" +
+                     std::to_string(active_video_config.fps) + "fps");
+
         // Initialize video encoder
         video_encoder_ = std::make_unique<VideoEncoder>(config_.get_video_config());
         if (!video_encoder_->initialize()) {
