@@ -2,7 +2,7 @@
 
 **Reviewed:** 2026-12-07  
 **Branch:** fix/web-security-baseline  
-**Status:** Initial source audit; remediation in progress, not yet CI-verified.
+**Status:** Containment implementation and dedicated HTTP security tests are in progress; the new test suite has not yet passed CI.
 
 ## Confirmed findings
 
@@ -26,6 +26,7 @@
 - Read the complete Content-Length body with strict 1 MiB body and 16 KiB header limits; reject duplicate/invalid lengths and unsupported transfer encodings.
 - Apply socket read/write timeouts and handle partial writes.
 - Validate URL percent-escape sequences.
+- Add an automated integration test for correct method/body parsing, loopback-only binding, absent wildcard CORS, empty default credentials, fail-closed authentication configuration, oversized body rejection, duplicate Content-Length rejection, and unsupported chunked encoding.
 
 ## Remaining release requirements
 
@@ -35,7 +36,7 @@ This branch is a containment patch, not a complete remote-management security so
 2. Add TLS or document a supported authenticated TLS reverse-proxy deployment.
 3. Add CSRF protection and a strict CORS origin allowlist if cross-origin access is ever required.
 4. Replace hand-written JSON substring parsing with a proper JSON parser and strict field validation.
-5. Add automated tests for unauthenticated denial, loopback-only binding, request parsing/body limits, and malformed inputs.
+5. Add further tests for malformed URL escapes, socket timeout behavior, partial writes, and malformed request lines.
 6. Perform a separate security review before allowing LAN or Internet exposure.
 
 **Deployment rule:** Until those requirements are met, use the management interface only from the same host. Do not expose port 8080 to a LAN, public network, or untrusted container.
