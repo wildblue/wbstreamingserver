@@ -2,7 +2,7 @@
 
 ## What this project is today
 
-wildblue FPV Streamer is an in-development C++ Linux video streaming server. Its immediate engineering focus is making a reliable camera-to-receiver video path. The current CI proves that the application builds for x86_64 and aarch64 Linux. An x86_64 integration test also starts the actual server with its sample-image fallback, sends H.264 over UDP, and verifies that a separate FFmpeg receiver decodes at least one frame. This is a synthetic-source test, not yet proof of physical camera or wireless operation.
+wildblue FPV Streamer is an in-development C++ Linux video streaming server. Its immediate engineering focus is making a reliable camera-to-receiver video path. The current CI proves that the application builds for x86_64 and aarch64 Linux. Native x86_64 and aarch64 integration tests start the actual server with its sample-image fallback, send H.264 over UDP, and verify that a separate FFmpeg receiver decodes at least one frame. This is a synthetic-source test, not yet proof of physical camera or wireless operation.
 
 The current implementation work uses FFmpeg software encoding and ordinary UDP as the baseline. WFB-ng and production hardware encoders are not currently verified features.
 
