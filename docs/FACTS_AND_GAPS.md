@@ -56,3 +56,15 @@ A feature moves to verified only when there is:
 5. documentation of known limits.
 
 Use planned when implementation has not started. Use prototype when code exists but is not integrated or validated.
+
+
+## Evidence update — 2026-12-07
+
+The following capabilities now have hosted synthetic evidence on x86_64 and aarch64 (all changes remain in open draft PRs):
+- Actual server H.264 software encode to raw UDP and independent FFmpeg receiver decode: PR #7, run #47922329211.
+- H.264 Annex-B RTP/UDP packetization and FFmpeg receiver decode: PR #10, run #47925492536.
+- RTP v2 header/sequence/timestamp/marker/FU-A validation plus FFmpeg decode: PR #12, run #47927938770.
+- Synthetic V4L2 single-planar pixel conversion: PR #11, run #47926281087.
+- Strict HTTP parser/method regression suite: PR #9, run #47926020805.
+
+These are hosted synthetic tests, not physical camera, RF/WFB-NG, named-board hardware-encoder, long-run packet-loss or production-security evidence. WFB-NG interoperability remains unimplemented; web management must remain localhost-only until authentication/session, CSRF and TLS deployment controls are complete.
