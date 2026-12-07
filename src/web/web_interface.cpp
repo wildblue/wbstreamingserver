@@ -16,7 +16,37 @@
 #include <cerrno>
 #include <cctype>
 #include <limits>
+#include <set>
 #include <sys/time.h>
+
+namespace {
+bool is_http_token_char(unsigned char ch) {
+    if (std::isalnum(ch)) return true;
+    return std::strchr("!#$%&'*+-.^_`|~", ch) != nullptr;
+}
+bool is_valid_http_token(const std::string& value) {
+    return !value.empty() && std::all_of(value.begin(), value.end(),
+        [](unsigned char ch) { return is_http_token_char(ch); });
+}
+bool is_valid_origin_form_target(const std::string& target) {
+    if (target.empty() || target.front() != '/' ||
+        (target.size() > 1 && target[1] == '/') ||
+        target.find('#') != std::string::npos) return false;
+    for (unsigned char ch : target) if (ch <= 0x20 || ch == 0x7f) return false;
+    return true;
+}
+bool is_valid_header_value(const std::string& value) {
+    for (unsigned char ch : value)
+        if ((ch < 0x20 && ch != '\t') || ch == 0x7f) return false;
+    return true;
+}
+int hex_digit_value(unsigned char ch) {
+    if (ch >= '0' && ch <= '9') return ch - '0';
+    if (ch >= 'a' && ch <= 'f') return ch - 'a' + 10;
+    if (ch >= 'A' && ch <= 'F') return ch - 'A' + 10;
+    return -1;
+}
+} // namespace
 
 namespace fpv_streamer {
 
@@ -228,29 +258,73 @@ bool WebInterface::handle_connection(int client_socket, const std::string& clien
 
     std::istringstream header_stream(request_data.substr(0, header_end));
     std::string line;
-    std::getline(header_stream, line); // request line
+    if (!std::getline(header_stream, line)) {
+        send_error(400, "Bad Request", "Missing request line");
+        return false;
+    }
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+
+    std::istringstream request_line(line);
+    std::string method, target, version, extra;
+    if (!(request_line >> method >> target >> version) || (request_line >> extra) ||
+        !is_valid_http_token(method) || !is_valid_origin_form_target(target) ||
+        (version != "HTTP/1.0" && version != "HTTP/1.1")) {
+        send_error(400, "Bad Request", "Malformed HTTP request line");
+        return false;
+    }
+
     size_t content_length = 0;
     bool content_length_seen = false;
+    bool host_seen = false;
+    std::set<std::string> seen_headers;
     while (std::getline(header_stream, line)) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty() || line.front() == ' ' || line.front() == '\t') {
+            send_error(400, "Bad Request", "Malformed or folded HTTP header");
+            return false;
+        }
         const size_t colon = line.find(':');
-        if (colon == std::string::npos) continue;
+        if (colon == std::string::npos || colon == 0) {
+            send_error(400, "Bad Request", "Malformed HTTP header");
+            return false;
+        }
         std::string name = line.substr(0, colon);
-        std::string value = line.substr(colon + 1);
+        if (!is_valid_http_token(name)) {
+            send_error(400, "Bad Request", "Invalid HTTP header name");
+            return false;
+        }
         std::transform(name.begin(), name.end(), name.begin(),
                        [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        if (!seen_headers.insert(name).second) {
+            send_error(400, "Bad Request", "Duplicate HTTP header");
+            return false;
+        }
+
+        std::string value = line.substr(colon + 1);
         const size_t first = value.find_first_not_of(" \t");
         value = first == std::string::npos ? "" : value.substr(first);
-        const size_t last = value.find_last_not_of(" \t\r");
+        const size_t last = value.find_last_not_of(" \t");
         if (last != std::string::npos) value.resize(last + 1);
+        if (!is_valid_header_value(value)) {
+            send_error(400, "Bad Request", "Invalid HTTP header value");
+            return false;
+        }
 
-        if (name == "transfer-encoding" && value != "identity") {
+        if (name == "host") {
+            if (value.empty()) {
+                send_error(400, "Bad Request", "Empty Host header");
+                return false;
+            }
+            host_seen = true;
+        }
+        if (name == "transfer-encoding") {
             send_error(501, "Not Implemented", "Transfer-Encoding is not supported");
             return false;
         }
         if (name == "content-length") {
             if (content_length_seen || value.empty() ||
-                !std::all_of(value.begin(), value.end(), [](unsigned char ch) { return std::isdigit(ch); })) {
+                !std::all_of(value.begin(), value.end(),
+                    [](unsigned char ch) { return std::isdigit(ch); })) {
                 send_error(400, "Bad Request", "Invalid Content-Length");
                 return false;
             }
@@ -269,7 +343,16 @@ bool WebInterface::handle_connection(int client_socket, const std::string& clien
         }
     }
 
+    if (version == "HTTP/1.1" && !host_seen) {
+        send_error(400, "Bad Request", "HTTP/1.1 requires a Host header");
+        return false;
+    }
+
     const size_t request_size = header_end + 4 + content_length;
+    if (request_data.size() > request_size) {
+        send_error(400, "Bad Request", "Bytes beyond declared Content-Length");
+        return false;
+    }
     while (request_data.size() < request_size) {
         const size_t remaining = request_size - request_data.size();
         const size_t wanted = std::min(remaining, sizeof(buffer));
@@ -281,12 +364,11 @@ bool WebInterface::handle_connection(int client_socket, const std::string& clien
         }
         request_data.append(buffer, static_cast<size_t>(n));
     }
-    request_data.resize(request_size);
 
     HTTPRequest request = parse_request(request_data);
     request.client_ip = client_ip;
     if (request.method.empty() || request.path.empty()) {
-        send_error(400, "Bad Request", "Malformed HTTP request line");
+        send_error(400, "Bad Request", "Malformed HTTP request");
         return false;
     }
 
@@ -295,9 +377,8 @@ bool WebInterface::handle_connection(int client_socket, const std::string& clien
                                 response.status_text + "\r\n";
     response.headers["Connection"] = "close";
     response.headers["Content-Length"] = std::to_string(response.body.size());
-    for (const auto& header : response.headers) {
+    for (const auto& header : response.headers)
         response_data += header.first + ": " + header.second + "\r\n";
-    }
     response_data += "\r\n";
     response_data += response.body;
 
@@ -323,92 +404,120 @@ HTTPRequest WebInterface::parse_request(const std::string& raw_request) {
     std::string line;
     if (!std::getline(stream, line)) return request;
     if (!line.empty() && line.back() == '\r') line.pop_back();
-    std::string version;
+
     std::istringstream request_line(line);
-    request_line >> request.method >> request.path >> version;
-    if (version != "HTTP/1.0" && version != "HTTP/1.1") {
-        request.method.clear();
-        request.path.clear();
-        return request;
-    }
+    std::string target, version, extra;
+    if (!(request_line >> request.method >> target >> version) || (request_line >> extra) ||
+        !is_valid_http_token(request.method) || !is_valid_origin_form_target(target) ||
+        (version != "HTTP/1.0" && version != "HTTP/1.1")) return HTTPRequest{};
 
     while (std::getline(stream, line)) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty() || line.front() == ' ' || line.front() == '\t') return HTTPRequest{};
         const size_t colon_pos = line.find(':');
-        if (colon_pos == std::string::npos) continue;
+        if (colon_pos == std::string::npos || colon_pos == 0) return HTTPRequest{};
         std::string name = line.substr(0, colon_pos);
-        std::string value = line.substr(colon_pos + 1);
+        if (!is_valid_http_token(name)) return HTTPRequest{};
         std::transform(name.begin(), name.end(), name.begin(),
                        [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        std::string value = line.substr(colon_pos + 1);
         const size_t first = value.find_first_not_of(" \t");
         value = first == std::string::npos ? "" : value.substr(first);
-        const size_t last = value.find_last_not_of(" \t\r");
+        const size_t last = value.find_last_not_of(" \t");
         if (last != std::string::npos) value.resize(last + 1);
+        if (!is_valid_header_value(value) || request.headers.count(name) != 0) return HTTPRequest{};
         request.headers[name] = value;
     }
 
     request.body = raw_request.substr(header_end + 4);
-    const size_t query_pos = request.path.find('?');
+    const size_t query_pos = target.find('?');
     if (query_pos != std::string::npos) {
-        request.query_string = request.path.substr(query_pos + 1);
-        request.path = request.path.substr(0, query_pos);
+        request.query_string = target.substr(query_pos + 1);
+        target = target.substr(0, query_pos);
     }
-    request.path = url_decode(request.path);
+    request.path = url_decode(target);
+    if (request.path.empty()) return HTTPRequest{};
     return request;
 }
 
 HTTPResponse WebInterface::handle_request(const HTTPRequest& request) {
-    HTTPResponse response;
-    
-    // Add CORS headers
-    add_cors_headers(response);
-    
-    // Handle different paths
-    if (request.path == "/" || request.path == "/index.html") {
-        return serve_index_html();
-    } else if (request.path == "/about") {
-        return serve_about_page();
-    } else if (request.path == "/api" || request.path == "/api/") {
+    auto method_not_allowed = [](const std::string& allow) {
+        HTTPResponse response;
+        response.status_code = 405;
+        response.status_text = "Method Not Allowed";
+        response.headers["Allow"] = allow;
+        response.body = "Method not allowed";
+        return response;
+    };
+
+    if (request.path == "/api" || request.path == "/api/") {
+        if (request.method != "GET") return method_not_allowed("GET");
         return serve_api_documentation();
-    } else if (request.path.substr(0, 4) == "/api") {
-        return handle_api_request(request);
-    } else {
-        return serve_static_file(request.path);
     }
+    if (request.path.rfind("/api/", 0) == 0) return handle_api_request(request);
+    if (request.method != "GET") return method_not_allowed("GET");
+    if (request.path == "/" || request.path == "/index.html") return serve_index_html();
+    if (request.path == "/about") return serve_about_page();
+    return serve_static_file(request.path);
 }
 
 HTTPResponse WebInterface::handle_api_request(const HTTPRequest& request) {
-    // Parse endpoint from path
-    std::string endpoint = request.path.substr(4); // Remove "/api"
-    
+    const std::string endpoint = request.path.substr(4);
+    auto method_not_allowed = [this](const std::string& allow) {
+        HTTPResponse response;
+        response.status_code = 405;
+        response.status_text = "Method Not Allowed";
+        response.headers["Allow"] = allow;
+        response.body = create_json_response(false, "Method not allowed");
+        return response;
+    };
+
     if (endpoint == "/status") {
-        return handle_status(request);
-    } else if (endpoint == "/config") {
-        if (request.method == "GET") {
-            return handle_config_get(request);
-        } else if (request.method == "POST") {
-            return handle_config_post(request);
-        }
-    } else if (endpoint == "/recording/start") {
-        return handle_recording_start(request);
-    } else if (endpoint == "/recording/stop") {
-        return handle_recording_stop(request);
-    } else if (endpoint == "/recordings") {
-        return handle_recordings_list(request);
-    } else if (endpoint == "/motion/config") {
-        return handle_motion_config(request);
-    } else if (endpoint == "/object/config") {
-        return handle_object_config(request);
-    } else if (endpoint == "/statistics") {
-        return handle_statistics(request);
-    } else if (endpoint == "/logs") {
-        return handle_logs(request);
-    } else if (endpoint == "/model/upload") {
-        return handle_model_upload(request);
-    } else if (endpoint == "/lens/calibration") {
-        return handle_lens_calibration(request);
+        if (request.method == "GET") return handle_status(request);
+        return method_not_allowed("GET");
     }
-    
+    if (endpoint == "/config") {
+        if (request.method == "GET") return handle_config_get(request);
+        if (request.method == "POST") return handle_config_post(request);
+        return method_not_allowed("GET, POST");
+    }
+    if (endpoint == "/recording/start") {
+        if (request.method == "POST") return handle_recording_start(request);
+        return method_not_allowed("POST");
+    }
+    if (endpoint == "/recording/stop") {
+        if (request.method == "POST") return handle_recording_stop(request);
+        return method_not_allowed("POST");
+    }
+    if (endpoint == "/recordings") {
+        if (request.method == "GET") return handle_recordings_list(request);
+        return method_not_allowed("GET");
+    }
+    if (endpoint == "/motion/config") {
+        if (request.method == "POST") return handle_motion_config(request);
+        return method_not_allowed("POST");
+    }
+    if (endpoint == "/object/config") {
+        if (request.method == "POST") return handle_object_config(request);
+        return method_not_allowed("POST");
+    }
+    if (endpoint == "/statistics") {
+        if (request.method == "GET") return handle_statistics(request);
+        return method_not_allowed("GET");
+    }
+    if (endpoint == "/logs") {
+        if (request.method == "GET") return handle_logs(request);
+        return method_not_allowed("GET");
+    }
+    if (endpoint == "/model/upload") {
+        if (request.method == "POST") return handle_model_upload(request);
+        return method_not_allowed("POST");
+    }
+    if (endpoint == "/lens/calibration") {
+        if (request.method == "POST") return handle_lens_calibration(request);
+        return method_not_allowed("POST");
+    }
+
     HTTPResponse response;
     response.status_code = 404;
     response.status_text = "Not Found";
@@ -1746,17 +1855,22 @@ HTTPResponse WebInterface::serve_static_file(const std::string& path) {
 
 std::string WebInterface::url_decode(const std::string& encoded) {
     std::string decoded;
-    for (size_t i = 0; i < encoded.length(); ++i) {
-        if (encoded[i] == '%' && i + 2 < encoded.length()) {
-            int hex_value = 0;
-            std::istringstream hex_stream(encoded.substr(i + 1, 2));
-            if ((hex_stream >> std::hex >> hex_value) && hex_stream.eof()) {
-                decoded += static_cast<char>(hex_value);
-                i += 2;
-                continue;
-            }
+    decoded.reserve(encoded.size());
+    for (size_t i = 0; i < encoded.size(); ++i) {
+        const unsigned char ch = static_cast<unsigned char>(encoded[i]);
+        if (ch == '%') {
+            if (i + 2 >= encoded.size()) return {};
+            const int high = hex_digit_value(static_cast<unsigned char>(encoded[i + 1]));
+            const int low = hex_digit_value(static_cast<unsigned char>(encoded[i + 2]));
+            if (high < 0 || low < 0) return {};
+            const unsigned char value = static_cast<unsigned char>((high << 4) | low);
+            if (value < 0x20 || value == 0x7f) return {};
+            decoded.push_back(static_cast<char>(value));
+            i += 2;
+            continue;
         }
-        decoded += encoded[i];
+        if (ch < 0x20 || ch == 0x7f) return {};
+        decoded.push_back(static_cast<char>(ch));
     }
     return decoded;
 }
