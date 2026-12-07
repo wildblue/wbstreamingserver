@@ -7,6 +7,10 @@ on:
     branches: [main]
   pull_request:
     branches: [main, "ci/**", "feature/**", "fix/**", "test/**", "spike/**", "docs/**"]
+    # Documentation-only changes do not need a full native build matrix.
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
   # Keep a low-cost integration heartbeat; scheduled runs execute from the default branch.
   schedule:
     - cron: "23 2 * * *"

@@ -41,7 +41,7 @@ File: `.github/workflows/build.yml`
 - CMake + Ninja build with ccache.
 - Build artifacts are uploaded on success.
 - Pushes to `main` trigger the workflow.
-- Pull requests targeting `main`, `ci/**`, `feature/**`, `fix/**`, `test/**`, `spike/**`, and `docs/**` trigger the workflow.
+- Pull requests targeting `main`, `ci/**`, `feature/**`, `fix/**`, `test/**`, `spike/**`, and `docs/**` trigger the workflow for source/build changes. Markdown-only and `docs/`-only PRs are skipped; mixed code+documentation PRs still run.
 - Matrix concurrency is capped at two jobs; `fail-fast: false` allows both architectures to finish.
 - A nightly run is scheduled for 02:23 UTC. GitHub only executes scheduled workflows from the default branch, so this heartbeat is **not active until the workflow is merged into `main`**.
 - A manual `workflow_dispatch` trigger is defined in YAML; dispatch availability depends on GitHub permissions/UI or an external caller.
