@@ -2,6 +2,12 @@
 set -Eeuo pipefail
 
 PORT="${1:-15600}"
+CODEC="${2:-h264}"
+case "$CODEC" in
+  h264) STREAM_PROTOCOL="rtp"; RTP_CODEC="H264" ;;
+  h265) STREAM_PROTOCOL="rtp-h265"; RTP_CODEC="H265" ;;
+  *) echo "Unsupported test codec: $CODEC" >&2; exit 2 ;;
+esac
 LOG_DIR="${FPV_TEST_LOG_DIR:-${RUNNER_TEMP:-/tmp}/fpv-udp-e2e}"
 mkdir -p "$LOG_DIR"
 CONFIG_FILE="$LOG_DIR/stream-test.conf"
@@ -29,10 +35,10 @@ video.width=320
 video.height=240
 video.fps=15
 video.bitrate=400000
-video.output_encoder=h264
+video.output_encoder=$CODEC
 video.use_hardware_encoder=false
 video.enable_region_compression=false
-stream.protocol=rtp
+stream.protocol=$STREAM_PROTOCOL
 stream.target_address=127.0.0.1
 stream.port=$PORT
 web.port=0
@@ -50,11 +56,10 @@ s=FPV Stream
 c=IN IP4 127.0.0.1
 t=0 0
 m=video $PORT RTP/AVP 96
-a=rtpmap:96 H264/90000
-a=fmtp:96 packetization-mode=1
+a=rtpmap:96 $RTP_CODEC/90000
 EOF
 
-echo "Starting FFmpeg RTP/H.264 receiver on 127.0.0.1:$PORT"
+echo "Starting FFmpeg RTP/$RTP_CODEC receiver on 127.0.0.1:$PORT"
 timeout 25s ffmpeg -nostdin -hide_banner -loglevel error \
   -protocol_whitelist file,udp,rtp -i "$SDP_FILE" \
   -frames:v 1 -f null - >"$RECEIVER_LOG" 2>&1 &
@@ -104,7 +109,7 @@ if [[ "$decoded" -ne 1 ]]; then
   exit 1
 fi
 
-echo "PASS: FFmpeg decoded at least one H.264 frame from fpv-streamer over loopback RTP/UDP."
+echo "PASS: FFmpeg decoded at least one $RTP_CODEC frame from fpv-streamer over loopback RTP/UDP."
 
 # Stop cleanly and retain logs for the Actions artifact.
 kill -TERM "$SERVER_PID"

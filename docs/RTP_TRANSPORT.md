@@ -53,3 +53,10 @@ The CI end-to-end test starts the actual server with the sample-image fallback a
 1. Add packetizer-focused tests for 3-byte/4-byte Annex-B start codes, single-NAL packets, FU-A start/middle/end flags, sequence wrap, timestamp progression and marker placement.
 3. Validate a long-running receiver and packet-size limits.
 4. Connect RTP/UDP output to a real upstream `wfb_tx` process and decode at `wfb_rx` before claiming WFB-NG support.
+
+
+## HEVC / H.265 RTP transport
+
+This branch adds explicit stream.protocol=rtp-h265 using RFC 7798 non-interleaved HEVC packetization. Single-NAL packets preserve the two-byte HEVC header; oversized NALs use FU type 49 with preserved F/LayerId/TID and correct start/end bits. DONL is omitted (sprop-max-don-diff=0), and the RTP marker is set only on the final packet of an access unit. FFmpeg packet PTS is rescaled from the configured codec time base to the required 90 kHz RTP clock.
+
+The CI workflow runs both H.264 and H.265 through the actual server and independent FFmpeg RTP receivers. Existing stream.protocol=rtp remains the H.264 compatibility mode. HEVC must use stream.protocol=rtp-h265 and video.output_encoder=h265. This remains RTP/UDP, not WFB-NG.

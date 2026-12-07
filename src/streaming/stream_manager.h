@@ -95,6 +95,7 @@ private:
     bool send_packet(const WFBPacket& packet);
     bool receive_packet(WFBPacket& packet, sockaddr_in& sender);
     bool send_rtp_h264_frame(const EncodedFrame& frame);
+    bool send_rtp_h265_frame(const EncodedFrame& frame);
     
     // Statistics and monitoring
     void update_statistics();
