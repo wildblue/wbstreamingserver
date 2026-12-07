@@ -37,7 +37,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential cmake ninja-build pkg-config ccache \
+            build-essential cmake ninja-build pkg-config ccache ffmpeg \
             libv4l-dev \
             libavcodec-dev libavformat-dev libavutil-dev libswscale-dev \
             libjson-c-dev libopencv-dev
@@ -63,6 +63,21 @@ jobs:
         run: |
           test -x build/fpv-streamer
           build/fpv-streamer --help
+
+      - name: End-to-end UDP stream decode (x86_64)
+        if: matrix.arch == 'x86_64'
+        env:
+          FPV_TEST_LOG_DIR: ${{ runner.temp }}/fpv-udp-e2e
+        run: bash .github/scripts/test_udp_stream.sh 15600
+
+      - name: Upload end-to-end test logs
+        if: always() && matrix.arch == 'x86_64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fpv-udp-e2e-logs
+          path: ${{ runner.temp }}/fpv-udp-e2e/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Show compiler cache statistics
         if: always()
