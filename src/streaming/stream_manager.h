@@ -94,6 +94,7 @@ private:
     // Network operations
     bool send_packet(const WFBPacket& packet);
     bool receive_packet(WFBPacket& packet, sockaddr_in& sender);
+    bool send_rtp_h264_frame(const EncodedFrame& frame);
     
     // Statistics and monitoring
     void update_statistics();
@@ -107,6 +108,7 @@ private:
     int socket_fd_;
     std::string target_address_;
     int target_port_;
+    uint32_t rtp_ssrc_;
     
     // Socket addresses
     sockaddr_in local_addr_;
