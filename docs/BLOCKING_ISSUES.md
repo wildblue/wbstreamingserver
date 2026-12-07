@@ -90,3 +90,8 @@ None for the next software-only tasks. Physical camera/board validation will req
 - **BLK-009:** PR #9 adds strict request-line parsing, header token/value validation, duplicate-header rejection, HTTP/1.1 Host enforcement, safe URL decoding, method allowlists/405 responses and negative tests. The corrected test suite passed on both architectures in run #47926020805. Keep the issue open until reviewed and integrated; BLK-006 remains critical because authentication/TLS/CSRF are not complete.
 - **BLK-001:** PR #11 ports the V4L2 capture lifecycle and pixel conversion work to the clean PR #7 baseline. CI was still active at the time of this update; physical camera validation remains open regardless of hosted test outcome.
 - **BLK-011:** Dependency installation has passed on both architectures in runs #47922329211, #47923072257, #47926020805 and #47925492536. Keep mitigated and monitor.
+
+
+### BLK-001 verification update
+- PR #11 and [run #47926281087](https://github.com/wildblue/wbstreamingserver/actions/runs/47926281087) passed synthetic pixel conversion tests on x86_64 and aarch64, including negotiated stride/plane order and supported packed/semi-planar formats.
+- This is not physical camera evidence. Keep BLK-001 open until a real camera and target kernel/driver have been tested through capture, encode, transport and receiver decode.
