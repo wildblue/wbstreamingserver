@@ -180,3 +180,15 @@ No merge to `main`, release, package publication, or default-branch change is au
 3. Add transport loss/reordering/jitter and sustained-run tests.
 4. Continue strict HTTP parser/authentication work; management stays loopback-only.
 5. Preserve the owner approval boundary: no merge to main, no release.
+
+
+## 13. Legacy PR inventory — 2026-12-07
+
+The GitHub open-PR audit found that legacy PRs #2–#6 are still open in addition to the current clean workstream PRs. They must not be treated as the current implementation path or merged independently:
+
+- PR #2 (old end-to-end validation branch) is superseded by clean PR #7.
+- PR #3 (old V4L2 lifecycle branch) and PR #4 (old V4L2 format branch) are superseded by PR #11.
+- PR #5 (old web security branch) is superseded by PR #8 for containment and PR #9 for strict parser/method validation.
+- PR #6 (old WFB-NG design branch) is superseded by PR #13, which is based on the verified RTP transport branch and reflects the updated upstream service ownership model.
+
+These legacy PRs remain open only to preserve history and review context. Do not merge or retarget them. Do not close them automatically; owner may decide whether to close after reviewing the successor PRs.

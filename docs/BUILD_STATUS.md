@@ -120,3 +120,8 @@ For run #47927938770, both jobs' step summaries were inspected individually: set
 
 | [#47939618393](https://github.com/wildblue/wbstreamingserver/actions/runs/47939618393) | PR #14 exact head 7558ed1594e8fc1979638b70763957147ad25f00 | x86_64 + aarch64 passed | RTP packetizer CTest, sequence-statistics wrap fix, CLI smoke test, RTP/UDP FFmpeg receiver decode, diagnostics and artifacts. |
 | [#47939821008](https://github.com/wildblue/wbstreamingserver/actions/runs/47939821008) | PR #1 integration workflow 339bcef6041099bb78ab0ea05a906482f2bc2f33 | x86_64 + aarch64 passed | Documentation-only PR path filters plus normal configure, compile, CLI smoke test and build artifact upload. This foundation run does not include the feature PRs' CTest/RTP gates. |
+
+
+## Legacy PR inventory note — 2026-12-07
+
+The open PR audit confirms legacy PRs #2–#6 remain open but are superseded by clean PRs #7, #11, #8/#9 and #13 respectively. They are not merge candidates. They remain open for historical review until owner decision.

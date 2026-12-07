@@ -65,3 +65,17 @@ All PRs #7–#13 are currently open drafts. Do not merge any PR or publish a rel
 
 ## Progress reporting contract
 For each active lane, record branch/PR/head SHA, exact latest CI run and steps, last acceptance criterion passed, next action, blocker and whether owner action is required. A branch without a concrete next task is queued, not active. Continue independent work when another lane is blocked.
+
+
+## Legacy PRs retained for history
+
+The following open PRs are superseded by the clean workstream branches above. They are **not** current merge candidates and must not be merged:
+
+| Legacy PR | Superseded by | Reason |
+|---|---|---|
+| #2 | #7 | Old end-to-end validation branch replaced by clean integration baseline |
+| #3 and #4 | #11 | Old stacked V4L2 lifecycle/format chain replaced by clean camera branch |
+| #5 | #8 and #9 | Old web-security chain replaced by containment and parser-hardening PRs |
+| #6 | #13 | Old WFB-NG design branch replaced by current RTP-aligned service-integration design |
+
+Keep them open for history until the owner decides to close them. No automatic closure or retargeting.
