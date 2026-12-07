@@ -83,3 +83,9 @@ The V4L2 camera work is in [PR #11](https://github.com/wildblue/wbstreamingserve
 
 | [#47926281087](https://github.com/wildblue/wbstreamingserver/actions/runs/47926281087) | `feature/v4l2-camera-current` / PR #11 | x86_64 + aarch64 passed | V4L2 pixel-conversion CTest, compile, CLI smoke test and raw UDP end-to-end decode. Synthetic fixtures only; no physical camera attached. |
 | [#47927329967](https://github.com/wildblue/wbstreamingserver/actions/runs/47927329967) | `test/rtp-packet-validation` / PR #12 | In progress at last check | Adds RTP header/sequence/timestamp/marker/FU-A validation proxy before FFmpeg decode. Do not claim a result until all steps finish. |
+
+
+| [#47927329967](https://github.com/wildblue/wbstreamingserver/actions/runs/47927329967) | `test/rtp-packet-validation` / PR #12 | Initial run failed on both architectures | Validator stopped after the first access unit before FFmpeg had decoded a frame; test harness timing/lifecycle issue. Corrected by keeping proxy active until receiver exits. |
+| [#47927938770](https://github.com/wildblue/wbstreamingserver/actions/runs/47927938770) | `test/rtp-packet-validation` / PR #12 | x86_64 + aarch64 passed | RTP v2 header/payload/MTU, sequence continuity, SSRC, timestamp grouping, marker placement and FU-A fragmentation validated; FFmpeg decoded H.264; clean shutdown and artifacts. |
+
+The initial PR #12 failure is retained for audit. The corrected run is the acceptance evidence.
