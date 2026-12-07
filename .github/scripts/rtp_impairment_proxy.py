@@ -59,6 +59,7 @@ class PacketSequenceMonitor:
     def __init__(self):
         self.expected = None
         self.seen = set()
+        self.pending_missing = {}
         self.last_timestamp = None
         self.last_marker = True
         self.damaged_timestamps = set()
@@ -82,18 +83,26 @@ class PacketSequenceMonitor:
         if self.expected is not None:
             delta = sequence_delta(seq, self.expected)
             if delta and delta < 0x8000:
-                self.metrics["sequence_gaps"] += delta
                 if timestamp == self.last_timestamp:
                     damaged = timestamp
                 elif not self.last_marker:
                     damaged = self.last_timestamp
                 else:
                     damaged = timestamp
+                for offset in range(delta):
+                    missing_sequence = (self.expected + offset) & 0xFFFF
+                    self.pending_missing[missing_sequence] = damaged
                 if damaged is not None:
                     self.damaged_timestamps.add(damaged)
+                self.expected = (seq + 1) & 0xFFFF
             elif delta >= 0x8000:
                 self.metrics["out_of_order_datagrams"] += 1
-        self.expected = (seq + 1) & 0xFFFF
+                recovered_timestamp = self.pending_missing.pop(seq, None)
+                if recovered_timestamp is not None and recovered_timestamp not in self.pending_missing.values():
+                    self.damaged_timestamps.discard(recovered_timestamp)
+        else:
+            self.expected = (seq + 1) & 0xFFFF
+        self.metrics["sequence_gaps"] = len(self.pending_missing)
 
         if self.last_timestamp is not None and timestamp != self.last_timestamp:
             self.metrics["timestamp_transitions"] += 1
