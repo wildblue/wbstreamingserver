@@ -34,11 +34,12 @@ bool WFBStream::initialize() {
     set_socket_options();
     optimize_for_latency();
     
-    // Start monitoring thread
-    monitor_thread_ = std::thread(&WFBStream::monitor_connection, this);
-    
+    // Mark the socket active before starting the monitor thread. Starting
+    // the thread first creates a race where it can observe running_ == false
+    // and exit permanently.
     running_.store(true);
     connected_.store(true);
+    monitor_thread_ = std::thread(&WFBStream::monitor_connection, this);
     
     Logger::info("UDP video stream initialized: " + target_address_ + ":" + std::to_string(target_port_));
     return true;
@@ -383,10 +384,9 @@ bool StreamManager::initialize() {
         return false;
     }
     
-    // Start statistics thread
-    stats_thread_ = std::thread(&StreamManager::optimize_performance, this);
-    
+    // Publish healthy state before the worker checks its loop condition.
     healthy_.store(true);
+    stats_thread_ = std::thread(&StreamManager::optimize_performance, this);
     Logger::info("Stream Manager initialized successfully");
     return true;
 }
