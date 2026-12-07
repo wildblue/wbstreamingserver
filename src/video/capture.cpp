@@ -336,9 +336,17 @@ bool VideoCapture::set_format() {
             V4L2_PIX_FMT_BGR24, V4L2_PIX_FMT_RGB24});
     }
 
+    auto can_convert = [](uint32_t format) {
+        return format == V4L2_PIX_FMT_MJPEG || format == V4L2_PIX_FMT_JPEG ||
+               format == V4L2_PIX_FMT_YUV420 || format == V4L2_PIX_FMT_YVU420 ||
+               format == V4L2_PIX_FMT_NV12 || format == V4L2_PIX_FMT_NV21 ||
+               format == V4L2_PIX_FMT_YUYV || format == V4L2_PIX_FMT_UYVY ||
+               format == V4L2_PIX_FMT_BGR24 || format == V4L2_PIX_FMT_RGB24;
+    };
     uint32_t selected_format = 0;
     for (uint32_t candidate : preferred) {
-        if (std::find(supported_pixel_formats_.begin(), supported_pixel_formats_.end(),
+        if (can_convert(candidate) &&
+            std::find(supported_pixel_formats_.begin(), supported_pixel_formats_.end(),
                       candidate) != supported_pixel_formats_.end()) {
             selected_format = candidate;
             break;
