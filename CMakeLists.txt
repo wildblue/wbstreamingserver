@@ -171,6 +171,8 @@ target_link_libraries(fpv-test-runner
     dl
 )
 
+enable_testing()
+
 # Web management security/HTTP request tests
 add_executable(fpv-web-security-test
     tests/test_web_interface_security.cpp
