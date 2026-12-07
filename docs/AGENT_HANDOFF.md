@@ -32,9 +32,9 @@ Turn the existing C++ codebase into a demonstrably working low-latency video str
 - Config parsing and serialization include output encoder, hardware-encoder selection, and region-compression enablement.
 - The current video send path is ordinary UDP carrying encoded elementary-stream bytes. This is not WFB-ng.
 - Physical V4L2 camera capture, real wireless/RF operation, packet-loss resilience, and board-specific hardware encoding remain unverified.
-- Web management authentication is not implemented; security containment is in PR #5 and the service must remain localhost-only.
+- Web management authentication is not implemented; PR #5 binds to loopback and fails closed if authentication is enabled. A follow-up audit found remaining HTTP parser validation gaps; keep BLK-006 and BLK-009 open and the service localhost-only.
 
-See BUILD_STATUS.md for precise scope and evidence. See BLOCKING_ISSUES.md for current release blockers. A source audit confirmed the web API has no effective authentication and binds to all interfaces; PR #5 is a loopback-only containment patch, not full authentication. Do not expose the management API to LAN or Internet.
+See BUILD_STATUS.md for precise scope and evidence. See BLOCKING_ISSUES.md for current release blockers. The pre-hardening baseline had no effective authentication and bound to all interfaces. PR #5 changes the listener to loopback-only, refuses startup when authentication is requested (because authentication is not implemented), and removes wildcard CORS. This is containment, not full authentication; strict request-line/header/URL/method validation and dedicated parser tests remain open. Do not expose the management API to LAN or Internet.
 
 ## 4. Active camera-format work
 
