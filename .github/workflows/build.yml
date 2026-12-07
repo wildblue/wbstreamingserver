@@ -47,7 +47,7 @@ jobs:
         run: |
           sudo timeout 10m apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=90 -o Acquire::https::Timeout=90 update
           sudo timeout 45m apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=90 -o Acquire::https::Timeout=90 install -y --no-install-recommends \
-            build-essential cmake ninja-build pkg-config ccache \
+            build-essential cmake ninja-build pkg-config ccache ffmpeg \
             libv4l-dev \
             libavcodec-dev libavformat-dev libavutil-dev libswscale-dev \
             libjson-c-dev libopencv-dev
@@ -73,6 +73,20 @@ jobs:
         run: |
           test -x build/fpv-streamer
           build/fpv-streamer --help
+
+      - name: End-to-end UDP stream decode
+        env:
+          FPV_TEST_LOG_DIR: ${{ runner.temp }}/fpv-udp-e2e
+        run: bash .github/scripts/test_udp_stream.sh 15600
+
+      - name: Upload end-to-end test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fpv-udp-e2e-logs-${{ matrix.arch }}
+          path: ${{ runner.temp }}/fpv-udp-e2e/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Show compiler cache statistics
         if: always()

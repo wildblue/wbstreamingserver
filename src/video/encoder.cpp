@@ -683,6 +683,14 @@ std::unique_ptr<EncodedFrame> SoftwareEncoder::convert_and_encode(const VideoFra
         0
     };
     
+    // avcodec_send_frame() may retain references to the previous frame.
+    // Make the reusable frame writable before overwriting its image planes.
+    int writable_result = av_frame_make_writable(frame_);
+    if (writable_result < 0) {
+        Logger::error("Encoder frame is not writable: " + get_ffmpeg_error_string(writable_result));
+        return nullptr;
+    }
+
     // Convert frame (if needed)
     if (sws_ctx_) {
         sws_scale(sws_ctx_, src_data, src_linesize, 0, frame.height,
