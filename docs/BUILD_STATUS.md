@@ -125,3 +125,18 @@ For run #47927938770, both jobs' step summaries were inspected individually: set
 ## Legacy PR inventory note — 2026-12-07
 
 The open PR audit confirms legacy PRs #2–#6 remain open but are superseded by clean PRs #7, #11, #8/#9 and #13 respectively. They are not merge candidates. They remain open for historical review until owner decision.
+
+
+## HEVC RTP validation — 2026-12-08 (in progress at handoff)
+
+PR [#15](https://github.com/wildblue/wbstreamingserver/pull/15), head `5df6d1166d1037cab920c4fa488a2365f41ce6f2`, adds RFC 7798 HEVC RTP/UDP packetization and a second independent FFmpeg receiver-decode gate.
+
+Latest run: [#152](https://github.com/wildblue/wbstreamingserver/actions/runs/47941081006).
+
+At the latest step-level inspection:
+- x86_64: dependency install, compiler cache restore, configure, compile, RTP packetizer unit tests, CLI smoke test and H.264 RTP receiver decode all passed. H.265 RTP/UDP receiver decode was active; artifacts and job summary were pending.
+- aarch64: checkout passed; dependency installation was active; all later steps were pending.
+
+Run #151 for the preceding HEVC commit was cancelled after the branch head changed. It is not a failure and is not validation evidence for the latest head. Run #152 must be rechecked before reporting final status.
+
+The H.265 path is software FFmpeg HEVC encoder + RFC 7798 RTP/UDP. It is not WFB-NG and does not qualify hardware encoding.
