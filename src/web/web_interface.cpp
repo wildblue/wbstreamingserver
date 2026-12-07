@@ -14,6 +14,39 @@
 #include <cstring>
 #include <cstdio>
 #include <cerrno>
+#include <cctype>
+#include <limits>
+#include <set>
+#include <sys/time.h>
+
+namespace {
+bool is_http_token_char(unsigned char ch) {
+    if (std::isalnum(ch)) return true;
+    return std::strchr("!#$%&'*+-.^_`|~", ch) != nullptr;
+}
+bool is_valid_http_token(const std::string& value) {
+    return !value.empty() && std::all_of(value.begin(), value.end(),
+        [](unsigned char ch) { return is_http_token_char(ch); });
+}
+bool is_valid_origin_form_target(const std::string& target) {
+    if (target.empty() || target.front() != '/' ||
+        (target.size() > 1 && target[1] == '/') ||
+        target.find('#') != std::string::npos) return false;
+    for (unsigned char ch : target) if (ch <= 0x20 || ch == 0x7f) return false;
+    return true;
+}
+bool is_valid_header_value(const std::string& value) {
+    for (unsigned char ch : value)
+        if ((ch < 0x20 && ch != '\t') || ch == 0x7f) return false;
+    return true;
+}
+int hex_digit_value(unsigned char ch) {
+    if (ch >= '0' && ch <= '9') return ch - '0';
+    if (ch >= 'a' && ch <= 'f') return ch - 'a' + 10;
+    if (ch >= 'A' && ch <= 'F') return ch - 'A' + 10;
+    return -1;
+}
+} // namespace
 
 namespace fpv_streamer {
 
@@ -31,6 +64,14 @@ WebInterface::~WebInterface() {
 }
 
 bool WebInterface::initialize() {
+    if (config_.get_web_config().enable_authentication) {
+        Logger::error("Web authentication is not implemented; refusing to start with authentication enabled");
+        return false;
+    }
+    if (config_.get_web_config().enable_cors) {
+        Logger::warn("Wildcard CORS is disabled; configure an origin allowlist before enabling cross-origin access");
+    }
+    Logger::warn("Web management is restricted to localhost until authentication and TLS are implemented");
     Logger::info("Initializing Web Interface on port " + std::to_string(port_));
     
     // Create directories
@@ -113,7 +154,8 @@ bool WebInterface::setup_server() {
     struct sockaddr_in addr;
     memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = INADDR_ANY;
+    // No authentication or TLS exists yet: never expose the management API on the LAN.
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     addr.sin_port = htons(port_);
     
     if (bind(server_socket_, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
@@ -175,156 +217,316 @@ void WebInterface::server_thread() {
 }
 
 bool WebInterface::handle_connection(int client_socket, const std::string& client_ip) {
-    // Read request
+    constexpr size_t kMaxHeaderBytes = 16 * 1024;
+    constexpr size_t kMaxBodyBytes = 1024 * 1024;
+    timeval timeout{5, 0};
+    setsockopt(client_socket, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+    setsockopt(client_socket, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
+
+    auto send_error = [&](int status, const std::string& reason, const std::string& message) {
+        std::string body = message + "\n";
+        std::string data = "HTTP/1.1 " + std::to_string(status) + " " + reason +
+                           "\r\nContent-Type: text/plain\r\nConnection: close\r\n" +
+                           "Content-Length: " + std::to_string(body.size()) +
+                           "\r\nX-Content-Type-Options: nosniff\r\n\r\n" + body;
+        size_t sent = 0;
+        while (sent < data.size()) {
+            ssize_t n = send(client_socket, data.data() + sent, data.size() - sent, MSG_NOSIGNAL);
+            if (n < 0 && errno == EINTR) continue;
+            if (n <= 0) break;
+            sent += static_cast<size_t>(n);
+        }
+    };
+
     std::string request_data;
     char buffer[4096];
-    
-    while (true) {
-        ssize_t bytes_read = recv(client_socket, buffer, sizeof(buffer), 0);
-        if (bytes_read <= 0) {
-            break;
+    size_t header_end = std::string::npos;
+    while ((header_end = request_data.find("\r\n\r\n")) == std::string::npos) {
+        if (request_data.size() >= kMaxHeaderBytes) {
+            send_error(431, "Request Header Fields Too Large", "Request headers too large");
+            return false;
         }
-        
-        request_data.append(buffer, bytes_read);
-        
-        // Check if we have the complete request
-        if (request_data.find("\r\n\r\n") != std::string::npos) {
-            break;
-        }
+        ssize_t n = recv(client_socket, buffer, sizeof(buffer), 0);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) return false;
+        request_data.append(buffer, static_cast<size_t>(n));
     }
-    
-    if (request_data.empty()) {
+    if (header_end > kMaxHeaderBytes) {
+        send_error(431, "Request Header Fields Too Large", "Request headers too large");
         return false;
     }
-    
-    // Parse request
+
+    std::istringstream header_stream(request_data.substr(0, header_end));
+    std::string line;
+    if (!std::getline(header_stream, line)) {
+        send_error(400, "Bad Request", "Missing request line");
+        return false;
+    }
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+
+    std::istringstream request_line(line);
+    std::string method, target, version, extra;
+    if (!(request_line >> method >> target >> version) || (request_line >> extra) ||
+        !is_valid_http_token(method) || !is_valid_origin_form_target(target) ||
+        (version != "HTTP/1.0" && version != "HTTP/1.1")) {
+        send_error(400, "Bad Request", "Malformed HTTP request line");
+        return false;
+    }
+
+    size_t content_length = 0;
+    bool content_length_seen = false;
+    bool host_seen = false;
+    std::set<std::string> seen_headers;
+    while (std::getline(header_stream, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty() || line.front() == ' ' || line.front() == '\t') {
+            send_error(400, "Bad Request", "Malformed or folded HTTP header");
+            return false;
+        }
+        const size_t colon = line.find(':');
+        if (colon == std::string::npos || colon == 0) {
+            send_error(400, "Bad Request", "Malformed HTTP header");
+            return false;
+        }
+        std::string name = line.substr(0, colon);
+        if (!is_valid_http_token(name)) {
+            send_error(400, "Bad Request", "Invalid HTTP header name");
+            return false;
+        }
+        std::transform(name.begin(), name.end(), name.begin(),
+                       [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        if (!seen_headers.insert(name).second) {
+            send_error(400, "Bad Request", "Duplicate HTTP header");
+            return false;
+        }
+
+        std::string value = line.substr(colon + 1);
+        const size_t first = value.find_first_not_of(" \t");
+        value = first == std::string::npos ? "" : value.substr(first);
+        const size_t last = value.find_last_not_of(" \t");
+        if (last != std::string::npos) value.resize(last + 1);
+        if (!is_valid_header_value(value)) {
+            send_error(400, "Bad Request", "Invalid HTTP header value");
+            return false;
+        }
+
+        if (name == "host") {
+            if (value.empty()) {
+                send_error(400, "Bad Request", "Empty Host header");
+                return false;
+            }
+            host_seen = true;
+        }
+        if (name == "transfer-encoding") {
+            send_error(501, "Not Implemented", "Transfer-Encoding is not supported");
+            return false;
+        }
+        if (name == "content-length") {
+            if (content_length_seen || value.empty() ||
+                !std::all_of(value.begin(), value.end(),
+                    [](unsigned char ch) { return std::isdigit(ch); })) {
+                send_error(400, "Bad Request", "Invalid Content-Length");
+                return false;
+            }
+            try {
+                const unsigned long long parsed = std::stoull(value);
+                if (parsed > kMaxBodyBytes) {
+                    send_error(413, "Payload Too Large", "Request body too large");
+                    return false;
+                }
+                content_length = static_cast<size_t>(parsed);
+                content_length_seen = true;
+            } catch (...) {
+                send_error(400, "Bad Request", "Invalid Content-Length");
+                return false;
+            }
+        }
+    }
+
+    if (version == "HTTP/1.1" && !host_seen) {
+        send_error(400, "Bad Request", "HTTP/1.1 requires a Host header");
+        return false;
+    }
+
+    const size_t request_size = header_end + 4 + content_length;
+    if (request_data.size() > request_size) {
+        send_error(400, "Bad Request", "Bytes beyond declared Content-Length");
+        return false;
+    }
+    while (request_data.size() < request_size) {
+        const size_t remaining = request_size - request_data.size();
+        const size_t wanted = std::min(remaining, sizeof(buffer));
+        ssize_t n = recv(client_socket, buffer, wanted, 0);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) {
+            send_error(400, "Bad Request", "Incomplete request body");
+            return false;
+        }
+        request_data.append(buffer, static_cast<size_t>(n));
+    }
+
+    // This server closes after one request; reject pipelined or trailing bytes
+    // instead of allowing them to be confused with the declared request body.
+    char extra_byte = 0;
+    const ssize_t extra_bytes = recv(client_socket, &extra_byte, 1, MSG_PEEK | MSG_DONTWAIT);
+    if (extra_bytes > 0) {
+        send_error(400, "Bad Request", "Bytes beyond declared Content-Length");
+        return false;
+    }
+
     HTTPRequest request = parse_request(request_data);
     request.client_ip = client_ip;
-    
-    // Handle request
-    HTTPResponse response = handle_request(request);
-    
-    // Send response
-    std::string response_data = "HTTP/1.1 " + std::to_string(response.status_code) + " " + response.status_text + "\r\n";
-    
-    for (const auto& header : response.headers) {
-        response_data += header.first + ": " + header.second + "\r\n";
+    if (request.method.empty() || request.path.empty()) {
+        send_error(400, "Bad Request", "Malformed HTTP request");
+        return false;
     }
-    
+
+    HTTPResponse response = handle_request(request);
+    std::string response_data = "HTTP/1.1 " + std::to_string(response.status_code) + " " +
+                                response.status_text + "\r\n";
+    response.headers["Connection"] = "close";
+    response.headers["Content-Length"] = std::to_string(response.body.size());
+    for (const auto& header : response.headers)
+        response_data += header.first + ": " + header.second + "\r\n";
     response_data += "\r\n";
     response_data += response.body;
-    
-    send(client_socket, response_data.data(), response_data.size(), 0);
-    
+
+    size_t sent = 0;
+    while (sent < response_data.size()) {
+        ssize_t n = send(client_socket, response_data.data() + sent,
+                         response_data.size() - sent, MSG_NOSIGNAL);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) return false;
+        sent += static_cast<size_t>(n);
+    }
+
     requests_served_.fetch_add(1);
     return true;
 }
 
 HTTPRequest WebInterface::parse_request(const std::string& raw_request) {
     HTTPRequest request;
-    std::istringstream stream(raw_request);
+    const size_t header_end = raw_request.find("\r\n\r\n");
+    if (header_end == std::string::npos) return request;
+
+    std::istringstream stream(raw_request.substr(0, header_end));
     std::string line;
-    
-    // Parse request line
-    if (std::getline(stream, line)) {
-        std::istringstream request_line(line);
-        request_line >> request.method >> request.path >> request.method;
+    if (!std::getline(stream, line)) return request;
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+
+    std::istringstream request_line(line);
+    std::string target, version, extra;
+    if (!(request_line >> request.method >> target >> version) || (request_line >> extra) ||
+        !is_valid_http_token(request.method) || !is_valid_origin_form_target(target) ||
+        (version != "HTTP/1.0" && version != "HTTP/1.1")) return HTTPRequest{};
+
+    while (std::getline(stream, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty() || line.front() == ' ' || line.front() == '\t') return HTTPRequest{};
+        const size_t colon_pos = line.find(':');
+        if (colon_pos == std::string::npos || colon_pos == 0) return HTTPRequest{};
+        std::string name = line.substr(0, colon_pos);
+        if (!is_valid_http_token(name)) return HTTPRequest{};
+        std::transform(name.begin(), name.end(), name.begin(),
+                       [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        std::string value = line.substr(colon_pos + 1);
+        const size_t first = value.find_first_not_of(" \t");
+        value = first == std::string::npos ? "" : value.substr(first);
+        const size_t last = value.find_last_not_of(" \t");
+        if (last != std::string::npos) value.resize(last + 1);
+        if (!is_valid_header_value(value) || request.headers.count(name) != 0) return HTTPRequest{};
+        request.headers[name] = value;
     }
-    
-    // Parse headers
-    while (std::getline(stream, line) && line != "\r") {
-        size_t colon_pos = line.find(':');
-        if (colon_pos != std::string::npos) {
-            std::string header_name = line.substr(0, colon_pos);
-            std::string header_value = line.substr(colon_pos + 1);
-            
-            // Trim whitespace
-            header_name.erase(0, header_name.find_first_not_of(" \t"));
-            header_name.erase(header_name.find_last_not_of(" \t\r\n") + 1);
-            header_value.erase(0, header_value.find_first_not_of(" \t"));
-            header_value.erase(header_value.find_last_not_of(" \t\r\n") + 1);
-            
-            request.headers[header_name] = header_value;
-        }
-    }
-    
-    // Read body if present
-    size_t content_length = 0;
-    auto content_length_it = request.headers.find("Content-Length");
-    if (content_length_it != request.headers.end()) {
-        content_length = std::stoi(content_length_it->second);
-    }
-    
-    if (content_length > 0) {
-        request.body.resize(content_length);
-        stream.read(&request.body[0], content_length);
-    }
-    
-    // Extract query string
-    size_t query_pos = request.path.find('?');
+
+    request.body = raw_request.substr(header_end + 4);
+    const size_t query_pos = target.find('?');
     if (query_pos != std::string::npos) {
-        request.query_string = request.path.substr(query_pos + 1);
-        request.path = request.path.substr(0, query_pos);
+        request.query_string = target.substr(query_pos + 1);
+        target = target.substr(0, query_pos);
     }
-    
-    // URL decode path
-    request.path = url_decode(request.path);
-    
+    request.path = url_decode(target);
+    if (request.path.empty()) return HTTPRequest{};
     return request;
 }
 
 HTTPResponse WebInterface::handle_request(const HTTPRequest& request) {
-    HTTPResponse response;
-    
-    // Add CORS headers
-    add_cors_headers(response);
-    
-    // Handle different paths
-    if (request.path == "/" || request.path == "/index.html") {
-        return serve_index_html();
-    } else if (request.path == "/about") {
-        return serve_about_page();
-    } else if (request.path == "/api" || request.path == "/api/") {
+    auto method_not_allowed = [](const std::string& allow) {
+        HTTPResponse response;
+        response.status_code = 405;
+        response.status_text = "Method Not Allowed";
+        response.headers["Allow"] = allow;
+        response.body = "Method not allowed";
+        return response;
+    };
+
+    if (request.path == "/api" || request.path == "/api/") {
+        if (request.method != "GET") return method_not_allowed("GET");
         return serve_api_documentation();
-    } else if (request.path.substr(0, 4) == "/api") {
-        return handle_api_request(request);
-    } else {
-        return serve_static_file(request.path);
     }
+    if (request.path.rfind("/api/", 0) == 0) return handle_api_request(request);
+    if (request.method != "GET") return method_not_allowed("GET");
+    if (request.path == "/" || request.path == "/index.html") return serve_index_html();
+    if (request.path == "/about") return serve_about_page();
+    return serve_static_file(request.path);
 }
 
 HTTPResponse WebInterface::handle_api_request(const HTTPRequest& request) {
-    // Parse endpoint from path
-    std::string endpoint = request.path.substr(4); // Remove "/api"
-    
+    const std::string endpoint = request.path.substr(4);
+    auto method_not_allowed = [this](const std::string& allow) {
+        HTTPResponse response;
+        response.status_code = 405;
+        response.status_text = "Method Not Allowed";
+        response.headers["Allow"] = allow;
+        response.body = create_json_response(false, "Method not allowed");
+        return response;
+    };
+
     if (endpoint == "/status") {
-        return handle_status(request);
-    } else if (endpoint == "/config") {
-        if (request.method == "GET") {
-            return handle_config_get(request);
-        } else if (request.method == "POST") {
-            return handle_config_post(request);
-        }
-    } else if (endpoint == "/recording/start") {
-        return handle_recording_start(request);
-    } else if (endpoint == "/recording/stop") {
-        return handle_recording_stop(request);
-    } else if (endpoint == "/recordings") {
-        return handle_recordings_list(request);
-    } else if (endpoint == "/motion/config") {
-        return handle_motion_config(request);
-    } else if (endpoint == "/object/config") {
-        return handle_object_config(request);
-    } else if (endpoint == "/statistics") {
-        return handle_statistics(request);
-    } else if (endpoint == "/logs") {
-        return handle_logs(request);
-    } else if (endpoint == "/model/upload") {
-        return handle_model_upload(request);
-    } else if (endpoint == "/lens/calibration") {
-        return handle_lens_calibration(request);
+        if (request.method == "GET") return handle_status(request);
+        return method_not_allowed("GET");
     }
-    
+    if (endpoint == "/config") {
+        if (request.method == "GET") return handle_config_get(request);
+        if (request.method == "POST") return handle_config_post(request);
+        return method_not_allowed("GET, POST");
+    }
+    if (endpoint == "/recording/start") {
+        if (request.method == "POST") return handle_recording_start(request);
+        return method_not_allowed("POST");
+    }
+    if (endpoint == "/recording/stop") {
+        if (request.method == "POST") return handle_recording_stop(request);
+        return method_not_allowed("POST");
+    }
+    if (endpoint == "/recordings") {
+        if (request.method == "GET") return handle_recordings_list(request);
+        return method_not_allowed("GET");
+    }
+    if (endpoint == "/motion/config") {
+        if (request.method == "POST") return handle_motion_config(request);
+        return method_not_allowed("POST");
+    }
+    if (endpoint == "/object/config") {
+        if (request.method == "POST") return handle_object_config(request);
+        return method_not_allowed("POST");
+    }
+    if (endpoint == "/statistics") {
+        if (request.method == "GET") return handle_statistics(request);
+        return method_not_allowed("GET");
+    }
+    if (endpoint == "/logs") {
+        if (request.method == "GET") return handle_logs(request);
+        return method_not_allowed("GET");
+    }
+    if (endpoint == "/model/upload") {
+        if (request.method == "POST") return handle_model_upload(request);
+        return method_not_allowed("POST");
+    }
+    if (endpoint == "/lens/calibration") {
+        if (request.method == "POST") return handle_lens_calibration(request);
+        return method_not_allowed("POST");
+    }
+
     HTTPResponse response;
     response.status_code = 404;
     response.status_text = "Not Found";
@@ -1662,16 +1864,22 @@ HTTPResponse WebInterface::serve_static_file(const std::string& path) {
 
 std::string WebInterface::url_decode(const std::string& encoded) {
     std::string decoded;
-    for (size_t i = 0; i < encoded.length(); ++i) {
-        if (encoded[i] == '%' && i + 2 < encoded.length()) {
-            int hex_value;
-            std::istringstream hex_stream(encoded.substr(i + 1, 2));
-            hex_stream >> std::hex >> hex_value;
-            decoded += static_cast<char>(hex_value);
+    decoded.reserve(encoded.size());
+    for (size_t i = 0; i < encoded.size(); ++i) {
+        const unsigned char ch = static_cast<unsigned char>(encoded[i]);
+        if (ch == '%') {
+            if (i + 2 >= encoded.size()) return {};
+            const int high = hex_digit_value(static_cast<unsigned char>(encoded[i + 1]));
+            const int low = hex_digit_value(static_cast<unsigned char>(encoded[i + 2]));
+            if (high < 0 || low < 0) return {};
+            const unsigned char value = static_cast<unsigned char>((high << 4) | low);
+            if (value < 0x20 || value == 0x7f) return {};
+            decoded.push_back(static_cast<char>(value));
             i += 2;
-        } else {
-            decoded += encoded[i];
+            continue;
         }
+        if (ch < 0x20 || ch == 0x7f) return {};
+        decoded.push_back(static_cast<char>(ch));
     }
     return decoded;
 }
@@ -1687,11 +1895,9 @@ std::string WebInterface::create_json_response(bool success, const std::string& 
 }
 
 void WebInterface::add_cors_headers(HTTPResponse& response) {
-    if (config_.get_web_config().enable_cors) {
-        response.headers["Access-Control-Allow-Origin"] = "*";
-        response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS";
-        response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
-    }
+    // There is no origin allowlist yet. Never emit wildcard CORS headers for
+    // this management API; same-origin localhost access does not require CORS.
+    (void)response;
 }
 
 // Stub implementations for remaining handlers
