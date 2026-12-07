@@ -1,6 +1,6 @@
 # RTP/UDP video transport
 
-**Status:** Implementation submitted for hosted x86_64/aarch64 RTP receiver validation. This is RTP over ordinary UDP, not WFB-NG.
+**Status:** Phase 1 RTP groundwork passes hosted x86_64 and aarch64 end-to-end receiver decode. Verified by [Actions run #47925492536](https://github.com/wildblue/wbstreamingserver/actions/runs/47925492536). This is RTP over ordinary UDP, not WFB-NG.
 
 ## Configuration
 
@@ -37,7 +37,7 @@ Then receive with FFmpeg:
 ffmpeg -protocol_whitelist file,udp,rtp -i receiver.sdp -frames:v 1 -f null -
 ```
 
-The CI end-to-end test starts the actual server with the sample-image fallback and requires a separate FFmpeg process to decode a frame through this RTP path.
+The CI end-to-end test starts the actual server with the sample-image fallback and requires a separate FFmpeg process to decode a frame through this RTP path. Run #47925492536 passed on both x86_64 and aarch64; both job logs contain the receiver decode and clean-shutdown PASS messages.
 
 ## Scope and limitations
 
@@ -50,7 +50,6 @@ The CI end-to-end test starts the actual server with the sample-image fallback a
 
 ## Next acceptance gates
 
-1. Pass the hosted x86_64 and aarch64 RTP receiver-decode test.
-2. Add packetizer-focused tests for 3-byte/4-byte Annex-B start codes, single-NAL packets, FU-A start/middle/end flags, sequence wrap, timestamp progression and marker placement.
+1. Add packetizer-focused tests for 3-byte/4-byte Annex-B start codes, single-NAL packets, FU-A start/middle/end flags, sequence wrap, timestamp progression and marker placement.
 3. Validate a long-running receiver and packet-size limits.
 4. Connect RTP/UDP output to a real upstream `wfb_tx` process and decode at `wfb_rx` before claiming WFB-NG support.
