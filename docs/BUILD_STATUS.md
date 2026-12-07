@@ -140,3 +140,15 @@ At the latest step-level inspection:
 Run #151 for the preceding HEVC commit was cancelled after the branch head changed. It is not a failure and is not validation evidence for the latest head. Run #152 must be rechecked before reporting final status.
 
 The H.265 path is software FFmpeg HEVC encoder + RFC 7798 RTP/UDP. It is not WFB-NG and does not qualify hardware encoding.
+
+
+## RFC 7798 HEVC RTP end-to-end gate — 2026-12-08
+
+[Actions run #152](https://github.com/wildblue/wbstreamingserver/actions/runs/47941081006) completed successfully for PR [#15](https://github.com/wildblue/wbstreamingserver/pull/15), head `5df6d1166d1037cab920c4fa488a2365f41ce6f2`.
+
+- x86_64: dependency install, cache restore, CMake configure, compile, RTP packetizer CTests, CLI help smoke test, H.264 RTP/UDP receiver decode, H.265 RTP/UDP receiver decode, log upload, ccache stats, binary artifact upload and job summary all passed.
+- aarch64: the same steps all passed.
+- Both architecture jobs completed with conclusion `success`; test logs and `fpv-streamer` artifacts were uploaded (14-day retention).
+- The workflow's `Write job summary` and post-job cache cleanup completed successfully.
+
+This is the first verified synthetic loopback H.265 RTP/UDP receiver-decode gate in this project. It does not validate physical camera capture, packet-loss recovery, WFB-NG interoperability, or hardware HEVC encoding. The preceding run #151 was cancelled after the branch head changed and is not counted as a failure.
