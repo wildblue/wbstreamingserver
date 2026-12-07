@@ -207,3 +207,12 @@ The repository now has an explicit asynchronous agent protocol in [AGENT_COORDIN
 - [#21 Packaging, upgrade and rollback](https://github.com/wildblue/wbstreamingserver/issues/21)
 
 Do not start these blindly if a related open PR already owns the work. Check all open PRs and active issue claims first. New agents must verify live GitHub state before making changes.
+
+
+### Latest verification update — 2026-12-08
+
+- [PR #15](https://github.com/wildblue/wbstreamingserver/pull/15) adds RFC 7798 HEVC RTP packetization on top of the shared RTP packet helper in PR #14.
+- [Actions run #152](https://github.com/wildblue/wbstreamingserver/actions/runs/47941081006), exact PR head `5df6d1166d1037cab920c4fa488a2365f41ce6f2`, completed successfully on both x86_64 and aarch64.
+- Both jobs passed compilation, H.264 and HEVC packetizer CTests, CLI smoke test, actual server H.264 RTP/UDP receiver decode and actual server H.265 RTP/UDP receiver decode. Logs and binaries were uploaded.
+- This verifies software HEVC RTP/UDP loopback only. It does not close WFB-NG, loss/recovery, physical-camera, or hardware-encoder blockers.
+- Multi-agent coordination is now documented in [AGENT_COORDINATION.md](AGENT_COORDINATION.md), with task issues #16–#21 seeded.
