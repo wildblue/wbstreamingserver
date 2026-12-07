@@ -16,14 +16,14 @@
 ### BLK-003 — UDP framing, loss recovery and receiver behavior are not production-validated
 - **Severity:** Critical
 - **Status:** Open
-- **Evidence:** Compile and CLI smoke tests pass, but run #115 does not exercise streaming. Raw encoded bytes are sent in UDP chunks; no proven end-to-end receiver decode or robust loss/reassembly behavior is established by this run.
-- **Release impact:** Video delivery, frame integrity, latency and recovery under loss remain unproven.
-- **Exit criteria:** Deterministic sender → receiver integration test that decodes valid frames; documented packet framing; sequence/reassembly/error handling; packet-loss and long-run tests.
+- **Evidence:** Synthetic loopback receiver decode is now verified: PR #7 passed actual-server H.264 raw-UDP decode; PR #10 passed H.264 RTP/UDP decode; PR #15 passed H.264 and H.265 RTP/UDP decode on x86_64 and aarch64 in [run #152](https://github.com/wildblue/wbstreamingserver/actions/runs/47941081006). These are deterministic hosted tests, not real RF or loss/reordering tests. Raw UDP framing remains elementary-stream chunks and is not a robust production transport.
+- **Release impact:** Video delivery is proven on a synthetic loopback path for selected modes, but packet loss, reordering, jitter, long-run stability, RF behavior, frame integrity under loss and recovery remain unproven.
+- **Exit criteria:** Deterministic sender → receiver decode is met for current H.264/H.265 RTP/UDP paths; continue with documented packet framing, receiver behavior for incomplete access units, packet-loss/reordering/jitter tests, long-run tests and realistic RF validation. Track next work in [issue #16](https://github.com/wildblue/wbstreamingserver/issues/16).
 
 ### BLK-006 — Web management authentication and exposure controls incomplete
 - **Severity:** Critical
 - **Status:** Open; localhost-only containment required
-- **Evidence:** Authentication is not implemented; current security baseline refuses startup when authentication is requested and binds management listener to loopback. Parser and method enforcement gaps remain.
+- **Evidence:** Authentication and CSRF protections are not implemented; current security baseline refuses startup when authentication is requested and binds management listener to loopback. Strict HTTP parsing and route-method regression tests were added in PR #9 and passed both architectures in run #47926020805, but the complete security model still needs independent review.
 - **Release impact:** Do not expose the management interface to LAN or Internet or treat localhost containment as a complete security implementation.
 - **Exit criteria:** Strict HTTP parser, method/route allowlists and 405 behavior, bounded body parsing, robust URL decoding, authentication/session management, CSRF protections, security tests and documented threat model.
 
@@ -131,3 +131,11 @@ No immediate owner action is required for the next software-only tests. Physical
 - Its repository explicitly states that Allwinner/Radxa runtime libraries and headers were extracted from a vendor image and that no written redistribution grant is included. Do not vendor or redistribute these files without permission.
 - H.265 and MJPEG are silicon capabilities only; no usable project integration has been validated.
 - Release impact: software fallback remains available, so this is not a global release blocker, but A733 hardware acceleration must not be advertised until the board/kernel/runtime/legal gates in docs/PLATFORM_SUPPORT.md pass.
+
+
+## Verification update — 2026-12-08
+
+- BLK-003 is narrowed: synthetic loopback decode is now verified for raw H.264 UDP and H.264/H.265 RTP/UDP. Production transport robustness remains blocked by loss, reordering, jitter, long-run and RF validation; see issue #16.
+- PR #15 / [run #152](https://github.com/wildblue/wbstreamingserver/actions/runs/47941081006) passed both x86_64 and aarch64, including actual-server H.265 RTP/UDP receiver decode. This does not close BLK-002, BLK-003, BLK-004, BLK-001 or BLK-006.
+- PR #9 strict parser/method tests passed on both architectures in run #47926020805; BLK-009 remains open for remaining parser edge cases and security review. BLK-006 remains critical because authentication and CSRF are not implemented.
+- New follow-up issues: #16 transport robustness, #17 WFB-NG interoperability, #18 physical camera qualification, #19 management authentication/CSRF, #20 hardware encoder qualification, #21 packaging/release readiness.
