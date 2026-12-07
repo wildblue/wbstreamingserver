@@ -110,6 +110,7 @@ VideoCapture::~VideoCapture() {
 
 bool VideoCapture::initialize() {
     device_path_ = config_.device_path;
+    use_sample_images_.store(false);
     
     // Try to open the device first
     if (!open_device()) {
@@ -172,7 +173,8 @@ void VideoCapture::stop() {
 }
 
 bool VideoCapture::is_healthy() const {
-    return healthy_.load() && device_fd_ >= 0;
+    // Sample-image capture is a valid input source even without a V4L2 fd.
+    return healthy_.load() && (use_sample_images_.load() || device_fd_ >= 0);
 }
 
 void VideoCapture::restart() {
