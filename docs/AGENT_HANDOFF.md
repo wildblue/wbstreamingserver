@@ -96,3 +96,10 @@ For streaming, the product-level acceptance gate is an end-to-end receiver decod
 5. Keep physical camera validation and hardware encoder qualification as explicit device gates.
 
 No PR has been merged to `main`, and no release has been published.
+
+
+## 8. Camera and RTP packet-validation update — 2026-12-07
+
+- [PR #11](https://github.com/wildblue/wbstreamingserver/pull/11), [run #47926281087](https://github.com/wildblue/wbstreamingserver/actions/runs/47926281087): x86_64 and aarch64 passed compile, synthetic V4L2 pixel conversion CTest, CLI smoke test and raw UDP end-to-end decode. No physical camera was attached.
+- [PR #12](https://github.com/wildblue/wbstreamingserver/pull/12) adds an RTP validation proxy that checks RTP v2 headers, payload type, packet-size limit, SSRC stability, sequence continuity, 90 kHz timestamp grouping, marker placement and H.264 FU-A fragmentation while forwarding to FFmpeg. Run [#47927329967](https://github.com/wildblue/wbstreamingserver/actions/runs/47927329967) was active at the last check; inspect both jobs before reporting success.
+- The old PR #3/#4 camera stack now has a clean port in PR #11. The old PR #2 end-to-end branch is replaced by PR #7. Do not merge both old and new copies of the same changes.
