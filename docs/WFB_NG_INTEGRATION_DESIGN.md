@@ -56,9 +56,9 @@ Current transport modes:
 - `stream.protocol=udp`: legacy raw elementary-stream bytes over UDP; not WFB-NG compatible.
 - `stream.protocol=rtp`: H.264 Annex-B packetized as RTP/UDP to the configured receiver address and port; implemented in PR #10.
 
-Future transport mode:
+Future integration mode:
 
-- `stream.protocol=wfb-ng`: RTP/UDP to a local `wfb_tx` input port, only after the external process adapter is implemented and interoperability tested.
+- `stream.protocol=wfb-ng`: an explicitly configured RTP/UDP endpoint integrated with an already configured WFB-NG service/profile. The first implementation should not independently manage radios or launch `wfb_tx`; it should validate the external service contract and send RTP to its configured UDP input port. Any direct subprocess backend requires a separate design and opt-in setting.
 - `stream.wfb.radio_port`: explicit unidirectional stream identifier, configured identically at TX/RX.
 - `stream.wfb.tx_interface`: radio interface managed by WFB-NG, not by the video encoder.
 - `stream.wfb.tx_key_path`: protected key-file path; never store key contents in the repository or logs.
@@ -75,17 +75,22 @@ Use explicit ports and radio-port values on both sides. Upstream versions/docume
 - Add dedicated packetizer edge-case tests for 3/4-byte Annex-B start codes and sequence wrap, and confirm the exact payload ceiling for the deployed WFB-NG release. Still open.
 - Preserve the synthetic server-to-receiver test as a regression gate.
 
-### Phase 2 — External WFB-NG process adapter
-- Detect required `wfb_tx` binary and supported version.
-- Validate config, interface and protected key-file presence before starting.
-- Start/stop/monitor the process with bounded shutdown and clear logs.
-- Send RTP datagrams to the configured local UDP port.
-- Do not generate keys automatically over existing keys; do not overwrite or log private key files.
+### Phase 2 — WFB-NG service integration (revised after upstream source audit)
+- Integrate with the upstream-managed WFB-NG service/configuration model rather than independently spawning `wfb_tx` as the default path. The current upstream `wfb-server` control plane prepares interfaces, applies radio settings and starts the configured TX/RX services; its `udp_direct_tx` service owns the `wfb_tx` subprocess and its command-line arguments.
+- The FPV Streamer should act as an RTP/UDP producer only: send to the explicitly configured local UDP listener port used by the WFB-NG `udp_direct_tx` service.
+- Provide a documented, versioned configuration check for the matching WFB-NG profile/stream, including UDP listen port, transmit stream/radio port, link domain, keypair path, interface name, FEC and radio parameters.
+- Prefer a read-only health/status integration with the existing service manager/API or a documented systemd dependency. Do not silently rewrite the user's `/etc/wifibroadcast.cfg`, change Wi-Fi channel/region/power, or take ownership of monitor-mode interfaces.
+- If a direct `wfb_tx` mode is later required for constrained deployments, treat it as a separate opt-in backend with an explicit contract for interface preparation, key handling, FEC parameters, version detection and shutdown. It must not bypass WFB-NG's required radio initialization.
+- Never generate keys over existing keys, overwrite private key files, or log key contents.
 
 ### Phase 3 — Ground-station interoperability
 - Configure a separate `wfb_rx` instance to forward recovered UDP packets to the RTP receiver.
 - Verify matching link domain, radio port, keys, channel, bandwidth and FEC parameters.
 - Decode actual received video and capture WFB-NG link statistics.
+
+### Upstream process ownership boundary
+
+The current upstream implementation separates the control plane from the radio data plane. `wfb-server` reads profile/stream configuration, initializes Wi-Fi interfaces and starts service processes. For a `udp_direct_tx` stream, the service layer builds and supervises the `wfb_tx` command, including UDP listen port, stream/radio port, keypair, bandwidth, guard interval, STBC/LDPC/MCS, FEC and link ID. This is materially different from treating `wfb_tx` as a standalone generic child process. The integration must therefore target the WFB-NG service/configuration boundary and leave radio ownership with WFB-NG.
 
 ### Phase 4 — Hardware qualification
 - Test the actual adapter, patched driver, kernel and radio band on both ends.
@@ -119,3 +124,8 @@ Use explicit ports and radio-port values on both sides. Upstream versions/docume
 - [wfb_tx / wfb_rx CLI reference](https://github.com/svpcom/wfb-ng/wiki/wfb_tx-and-wfb_rx-reference)
 - [WFB-NG Wi-Fi hardware matrix](https://github.com/svpcom/wfb-ng/wiki/WiFi-hardware)
 - [WFB-NG license and support](https://github.com/svpcom/wfb-ng/wiki/License-and-Support)
+
+
+## Upstream architecture correction — 2026-12-07
+
+The original Phase 2 wording proposed directly starting/stopping `wfb_tx` as the default integration. An audit of current upstream `wfb_ng/services.py` and `wfb_ng/conf/master.cfg` shows that `wfb-server` is the control plane: it prepares radio interfaces and starts configured services; `udp_direct_tx` builds and supervises `wfb_tx` with the stream and radio parameters. The FPV Streamer should initially integrate at the external service/profile UDP endpoint, not independently take over the radio interface. This reduces duplicated radio lifecycle logic and avoids bypassing upstream configuration. Direct `wfb_tx` supervision remains a separately gated opt-in design, not the default.
