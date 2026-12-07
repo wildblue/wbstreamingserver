@@ -142,7 +142,7 @@ void test_invalid_inputs() {
     require(!convert_v4l2_to_yuv420(V4L2_PIX_FMT_H264, 4, 2, 0,
                                     source.data(), source.size(), output, error),
             "compressed H264 input rejected until decoder support exists");
-}    require(!convert_v4l2_to_yuv420(V4L2_PIX_FMT_NV12, 4, 4, 5,
+    require(!convert_v4l2_to_yuv420(V4L2_PIX_FMT_NV12, 4, 4, 5,
                                     source.data(), source.size(), output, error),
             "odd NV12 stride rejected");
     require(!convert_v4l2_to_yuv420(V4L2_PIX_FMT_YUYV, 4, 2, 9,
@@ -152,6 +152,7 @@ void test_invalid_inputs() {
                                     source.data(), source.size(), output, error),
             "truncated planar YUV420 buffer rejected");
 }
+
 } // namespace
 
 int main() {
