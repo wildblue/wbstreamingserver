@@ -265,10 +265,10 @@ void ConfigManager::load_defaults() {
         .port = 8080,
         .web_root = "/var/www/fpv-streamer",
         .enable_api = true,
-        .enable_cors = true,
+        .enable_cors = false,
         .enable_authentication = false,
-        .auth_username = "admin",
-        .auth_password = "admin"
+        .auth_username = "",
+        .auth_password = ""
     };
     
     // Recording defaults
