@@ -7,6 +7,7 @@ mkdir -p "$LOG_DIR"
 CONFIG_FILE="$LOG_DIR/stream-test.conf"
 SERVER_LOG="$LOG_DIR/server.log"
 RECEIVER_LOG="$LOG_DIR/receiver.log"
+SDP_FILE="$LOG_DIR/receiver.sdp"
 SERVER_PID=""
 RECEIVER_PID=""
 
@@ -31,7 +32,7 @@ video.bitrate=400000
 video.output_encoder=h264
 video.use_hardware_encoder=false
 video.enable_region_compression=false
-stream.protocol=udp
+stream.protocol=rtp
 stream.target_address=127.0.0.1
 stream.port=$PORT
 web.port=0
@@ -42,9 +43,20 @@ if ! command -v ffmpeg >/dev/null 2>&1; then
   exit 2
 fi
 
-echo "Starting FFmpeg H.264 receiver on 127.0.0.1:$PORT"
+cat > "$SDP_FILE" <<EOF
+v=0
+o=- 0 0 IN IP4 127.0.0.1
+s=FPV Stream
+c=IN IP4 127.0.0.1
+t=0 0
+m=video $PORT RTP/AVP 96
+a=rtpmap:96 H264/90000
+a=fmtp:96 packetization-mode=1
+EOF
+
+echo "Starting FFmpeg RTP/H.264 receiver on 127.0.0.1:$PORT"
 timeout 25s ffmpeg -nostdin -hide_banner -loglevel error \
-  -f h264 -i "udp://127.0.0.1:$PORT?fifo_size=1000000&overrun_nonfatal=1" \
+  -protocol_whitelist file,udp,rtp -i "$SDP_FILE" \
   -frames:v 1 -f null - >"$RECEIVER_LOG" 2>&1 &
 RECEIVER_PID=$!
 
@@ -92,7 +104,7 @@ if [[ "$decoded" -ne 1 ]]; then
   exit 1
 fi
 
-echo "PASS: FFmpeg decoded at least one H.264 frame from fpv-streamer over loopback UDP."
+echo "PASS: FFmpeg decoded at least one H.264 frame from fpv-streamer over loopback RTP/UDP."
 
 # Stop cleanly and retain logs for the Actions artifact.
 kill -TERM "$SERVER_PID"
