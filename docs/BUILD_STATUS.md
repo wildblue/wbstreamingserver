@@ -6,18 +6,18 @@
 
 ## Latest verified run
 
-<https://github.com/wildblue/wbstreamingserver/actions/runs/47758123723>
+[GitHub Actions run #115](https://github.com/wildblue/wbstreamingserver/actions/runs/47906724972)
 
 - Workflow: **Build and test FPV Streamer**
-- Run: **#13**
-- Commit: 2c4d7842fdc9463a0d3f34b83374cd78f10b101d
+- Commit: `c412b5d96ad46f78b499974e3cfc7a2f6640cae5`
 - Result: **success**
-- x86_64: configure, compile, CLI help smoke test, artifact upload — passed.
-- aarch64: configure, compile, CLI help smoke test, artifact upload — passed.
+- x86_64: dependency installation, compiler-cache restore, CMake configure, compile, CLI help smoke test, cache statistics, artifact upload, and job summary — all passed.
+- aarch64: the same steps — all passed.
+- Artifacts: `fpv-streamer-x86_64` and `fpv-streamer-aarch64`, both uploaded and unexpired at verification time (14-day retention).
 
-Artifacts are attached to the Actions run and expire according to workflow retention. This does not prove a video stream has been received or decoded.
+This run verifies the increased APT installation budget on both architectures. It does **not** prove a video stream has been received or decoded.
 
-The documentation overhaul is now committed in the same integration branch. Its final archive/organization commit is f8755aa; it changes documentation only. A fresh workflow run is being triggered on the final documentation tree so the exact current branch head is covered.
+Previous verified run: [run #111](https://github.com/wildblue/wbstreamingserver/actions/runs/47906489160), both architecture jobs passed.
 
 ## Validation ladder
 
@@ -26,8 +26,8 @@ The documentation overhaul is now committed in the same integration branch. Its 
 | 1 | CMake configure | Passed x86_64 + aarch64 |
 | 2 | Compile fpv-streamer | Passed x86_64 + aarch64 |
 | 3 | CLI help smoke test | Passed x86_64 + aarch64 |
-| 4 | Unit tests for capture/encoder/transport | Not yet established in CI |
-| 5 | Synthetic source → encoder → UDP receiver decode | Not yet verified |
+| 4 | Unit tests for capture/encoder/transport | Not yet established as a complete CI suite |
+| 5 | Synthetic source → encoder → UDP receiver decode | Not yet verified end-to-end on current integration head |
 | 6 | Physical V4L2 camera → encoder → UDP receiver decode | Not yet verified |
 | 7 | Long-run stability, packet loss, latency and resource tests | Not yet verified |
 | 8 | WFB-ng interoperability with standard receiver | Not implemented / not verified |
@@ -35,18 +35,24 @@ The documentation overhaul is now committed in the same integration branch. Its 
 
 ## Build workflow
 
-File: .github/workflows/build.yml
+File: `.github/workflows/build.yml`
 
 - Native x86_64 and aarch64 Ubuntu 24.04 jobs run in parallel.
 - CMake + Ninja build with ccache.
 - Build artifacts are uploaded on success.
-- Pushes to main, ci/**, feature/**, fix/**, test/**, spike/**, and docs/** and pull requests targeting main trigger the workflow. Independent workstream branches therefore get their own CI runs.
+- Pushes to `main` trigger the workflow.
+- Pull requests targeting `main`, `ci/**`, `feature/**`, `fix/**`, `test/**`, `spike/**`, and `docs/**` trigger the workflow.
+- Matrix concurrency is capped at two jobs; `fail-fast: false` allows both architectures to finish.
+- A nightly run is scheduled for 02:23 UTC. GitHub only executes scheduled workflows from the default branch, so this heartbeat is **not active until the workflow is merged into `main`**.
+- A manual `workflow_dispatch` trigger is defined in YAML; dispatch availability depends on GitHub permissions/UI or an external caller.
 
 ## Build status ledger
 
-| Date | Commit | Result | Meaning |
+| Date | Run / commit | Result | Meaning |
 |---|---|---|---|
-| 2026-12-07 | 2c4d784 | x86_64 + aarch64 passed | Compile and CLI smoke test only; no streaming proof. |
+| 2026-12-07 | [#115](https://github.com/wildblue/wbstreamingserver/actions/runs/47906724972) / `c412b5d` | x86_64 + aarch64 passed | Dependency installation, configure, compile, CLI smoke test and artifacts all passed. No end-to-end streaming proof. |
+| 2026-12-07 | [#111](https://github.com/wildblue/wbstreamingserver/actions/runs/47906489160) | x86_64 + aarch64 passed | Verified the increased dependency-installation budget. |
+| 2026-12-07 | [#13](https://github.com/wildblue/wbstreamingserver/actions/runs/47758123723) | x86_64 + aarch64 passed | Earlier compile and CLI smoke-test baseline. |
 
 Append new entries; do not overwrite history. Record failed runs too, including the first failing step and corrective commit. Always link the run.
 
