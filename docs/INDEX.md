@@ -12,6 +12,7 @@ This is the authoritative documentation hub for wildblue FPV Streamer.
 | System design | [Architecture](ARCHITECTURE.md) |
 | Current build and test evidence | [Build status](BUILD_STATUS.md) |
 | Decisions and authority | [Governance and decisions](GOVERNANCE.md) |
+| Web management security findings | [Security audit](SECURITY_AUDIT.md) |
 | Work planned for the next weeks | [Development plan](DEVELOPMENT_PLAN.md) |
 | How to contribute safely | [Contribution workflow](CONTRIBUTING.md) |
 
