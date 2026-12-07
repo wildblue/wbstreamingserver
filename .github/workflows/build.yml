@@ -2,7 +2,7 @@ name: Build and test FPV Streamer
 
 on:
   push:
-    branches: [main, "ci/**"]
+    branches: [main, "ci/**", "feature/**", "fix/**", "test/**", "spike/**", "docs/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
