@@ -14,6 +14,9 @@
 #include <cstring>
 #include <cstdio>
 #include <cerrno>
+#include <cctype>
+#include <limits>
+#include <sys/time.h>
 
 namespace fpv_streamer {
 
@@ -31,6 +34,14 @@ WebInterface::~WebInterface() {
 }
 
 bool WebInterface::initialize() {
+    if (config_.get_web_config().enable_authentication) {
+        Logger::error("Web authentication is not implemented; refusing to start with authentication enabled");
+        return false;
+    }
+    if (config_.get_web_config().enable_cors) {
+        Logger::warn("Wildcard CORS is disabled; configure an origin allowlist before enabling cross-origin access");
+    }
+    Logger::warn("Web management is restricted to localhost until authentication and TLS are implemented");
     Logger::info("Initializing Web Interface on port " + std::to_string(port_));
     
     // Create directories
@@ -113,7 +124,8 @@ bool WebInterface::setup_server() {
     struct sockaddr_in addr;
     memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = INADDR_ANY;
+    // No authentication or TLS exists yet: never expose the management API on the LAN.
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     addr.sin_port = htons(port_);
     
     if (bind(server_socket_, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
@@ -175,101 +187,173 @@ void WebInterface::server_thread() {
 }
 
 bool WebInterface::handle_connection(int client_socket, const std::string& client_ip) {
-    // Read request
+    constexpr size_t kMaxHeaderBytes = 16 * 1024;
+    constexpr size_t kMaxBodyBytes = 1024 * 1024;
+    timeval timeout{5, 0};
+    setsockopt(client_socket, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+    setsockopt(client_socket, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
+
+    auto send_error = [&](int status, const std::string& reason, const std::string& message) {
+        std::string body = message + "\n";
+        std::string data = "HTTP/1.1 " + std::to_string(status) + " " + reason +
+                           "\r\nContent-Type: text/plain\r\nConnection: close\r\n" +
+                           "Content-Length: " + std::to_string(body.size()) +
+                           "\r\nX-Content-Type-Options: nosniff\r\n\r\n" + body;
+        size_t sent = 0;
+        while (sent < data.size()) {
+            ssize_t n = send(client_socket, data.data() + sent, data.size() - sent, MSG_NOSIGNAL);
+            if (n < 0 && errno == EINTR) continue;
+            if (n <= 0) break;
+            sent += static_cast<size_t>(n);
+        }
+    };
+
     std::string request_data;
     char buffer[4096];
-    
-    while (true) {
-        ssize_t bytes_read = recv(client_socket, buffer, sizeof(buffer), 0);
-        if (bytes_read <= 0) {
-            break;
+    size_t header_end = std::string::npos;
+    while ((header_end = request_data.find("\r\n\r\n")) == std::string::npos) {
+        if (request_data.size() >= kMaxHeaderBytes) {
+            send_error(431, "Request Header Fields Too Large", "Request headers too large");
+            return false;
         }
-        
-        request_data.append(buffer, bytes_read);
-        
-        // Check if we have the complete request
-        if (request_data.find("\r\n\r\n") != std::string::npos) {
-            break;
-        }
+        ssize_t n = recv(client_socket, buffer, sizeof(buffer), 0);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) return false;
+        request_data.append(buffer, static_cast<size_t>(n));
     }
-    
-    if (request_data.empty()) {
+    if (header_end > kMaxHeaderBytes) {
+        send_error(431, "Request Header Fields Too Large", "Request headers too large");
         return false;
     }
-    
-    // Parse request
+
+    std::istringstream header_stream(request_data.substr(0, header_end));
+    std::string line;
+    std::getline(header_stream, line); // request line
+    size_t content_length = 0;
+    bool content_length_seen = false;
+    while (std::getline(header_stream, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        const size_t colon = line.find(':');
+        if (colon == std::string::npos) continue;
+        std::string name = line.substr(0, colon);
+        std::string value = line.substr(colon + 1);
+        std::transform(name.begin(), name.end(), name.begin(),
+                       [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        const size_t first = value.find_first_not_of(" \t");
+        value = first == std::string::npos ? "" : value.substr(first);
+        const size_t last = value.find_last_not_of(" \t\r");
+        if (last != std::string::npos) value.resize(last + 1);
+
+        if (name == "transfer-encoding" && value != "identity") {
+            send_error(501, "Not Implemented", "Transfer-Encoding is not supported");
+            return false;
+        }
+        if (name == "content-length") {
+            if (content_length_seen || value.empty() ||
+                !std::all_of(value.begin(), value.end(), [](unsigned char ch) { return std::isdigit(ch); })) {
+                send_error(400, "Bad Request", "Invalid Content-Length");
+                return false;
+            }
+            try {
+                const unsigned long long parsed = std::stoull(value);
+                if (parsed > kMaxBodyBytes) {
+                    send_error(413, "Payload Too Large", "Request body too large");
+                    return false;
+                }
+                content_length = static_cast<size_t>(parsed);
+                content_length_seen = true;
+            } catch (...) {
+                send_error(400, "Bad Request", "Invalid Content-Length");
+                return false;
+            }
+        }
+    }
+
+    const size_t request_size = header_end + 4 + content_length;
+    while (request_data.size() < request_size) {
+        const size_t remaining = request_size - request_data.size();
+        const size_t wanted = std::min(remaining, sizeof(buffer));
+        ssize_t n = recv(client_socket, buffer, wanted, 0);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) {
+            send_error(400, "Bad Request", "Incomplete request body");
+            return false;
+        }
+        request_data.append(buffer, static_cast<size_t>(n));
+    }
+    request_data.resize(request_size);
+
     HTTPRequest request = parse_request(request_data);
     request.client_ip = client_ip;
-    
-    // Handle request
+    if (request.method.empty() || request.path.empty()) {
+        send_error(400, "Bad Request", "Malformed HTTP request line");
+        return false;
+    }
+
     HTTPResponse response = handle_request(request);
-    
-    // Send response
-    std::string response_data = "HTTP/1.1 " + std::to_string(response.status_code) + " " + response.status_text + "\r\n";
-    
+    std::string response_data = "HTTP/1.1 " + std::to_string(response.status_code) + " " +
+                                response.status_text + "\r\n";
+    response.headers["Connection"] = "close";
+    response.headers["Content-Length"] = std::to_string(response.body.size());
     for (const auto& header : response.headers) {
         response_data += header.first + ": " + header.second + "\r\n";
     }
-    
     response_data += "\r\n";
     response_data += response.body;
-    
-    send(client_socket, response_data.data(), response_data.size(), 0);
-    
+
+    size_t sent = 0;
+    while (sent < response_data.size()) {
+        ssize_t n = send(client_socket, response_data.data() + sent,
+                         response_data.size() - sent, MSG_NOSIGNAL);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) return false;
+        sent += static_cast<size_t>(n);
+    }
+
     requests_served_.fetch_add(1);
     return true;
 }
 
 HTTPRequest WebInterface::parse_request(const std::string& raw_request) {
     HTTPRequest request;
-    std::istringstream stream(raw_request);
+    const size_t header_end = raw_request.find("\r\n\r\n");
+    if (header_end == std::string::npos) return request;
+
+    std::istringstream stream(raw_request.substr(0, header_end));
     std::string line;
-    
-    // Parse request line
-    if (std::getline(stream, line)) {
-        std::istringstream request_line(line);
-        request_line >> request.method >> request.path >> request.method;
+    if (!std::getline(stream, line)) return request;
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+    std::string version;
+    std::istringstream request_line(line);
+    request_line >> request.method >> request.path >> version;
+    if (version != "HTTP/1.0" && version != "HTTP/1.1") {
+        request.method.clear();
+        request.path.clear();
+        return request;
     }
-    
-    // Parse headers
-    while (std::getline(stream, line) && line != "\r") {
-        size_t colon_pos = line.find(':');
-        if (colon_pos != std::string::npos) {
-            std::string header_name = line.substr(0, colon_pos);
-            std::string header_value = line.substr(colon_pos + 1);
-            
-            // Trim whitespace
-            header_name.erase(0, header_name.find_first_not_of(" \t"));
-            header_name.erase(header_name.find_last_not_of(" \t\r\n") + 1);
-            header_value.erase(0, header_value.find_first_not_of(" \t"));
-            header_value.erase(header_value.find_last_not_of(" \t\r\n") + 1);
-            
-            request.headers[header_name] = header_value;
-        }
+
+    while (std::getline(stream, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        const size_t colon_pos = line.find(':');
+        if (colon_pos == std::string::npos) continue;
+        std::string name = line.substr(0, colon_pos);
+        std::string value = line.substr(colon_pos + 1);
+        std::transform(name.begin(), name.end(), name.begin(),
+                       [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        const size_t first = value.find_first_not_of(" \t");
+        value = first == std::string::npos ? "" : value.substr(first);
+        const size_t last = value.find_last_not_of(" \t\r");
+        if (last != std::string::npos) value.resize(last + 1);
+        request.headers[name] = value;
     }
-    
-    // Read body if present
-    size_t content_length = 0;
-    auto content_length_it = request.headers.find("Content-Length");
-    if (content_length_it != request.headers.end()) {
-        content_length = std::stoi(content_length_it->second);
-    }
-    
-    if (content_length > 0) {
-        request.body.resize(content_length);
-        stream.read(&request.body[0], content_length);
-    }
-    
-    // Extract query string
-    size_t query_pos = request.path.find('?');
+
+    request.body = raw_request.substr(header_end + 4);
+    const size_t query_pos = request.path.find('?');
     if (query_pos != std::string::npos) {
         request.query_string = request.path.substr(query_pos + 1);
         request.path = request.path.substr(0, query_pos);
     }
-    
-    // URL decode path
     request.path = url_decode(request.path);
-    
     return request;
 }
 
@@ -1664,14 +1748,15 @@ std::string WebInterface::url_decode(const std::string& encoded) {
     std::string decoded;
     for (size_t i = 0; i < encoded.length(); ++i) {
         if (encoded[i] == '%' && i + 2 < encoded.length()) {
-            int hex_value;
+            int hex_value = 0;
             std::istringstream hex_stream(encoded.substr(i + 1, 2));
-            hex_stream >> std::hex >> hex_value;
-            decoded += static_cast<char>(hex_value);
-            i += 2;
-        } else {
-            decoded += encoded[i];
+            if ((hex_stream >> std::hex >> hex_value) && hex_stream.eof()) {
+                decoded += static_cast<char>(hex_value);
+                i += 2;
+                continue;
+            }
         }
+        decoded += encoded[i];
     }
     return decoded;
 }
@@ -1687,11 +1772,9 @@ std::string WebInterface::create_json_response(bool success, const std::string& 
 }
 
 void WebInterface::add_cors_headers(HTTPResponse& response) {
-    if (config_.get_web_config().enable_cors) {
-        response.headers["Access-Control-Allow-Origin"] = "*";
-        response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS";
-        response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
-    }
+    // There is no origin allowlist yet. Never emit wildcard CORS headers for
+    // this management API; same-origin localhost access does not require CORS.
+    (void)response;
 }
 
 // Stub implementations for remaining handlers
