@@ -17,6 +17,8 @@
 
 Artifacts are attached to the Actions run and expire according to workflow retention. This does not prove a video stream has been received or decoded.
 
+The documentation overhaul is now committed in the same integration branch. Its final archive/organization commit is f8755aa; it changes documentation only. A fresh workflow run is being triggered on the final documentation tree so the exact current branch head is covered.
+
 ## Validation ladder
 
 | Level | Test | Current state |
