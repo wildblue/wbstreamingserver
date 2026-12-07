@@ -22,9 +22,8 @@ Turn the existing C++ codebase into a demonstrably working low-latency video str
 ## 3. Verified baseline as of 2026-12-07
 
 - The project configures and compiles on GitHub-hosted x86_64 and aarch64 Linux runners.
-- Latest recorded run: [Actions run 47873120409](https://github.com/wildblue/wbstreamingserver/actions/runs/47873120409), commit `7f1f0a47574c0a99c292196f92823053b1f77353`; both architecture jobs passed.
-- The x86_64 job launches the actual server with a deliberately unavailable camera path, exercises sample-image fallback, FFmpeg H.264 software encoding, standard UDP transmission, and an FFmpeg receiver that successfully decodes at least one frame. It also checks clean shutdown.
-- The ARM64 job compiles and runs the CLI help smoke test only. No ARM64 runtime stream result is claimed.
+- Latest recorded run: [Actions run 47873120409](https://github.com/wildblue/wbstreamingserver/actions/runs/47873911275), commit `009bf215dd74b1bd3cb7328acaf8245c8e44c922`; both architecture jobs passed.
+- Both x86_64 and aarch64 jobs launch the actual server with a deliberately unavailable camera path, exercise sample-image fallback, FFmpeg H.264 software encoding, standard UDP transmission, and an FFmpeg receiver that successfully decodes at least one frame. Both also check clean shutdown.
 - The FFmpeg encoder now calls `av_frame_make_writable()` before reusing its frame buffer.
 - Config parsing and serialization include output encoder, hardware-encoder selection, and region-compression enablement.
 - The current video send path is ordinary UDP carrying encoded elementary-stream bytes. This is not WFB-ng.
@@ -47,7 +46,7 @@ See BUILD_STATUS.md for precise scope and evidence.
 ## 5. Parallel work model
 
 Use one branch per independent workstream, for example:
-- feature/udp-e2e-test
+- feature/udp-e2e-validation
 - feature/wfbng-transport-spike
 - feature/capture-v4l2-hardening
 - feature/encoder-interface
