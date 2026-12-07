@@ -16,6 +16,7 @@
 #include <cerrno>
 #include <cctype>
 #include <limits>
+#include <sys/time.h>
 
 namespace fpv_streamer {
 
@@ -1747,14 +1748,15 @@ std::string WebInterface::url_decode(const std::string& encoded) {
     std::string decoded;
     for (size_t i = 0; i < encoded.length(); ++i) {
         if (encoded[i] == '%' && i + 2 < encoded.length()) {
-            int hex_value;
+            int hex_value = 0;
             std::istringstream hex_stream(encoded.substr(i + 1, 2));
-            hex_stream >> std::hex >> hex_value;
-            decoded += static_cast<char>(hex_value);
-            i += 2;
-        } else {
-            decoded += encoded[i];
+            if ((hex_stream >> std::hex >> hex_value) && hex_stream.eof()) {
+                decoded += static_cast<char>(hex_value);
+                i += 2;
+                continue;
+            }
         }
+        decoded += encoded[i];
     }
     return decoded;
 }
