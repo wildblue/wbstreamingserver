@@ -28,3 +28,5 @@ This is the authoritative documentation hub for wildblue FPV Streamer.
 ## Historical documentation
 
 Older reports in this folder predate the current verification policy. They are retained for context and catalogued in [the historical archive index](archive/README.md). Treat broad “complete”, “implemented”, and check-mark claims in those reports as unverified unless independently confirmed in the current status documents. Do not delete historical evidence merely to make the project look cleaner.
+
+- [Web management security audit](SECURITY_AUDIT.md)
