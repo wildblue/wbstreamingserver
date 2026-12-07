@@ -216,3 +216,41 @@ Do not start these blindly if a related open PR already owns the work. Check all
 - Both jobs passed compilation, H.264 and HEVC packetizer CTests, CLI smoke test, actual server H.264 RTP/UDP receiver decode and actual server H.265 RTP/UDP receiver decode. Logs and binaries were uploaded.
 - This verifies software HEVC RTP/UDP loopback only. It does not close WFB-NG, loss/recovery, physical-camera, or hardware-encoder blockers.
 - Multi-agent coordination is now documented in [AGENT_COORDINATION.md](AGENT_COORDINATION.md), with task issues #16–#21 seeded.
+
+
+## Mainline handoff — 2026-12-08 (after owner-authorized merges)
+
+### Current mainline
+
+- Default branch remains `main`.
+- Integrated PRs: #1 (CI foundation), #7 (synthetic UDP receiver baseline), #10 (H.264 RTP), #12 (RTP validator), #14 (H.264 packetizer tests), #13 (WFB-NG design documentation), and #23 (HEVC RTP).
+- Latest integrated HEVC merge: PR #23, merge commit `f502e814cb46f65007eaad7914826adf645a4cdf`.
+- Mainline exact-head [run #171](https://github.com/wildblue/wbstreamingserver/actions/runs/47948022036) passed both architecture jobs.
+- The nightly workflow is now eligible to run from main; verify its first scheduled execution.
+
+### Active work and next actions
+
+1. **RTP impairment:** clean mainline [PR #24](https://github.com/wildblue/wbstreamingserver/pull/24), branch `integration/rtp-impairment-mainline`, exact head `dc3d4ec0bd60896f3cbb65389d2c7e573f2d1678`. [Run #172](https://github.com/wildblue/wbstreamingserver/actions/runs/47948555396) is in progress. At handoff both jobs are installing dependencies; no result is claimed yet. The same test implementation passed run #170 on both architectures.
+2. **Web security:** PR #8 (loopback containment) and PR #9 (strict HTTP parser/method tests) passed run #137 on both architectures, but are not integrated. PR #8 is retargeted to main and has merge conflicts; PR #9 remains stacked on PR #8. Reconcile workflow/CMake changes on a fresh mainline branch before merge. Keep web management localhost-only.
+3. **V4L2:** PR #11 synthetic pixel conversion and build passed run #136 on both architectures, but retargeting to main exposed shared-file conflicts. Integrate with a clean mainline branch; no physical camera test is claimed.
+4. **Transport:** continue issue #16 after PR #24; eight-second loopback impairment is not a long-duration soak or RF validation.
+5. **WFB-NG:** PR #13's architecture documentation is merged. Implement no adapter until upstream interface and GPL boundary are settled and real wfb_tx/wfb_rx interoperability can be tested.
+6. Continue independent work on issues #17–#21 where it does not duplicate open PRs.
+
+### Superseded branches and pull requests
+
+- PR #15 is closed as superseded by merged PR #23.
+- PR #22 is the old stacked impairment PR and conflicts after retargeting to main; PR #24 is its clean mainline-only replacement. Close #22 after PR #24 is integrated.
+- PR #2 is superseded by #7; PRs #3/#4 by #11; PR #5 by #8/#9; PR #6 by #13. These older branches are not merge candidates.
+
+### Merge authority
+
+The owner explicitly authorized merging completed, qualified work. That authorization was used for the PRs listed above. Continue merging independently validated tasks when their exact-head CI and mergeability are sound. Do not publish a release or claim production readiness without passing the remaining critical security and transport gates.
+
+### Evidence discipline
+
+- Never call ordinary UDP or RTP WFB-NG.
+- Hosted aarch64 CI is not board-specific hardware qualification.
+- Software H.265 RTP decode does not prove hardware HEVC.
+- Synthetic V4L2 conversion tests do not prove physical camera capture.
+- Record exact commit, run, architecture, active step and failed/skipped/pending status in every handoff.

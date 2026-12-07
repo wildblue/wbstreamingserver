@@ -152,3 +152,42 @@ The H.265 path is software FFmpeg HEVC encoder + RFC 7798 RTP/UDP. It is not WFB
 - The workflow's `Write job summary` and post-job cache cleanup completed successfully.
 
 This is the first verified synthetic loopback H.265 RTP/UDP receiver-decode gate in this project. It does not validate physical camera capture, packet-loss recovery, WFB-NG interoperability, or hardware HEVC encoding. The preceding run #151 was cancelled after the branch head changed and is not counted as a failure.
+
+
+## Mainline merge ledger — 2026-12-08
+
+The owner explicitly authorized merging completed, qualified work. The following PRs are now integrated into `main`:
+
+| PR | Merge | Exact validation evidence |
+|---|---|---|
+| [#1 CI foundation](https://github.com/wildblue/wbstreamingserver/pull/1) | Merged | [Run #157](https://github.com/wildblue/wbstreamingserver/actions/runs/47941689465), exact head `110a232e6033c521a1f75c2549aafbfef5ccfb20`; x86_64 + aarch64 build/configure/CLI checks passed |
+| [#7 end-to-end UDP baseline](https://github.com/wildblue/wbstreamingserver/pull/7) | Merged | [Run #118](https://github.com/wildblue/wbstreamingserver/actions/runs/47922329211); actual server H.264 encode → UDP → FFmpeg decode passed on both architectures |
+| [#10 H.264 RTP](https://github.com/wildblue/wbstreamingserver/pull/10) | Merged | [Run #121](https://github.com/wildblue/wbstreamingserver/actions/runs/47925492536); actual server RTP/UDP → FFmpeg H.264 decode passed on both architectures |
+| [#12 RTP wire validation](https://github.com/wildblue/wbstreamingserver/pull/12) | Merged | [Run #130](https://github.com/wildblue/wbstreamingserver/actions/runs/47927938770); RTP header, sequence, timestamp, marker and FU-A checks plus FFmpeg decode passed on both architectures |
+| [#14 H.264 packetizer tests](https://github.com/wildblue/wbstreamingserver/pull/14) | Merged | [Run #147](https://github.com/wildblue/wbstreamingserver/actions/runs/47939618393), exact head `7558ed1594e8fc1979638b70763957147ad25f00`; packetizer CTest and receiver decode passed on both architectures |
+| [#13 WFB-NG design update](https://github.com/wildblue/wbstreamingserver/pull/13) | Merged | [Run #143](https://github.com/wildblue/wbstreamingserver/actions/runs/47939157697); documentation and baseline matrix passed; no WFB-NG implementation claim |
+| [#23 HEVC RTP mainline integration](https://github.com/wildblue/wbstreamingserver/pull/23) | Merged as `f502e814cb46f65007eaad7914826adf645a4cdf` | [Run #169](https://github.com/wildblue/wbstreamingserver/actions/runs/47947697776), exact head `2b358d614dead871801e5df7dab314ee8beed06e`; H.264/HEVC packetizer CTests and actual-server H.264/H.265 FFmpeg RTP decode passed on both architectures |
+
+After PR #23, [main run #171](https://github.com/wildblue/wbstreamingserver/actions/runs/47948022036) also completed successfully on exact main commit `f502e814cb46f65007eaad7914826adf645a4cdf`.
+
+PR #15 was closed as superseded by PR #23. The HEVC implementation is in main; its validation scope remains software HEVC over synthetic loopback RTP/UDP only.
+
+### RTP impairment follow-up
+
+The deterministic impairment test implementation passed [run #170](https://github.com/wildblue/wbstreamingserver/actions/runs/47947938826) on x86_64 and aarch64. Both jobs passed all three CTests, CLI smoke test, unimpeded H.264/H.265 receiver decode, the eight-second impaired H.264 receiver session, diagnostic artifact upload and binary artifact upload.
+
+The first attempts are retained:
+- [Run #159](https://github.com/wildblue/wbstreamingserver/actions/runs/47944969918) failed because sequence-gap accounting counted a late-arriving packet twice. Corrected before run #170.
+- [Run #166](https://github.com/wildblue/wbstreamingserver/actions/runs/47946758164) failed because the stacked branch lacked the H.264 RTP validator file after PR #12 had been integrated elsewhere. Corrected before run #170.
+
+The original stacked PR #22 conflicts with current mainline history. A clean integration-only [PR #24](https://github.com/wildblue/wbstreamingserver/pull/24) carries only the impairment harness additions. Its exact-head [run #172](https://github.com/wildblue/wbstreamingserver/actions/runs/47948555396) is in progress; do not merge PR #24 until both architecture jobs pass.
+
+### Current validation interpretation
+
+- Main now has a reproducible x86_64/aarch64 CI foundation.
+- Synthetic actual-server H.264 and H.265 RTP/UDP receiver decode is verified.
+- H.264 and HEVC packetizer unit tests are integrated and passing.
+- An eight-second deterministic impairment test passed on its implementation branch; clean mainline integration is pending.
+- Physical V4L2 cameras, multi-planar capture, long-duration soak, real RF, WFB-NG interoperability, authentication/CSRF/TLS and hardware encoders remain unverified or unimplemented.
+- The nightly schedule is now eligible to run from the default branch because PR #1 is merged. Verify the first scheduled run before treating the heartbeat as operational.
+- Older statements above saying no merge to main occurred or that HEVC validation was still running are historical snapshots; this section is the current ledger.
