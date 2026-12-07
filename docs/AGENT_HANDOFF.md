@@ -153,3 +153,30 @@ No merge to `main`, release, package publication, or default-branch change is au
 - Run #47938978028 (run 142) failed at CMake configure because the newly appended CMake comment used `//` instead of `#`. This was corrected, along with shell quoting in the workflow summary, before run 145. Run 144 was cancelled by the subsequent corrective commit; run 145 is the authoritative green result.
 - Upstream WFB-NG source review corrected the integration boundary: use the WFB-NG-managed service/profile UDP endpoint; leave radio setup and `wfb_tx` lifecycle to upstream `wfb-server`. See PR #13 and the updated `docs/WFB_NG_INTEGRATION_DESIGN.md`.
 - Next transport gates: packet loss/reordering, jitter, long-run stability and actual WFB-NG interoperability. This green run does not close those release blockers.
+
+
+## 12. Latest transport and platform handoff — 2026-12-07
+
+### Exact PR #14 head validated
+- Current head: 7558ed1594e8fc1979638b70763957147ad25f00.
+- [Run #47939618393](https://github.com/wildblue/wbstreamingserver/actions/runs/47939618393), run number 147, passed on x86_64 and aarch64. Both jobs passed dependency installation, compiler-cache restore, configure, streamer compile, RTP packetizer CTest, CLI smoke test, RTP/UDP → FFmpeg receiver decode, diagnostic log upload, cache statistics, binary artifact upload, job summary and post-job cleanup.
+- Follow-up sequence-statistics fix keeps the exported RTP sequence value in the 16-bit range across wrap.
+- PR #14 remains open and draft, stacked on PR #10.
+
+### CI foundation
+- [Run #47939821008](https://github.com/wildblue/wbstreamingserver/actions/runs/47939821008), run number 148, passed on x86_64 and aarch64 after adding pull-request path filters for documentation-only changes. Both jobs passed dependency install, cache restore, CMake configure, compilation, CLI smoke test, build artifact upload and cleanup.
+- Documentation-only Markdown/docs PRs are now skipped by the workflow on the integration branch. Mixed source+docs changes still run. This policy is not active on main until PR #1 is owner-approved and merged.
+- The nightly schedule is also not active on main until PR #1 is merged.
+
+### A733 hardware encoder research
+- New docs/PLATFORM_SUPPORT.md records the Allwinner A733 silicon specification and the current Linux CedarC/VE2 integration gap.
+- The A733 silicon advertises H.264/H.265 hardware encode, but the identified Linux CLI prototype is H.264-only and not a standard V4L2 M2M encoder.
+- Its upstream vendor-material notice says no written redistribution grant is included. Do not copy or ship the extracted runtime/header archive in our repo or release.
+- This is a hardware research lead, not a supported backend. Validate on the named target board and kernel before advertising support.
+
+### Immediate next actions
+1. Keep PR #14 open for review; current head is green on both architectures.
+2. Start a bounded A733 CedarC/VE2 adapter feasibility branch only after the external runtime boundary and frame/pipe contract are specified. Do not vendor proprietary runtime files.
+3. Add transport loss/reordering/jitter and sustained-run tests.
+4. Continue strict HTTP parser/authentication work; management stays loopback-only.
+5. Preserve the owner approval boundary: no merge to main, no release.

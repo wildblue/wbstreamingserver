@@ -73,3 +73,8 @@ These are hosted synthetic tests, not physical camera, RF/WFB-NG, named-board ha
 ## RTP packetizer unit-test evidence — 2026-12-07
 
 PR #14 and [Actions run #47939249156](https://github.com/wildblue/wbstreamingserver/actions/runs/47939249156) passed on x86_64 and aarch64. The production packetizer now uses a socket-independent helper covered by CTest for Annex-B 3/4-byte start codes, multiple NAL units and marker placement, FU-A fragmentation/reconstruction, packet-size constraints, invalid NAL rejection, RTP header fields and sequence-number wrap. The existing actual-server → RTP/UDP → FFmpeg receiver decode test also passed. All changes remain in open draft PRs; no merge or release occurred.
+
+
+## Allwinner A733 platform research — 2026-12-07
+
+A733 silicon capability is distinct from usable Linux integration. Official specifications list H.264/H.265 hardware encoding up to 4K30 and MJPEG/JPEG up to 4K15. The identified Linux CedarC/VE2 CLI is H.264-only, tested on a specific Orange Pi Zero 3W image/kernel, uses /dev/cedar_dev_ve2 and /dev/dma_heap/system, and emits Annex-B from NV12 stdin. It is not a standard V4L2 M2M encoder. Vendor libraries/headers extracted from Radxa image have no written redistribution grant in that project. Do not package them. See docs/PLATFORM_SUPPORT.md and BLK-012. This is not current product support.

@@ -27,7 +27,7 @@ All PRs #7–#13 are currently open drafts. Do not merge any PR or publish a rel
 
 ### Lane 0 — CI, integration and release engineering
 - Keep x86_64 and aarch64 build/test jobs independent with `fail-fast: false`, compiler caching, bounded dependency installation, diagnostics and artifacts.
-- Current CI foundation is PR #1. Latest meaningful streaming gate is PR #12 run #47927938770, green on both architectures.
+- Current CI foundation is PR #1. Run #148 validates the documentation-only path filter and baseline matrix; it is not active on main until owner-approved merge. Latest meaningful streaming gate is PR #14 run #47939618393, green on both architectures.
 - Next: add focused packetizer unit tests and expand loss/long-run test coverage. Keep the nightly workflow marked inactive until PR #1 is merged by the owner.
 
 ### Lane 1 — Camera capture and pixel formats
@@ -42,7 +42,8 @@ All PRs #7–#13 are currently open drafts. Do not merge any PR or publish a rel
 
 ### Lane 3 — Hardware encoders and platform support
 - Software FFmpeg encode is the verified baseline. Hardware backends remain unvalidated/disabled rather than advertised as functional.
-- Next: audit encoder interfaces and select one target backend only when its SDK, kernel headers and device test path are available. Generic aarch64 CI is not board qualification.
+- New A733 lead: CedarC/VE2 external H.264 CLI exists, but it is a non-V4L2 vendor-runtime path with a redistribution caveat; see docs/PLATFORM_SUPPORT.md and BLK-012. No A733 backend is implemented or qualified.
+- Next: define a non-vendored runtime contract and test on the named A733 board before implementing an adapter. Generic aarch64 CI is not board qualification.
 
 ### Lane 4 — Web management and security
 - PR #8 contains the loopback-only security baseline; PR #9 adds strict parser and method tests.

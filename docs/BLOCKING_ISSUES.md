@@ -123,3 +123,11 @@ No immediate owner action is required for the next software-only tests. Physical
 ### BLK-003 — RTP packetizer edge-case tests
 - PR #14 and [run #47939249156](https://github.com/wildblue/wbstreamingserver/actions/runs/47939249156) passed the new packetizer unit suite on x86_64 and aarch64, in addition to the live synthetic RTP receiver-decode gate.
 - This improves confidence in Annex-B parsing, marker placement, FU-A reconstruction, packet-size checks and RTP sequence wrap. It does not validate packet loss/reordering, jitter, long-run operation, FEC/radio recovery or real WFB-NG interoperability. BLK-003 remains open.
+
+
+### BLK-012 — Allwinner A733 CedarC/VE2 hardware encoder integration (High)
+- A733 silicon specifications list H.264/H.265 hardware encode up to 4K30 and MJPEG/JPEG up to 4K15, but the current wbStreamingServer hardware encoder backend remains disabled.
+- A community CedarC/VE2 H.264 CLI prototype is documented for Orange Pi Zero 3W / Debian 12 / kernel 6.6.98. It uses /dev/cedar_dev_ve2 and /dev/dma_heap/system, consumes tightly packed NV12 on stdin and emits Annex-B H.264 on stdout. This is not a standard V4L2 M2M path and has not been validated on our target board.
+- Its repository explicitly states that Allwinner/Radxa runtime libraries and headers were extracted from a vendor image and that no written redistribution grant is included. Do not vendor or redistribute these files without permission.
+- H.265 and MJPEG are silicon capabilities only; no usable project integration has been validated.
+- Release impact: software fallback remains available, so this is not a global release blocker, but A733 hardware acceleration must not be advertised until the board/kernel/runtime/legal gates in docs/PLATFORM_SUPPORT.md pass.
