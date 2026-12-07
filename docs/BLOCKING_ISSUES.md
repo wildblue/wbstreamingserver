@@ -82,3 +82,11 @@
 ## Owner action currently required
 
 None for the next software-only tasks. Physical camera/board validation will require access to the relevant hardware when the CI and test harness are ready. No credentials or private configuration are requested.
+
+
+## New evidence — 2026-12-07
+
+- **BLK-003:** PR #7 raw UDP and PR #10 RTP/UDP receiver-decode gates both passed on x86_64 and aarch64. This closes only synthetic loopback decode. It does not prove packet-loss recovery, long-run reliability, RF performance or WFB-NG interoperability.
+- **BLK-009:** PR #9 adds strict request-line parsing, header token/value validation, duplicate-header rejection, HTTP/1.1 Host enforcement, safe URL decoding, method allowlists/405 responses and negative tests. The corrected test suite passed on both architectures in run #47926020805. Keep the issue open until reviewed and integrated; BLK-006 remains critical because authentication/TLS/CSRF are not complete.
+- **BLK-001:** PR #11 ports the V4L2 capture lifecycle and pixel conversion work to the clean PR #7 baseline. CI was still active at the time of this update; physical camera validation remains open regardless of hosted test outcome.
+- **BLK-011:** Dependency installation has passed on both architectures in runs #47922329211, #47923072257, #47926020805 and #47925492536. Keep mitigated and monitor.
