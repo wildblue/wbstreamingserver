@@ -6,7 +6,7 @@ This is the authoritative documentation hub for wildblue FPV Streamer.
 
 | Audience | Read |
 |---|---|
-| New AI agent / developer | [Agent handoff](AGENT_HANDOFF.md) |
+| New AI agent / developer | [Agent handoff](AGENT_HANDOFF.md) and [multi-agent coordination](AGENT_COORDINATION.md) |
 | Human user / tester | [User guide](USER_GUIDE.md) |
 | Project facts and feature claims | [Facts, gaps and claims](FACTS_AND_GAPS.md) |
 | System design | [Architecture](ARCHITECTURE.md) |
