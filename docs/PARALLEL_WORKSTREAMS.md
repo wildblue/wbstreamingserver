@@ -120,3 +120,11 @@ The branch table above describes the older PR stack and is historical. The clean
 2. Add dedicated RTP packetizer unit tests; current end-to-end test proves receiver decode but not every FU-A boundary/sequence edge case.
 3. Continue strict HTTP parser work in PR #9; preserve loopback-only management until auth/session/CSRF/TLS gates pass.
 4. Begin hardware encoder lane only with an available SDK and a named physical target. Do not add a generic “ARM supported” claim.
+
+
+### Latest lane update — 2026-12-07
+
+- **Lane 1 / V4L2:** PR #11 run [#47926281087](https://github.com/wildblue/wbstreamingserver/actions/runs/47926281087) passed on both architectures. Synthetic pixel conversion and the baseline UDP E2E test passed. Physical camera validation remains open.
+- **Lane 2 / transport:** PR #10 passed RTP/UDP decode on both architectures in run #47925492536. PR #12 now adds independent packet validation; run #47927329967 was still active at last check.
+- **Lane 4 / security:** PR #9's corrected expanded HTTP parser suite passed both architectures in run #47926020805. Authentication/TLS/CSRF remain critical.
+- **Lane 0 / CI:** build, raw UDP decode, RTP decode and synthetic V4L2 conversion have green evidence on both architectures. The job summary's shell backtick formatting still needs cleanup in a later CI maintenance commit.
