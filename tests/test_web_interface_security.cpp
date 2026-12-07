@@ -5,6 +5,7 @@
 #include <ifaddrs.h>
 #include <net/if.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 #include <cstdlib>
@@ -124,6 +125,19 @@ int main() {
             "wildcard CORS header is absent");
     require(!can_connect_to_non_loopback(web.port),
             "management listener is not reachable on non-loopback interfaces");
+
+    const std::string oversized =
+        "POST /api/config HTTP/1.1\\r\\nHost: localhost\\r\\nContent-Length: 1048577\\r\\n\\r\\n";
+    require(exchange_http(web.port, oversized).find("413 Payload Too Large") != std::string::npos,
+            "oversized request bodies are rejected before allocation");
+    const std::string duplicate_length =
+        "POST /api/config HTTP/1.1\\r\\nHost: localhost\\r\\nContent-Length: 0\\r\\nContent-Length: 0\\r\\n\\r\\n";
+    require(exchange_http(web.port, duplicate_length).find("400 Bad Request") != std::string::npos,
+            "duplicate Content-Length headers are rejected");
+    const std::string chunked =
+        "POST /api/config HTTP/1.1\\r\\nHost: localhost\\r\\nTransfer-Encoding: chunked\\r\\n\\r\\n";
+    require(exchange_http(web.port, chunked).find("501 Not Implemented") != std::string::npos,
+            "unsupported chunked transfer encoding is rejected");
     server.stop();
 
     web.enable_authentication = true;
