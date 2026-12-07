@@ -40,7 +40,7 @@ File: .github/workflows/build.yml
 - Native x86_64 and aarch64 Ubuntu 24.04 jobs run in parallel.
 - CMake + Ninja build with ccache.
 - Build artifacts are uploaded on success.
-- Pushes to main and ci/** and pull requests targeting main trigger the workflow.
+- Pushes to main, ci/**, feature/**, fix/**, test/**, spike/**, and docs/** and pull requests targeting main trigger the workflow. Independent workstream branches therefore get their own CI runs.
 
 ## Build status ledger
 
