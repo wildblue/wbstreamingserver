@@ -32,10 +32,10 @@ trap cleanup EXIT
 
 cat > "$CONFIG_FILE" <<EOF
 video.device_path=/dev/wb-fpv-ci-no-camera
-video.width=320
-video.height=240
+video.width=640
+video.height=480
 video.fps=15
-video.bitrate=400000
+video.bitrate=1200000
 video.output_encoder=h264
 video.use_hardware_encoder=false
 video.enable_region_compression=false
