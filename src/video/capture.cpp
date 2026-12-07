@@ -11,6 +11,7 @@
 #include <sys/stat.h>
 #include <iomanip>
 #include <sstream>
+#include <algorithm>
 
 namespace fpv_streamer {
 
