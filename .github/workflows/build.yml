@@ -56,8 +56,11 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
-      - name: Compile streamer
-        run: cmake --build build --target fpv-streamer --parallel 2
+      - name: Compile streamer and pixel conversion tests
+        run: cmake --build build --target fpv-streamer fpv-pixel-converter-test --parallel 2
+
+      - name: Run pixel conversion tests
+        run: ctest --test-dir build --output-on-failure
 
       - name: Smoke test command-line interface
         run: |
