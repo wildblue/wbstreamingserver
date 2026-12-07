@@ -145,6 +145,8 @@ bool ConfigManager::save_to_file(const std::string& file_path) {
     file << "video.bitrate=" << video_config_.bitrate << "\n";
     file << "video.quality=" << video_config_.quality << "\n";
     file << "video.use_hardware_encoder=" << (video_config_.use_hardware_encoder ? "true" : "false") << "\n";
+    file << "video.output_encoder=" << video_config_.output_encoder << "\n";
+    file << "video.enable_region_compression=" << (video_config_.enable_region_compression ? "true" : "false") << "\n";
     
     file << "stream.protocol=" << stream_config_.protocol << "\n";
     file << "stream.target_address=" << stream_config_.target_address << "\n";
