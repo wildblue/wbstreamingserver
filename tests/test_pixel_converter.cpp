@@ -24,9 +24,11 @@ void test_planar_stride_and_plane_order() {
         for (int x = 0; x < width; ++x)
             source[y * stride + x] = static_cast<uint8_t>(16 + y * 4 + x);
     const size_t y_bytes = stride * height;
-    for (int i = 0; i < 4; ++i) {
-        source[y_bytes + i] = static_cast<uint8_t>(40 + i);      // U
-        source[y_bytes + 4 + i] = static_cast<uint8_t>(80 + i);  // V
+    for (int row = 0; row < 2; ++row) {
+        for (int col = 0; col < 2; ++col) {
+            source[y_bytes + row * 3 + col] = static_cast<uint8_t>(40 + row * 2 + col);
+            source[y_bytes + 6 + row * 3 + col] = static_cast<uint8_t>(80 + row * 2 + col);
+        }
     }
 
     std::vector<uint8_t> output;
