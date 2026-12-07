@@ -192,3 +192,18 @@ The GitHub open-PR audit found that legacy PRs #2–#6 are still open in additio
 - PR #6 (old WFB-NG design branch) is superseded by PR #13, which is based on the verified RTP transport branch and reflects the updated upstream service ownership model.
 
 These legacy PRs remain open only to preserve history and review context. Do not merge or retarget them. Do not close them automatically; owner may decide whether to close after reviewing the successor PRs.
+
+
+## 8. Multi-agent task queue — 2026-12-08
+
+The repository now has an explicit asynchronous agent protocol in [AGENT_COORDINATION.md](AGENT_COORDINATION.md). GitHub Issues are the task queue; PRs are the implementation record; Actions runs are the evidence ledger; Discussions are for design proposals; Wiki is a navigation/onboarding mirror, while version-controlled docs remain authoritative.
+
+### Newly seeded tasks
+- [#16 RTP loss, reordering and long-run robustness](https://github.com/wildblue/wbstreamingserver/issues/16)
+- [#17 WFB-NG interoperability and integration boundary](https://github.com/wildblue/wbstreamingserver/issues/17)
+- [#18 Physical V4L2 camera qualification](https://github.com/wildblue/wbstreamingserver/issues/18)
+- [#19 Management API authentication and CSRF](https://github.com/wildblue/wbstreamingserver/issues/19)
+- [#20 Hardware encoder backend contract and target qualification](https://github.com/wildblue/wbstreamingserver/issues/20)
+- [#21 Packaging, upgrade and rollback](https://github.com/wildblue/wbstreamingserver/issues/21)
+
+Do not start these blindly if a related open PR already owns the work. Check all open PRs and active issue claims first. New agents must verify live GitHub state before making changes.
