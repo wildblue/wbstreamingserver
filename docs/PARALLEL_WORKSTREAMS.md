@@ -92,3 +92,8 @@ New open PRs after the prior snapshot:
 As verified 2026-12-08, PR #15's latest head is `5df6d1166d1037cab920c4fa488a2365f41ce6f2`. Actions run #152 is still in progress: x86_64 has passed dependency installation, configure, compilation, RTP packetizer CTests, CLI smoke test and H.264 RTP receiver decode; H.265 RTP receiver decode is active. aarch64 has completed checkout and is still installing dependencies. Do not claim the HEVC change green until both jobs complete successfully.
 
 The repository has 15 open PRs (#1–#15). Several are deliberately stacked; agents must inspect current base/head ancestry before retargeting. The six seeded issues are additional queue entries, not permission to duplicate work already represented by open PRs.
+
+
+## HEVC RTP gate completed — 2026-12-08
+
+PR #15's latest head `5df6d1166d1037cab920c4fa488a2365f41ce6f2` passed [Actions run #152](https://github.com/wildblue/wbstreamingserver/actions/runs/47941081006) on x86_64 and aarch64. Both architecture jobs passed all packetizer tests and the actual server-to-FFmpeg H.264 and H.265 RTP/UDP receiver-decode steps; logs and binaries were uploaded. This closes the hosted synthetic HEVC RTP/UDP decode gate only. It does not close the WFB-NG, packet-loss/recovery, physical-camera or hardware-encoding work.
