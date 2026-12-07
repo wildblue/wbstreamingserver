@@ -104,10 +104,13 @@ struct WebConfig {
     int port = 8080;
     std::string web_root = "/var/www/fpv-streamer";
     bool enable_api = true;
-    bool enable_cors = true;
+    // Cross-origin access is disabled until an explicit origin allowlist exists.
+    bool enable_cors = false;
+    // Authentication is not implemented yet; the web interface therefore
+    // remains loopback-only and refuses to start if this flag is enabled.
     bool enable_authentication = false;
-    std::string auth_username = "admin";
-    std::string auth_password = "admin";
+    std::string auth_username;
+    std::string auth_password;
 };
 
 struct RecordingConfig {
