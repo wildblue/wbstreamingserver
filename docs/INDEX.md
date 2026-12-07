@@ -30,4 +30,7 @@ This is the authoritative documentation hub for wildblue FPV Streamer.
 Older reports in this folder predate the current verification policy. They are retained for context and catalogued in [the historical archive index](archive/README.md). Treat broad “complete”, “implemented”, and check-mark claims in those reports as unverified unless independently confirmed in the current status documents. Do not delete historical evidence merely to make the project look cleaner.
 
 - [WFB-NG integration design](WFB_NG_INTEGRATION_DESIGN.md)
+- [Web management security audit](SECURITY_AUDIT.md)
+- [V4L2 format support](V4L2_FORMAT_SUPPORT.md)
+- [Platform support research](PLATFORM_SUPPORT.md)
 - [RTP/UDP transport](RTP_TRANSPORT.md)
