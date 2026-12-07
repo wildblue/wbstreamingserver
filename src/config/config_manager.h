@@ -55,8 +55,10 @@ struct VideoConfig {
 };
 
 struct StreamConfig {
-    std::string protocol = "wfb";
+    // "udp" sends a standard elementary video stream; WFB-ng is not implemented yet.
+    std::string protocol = "udp";
     std::string interface = "wlan0";
+    std::string target_address = "127.0.0.1";
     int port = 5600;
     int buffer_size = 32768;
     bool enable_fec = true;
