@@ -221,6 +221,7 @@ std::unique_ptr<VideoFrame> VideoCapture::capture_frame() {
             return nullptr;
         }
         Logger::error("VIDIOC_DQBUF failed: " + std::string(strerror(errno)));
+        healthy_.store(false);
         return nullptr;
     }
     
@@ -261,9 +262,15 @@ std::unique_ptr<VideoFrame> VideoCapture::capture_frame() {
     frame->sequence = buf.sequence;
     frame->is_keyframe = (buf.flags & V4L2_BUF_FLAG_KEYFRAME) != 0;
     
-    // Requeue buffer
-    ioctl(device_fd_, VIDIOC_QBUF, &buf);
-    
+    // Requeue buffer before returning the copied frame. A failed QBUF would
+    // eventually exhaust the driver's queue, so fail the capture source closed.
+    if (ioctl(device_fd_, VIDIOC_QBUF, &buf) < 0) {
+        Logger::error("Failed to requeue captured V4L2 buffer: " + std::string(strerror(errno)));
+        healthy_.store(false);
+        frames_dropped_.fetch_add(1);
+        return nullptr;
+    }
+
     frames_captured_.fetch_add(1);
     total_bytes_captured_.fetch_add(buf.bytesused);
     
