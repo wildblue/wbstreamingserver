@@ -19,7 +19,8 @@ Status meanings:
 | Active frame polling loop | Implemented, not end-to-end verified | Fix removes the circular wait dependency; needs synthetic-source and camera tests. |
 | Sample-image fallback health | Implemented, not end-to-end verified | Health check now accepts the fallback source. Need runtime validation. |
 | FFmpeg software encoder fallback | Implemented, not end-to-end verified | Intended operational encoder path; output validity and decode test still required. |
-| Raw encoded elementary stream over UDP | Implemented, not end-to-end verified | Current send path uses datagrams; receiver decode test and loss/fragmentation behavior still required. |
+| H.264 software encode → UDP → receiver decode | Verified in x86_64 CI for synthetic input | Run #50 starts the actual server with its sample-image fallback; FFmpeg receives UDP and decodes at least one H.264 frame. This does not prove physical camera support, RF/WFB-ng operation, packet-loss resilience, or ARM64 runtime behavior. |
+| Raw encoded elementary stream over UDP | Implemented; basic loopback decode verified | Current sender fragments encoded output into UDP datagrams. The x86_64 loopback receiver test passes; loss/fragmentation behavior under real networks still requires testing. |
 
 ## Known non-features / misleading legacy claims
 
