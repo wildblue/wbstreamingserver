@@ -171,6 +171,19 @@ target_link_libraries(fpv-test-runner
     dl
 )
 
+enable_testing()
+
+# Web management security/HTTP request tests
+add_executable(fpv-web-security-test
+    tests/test_web_interface_security.cpp
+    src/web/web_interface.cpp
+    src/config/config_manager.cpp
+    src/utils/logger.cpp
+)
+target_include_directories(fpv-web-security-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(fpv-web-security-test Threads::Threads)
+add_test(NAME web-interface-security COMMAND fpv-web-security-test)
+
 # Add hardware-specific libraries to test runner
 if(ROCKCHIP_MPP_LIBRARY)
     target_link_libraries(fpv-test-runner ${ROCKCHIP_MPP_LIBRARY})
