@@ -102,6 +102,10 @@ VideoCapture::VideoCapture(const VideoConfig& config)
     , saturation_(1.0f)
     , hue_(0.0f)
     , frame_ready_callback_(nullptr) {
+    for (int i = 0; i < 4; ++i) {
+        buffer_ptrs_[i] = nullptr;
+        memset(&v4l2_buffers_[i], 0, sizeof(v4l2_buffers_[i]));
+    }
 }
 
 VideoCapture::~VideoCapture() {
@@ -136,21 +140,25 @@ bool VideoCapture::initialize() {
     }
     
     if (!query_capabilities()) {
+        stop_streaming();
         close_device();
         return false;
     }
-    
+
     if (!set_format()) {
+        stop_streaming();
         close_device();
         return false;
     }
-    
+
     if (!request_buffers()) {
+        stop_streaming();
         close_device();
         return false;
     }
-    
+
     if (!start_streaming()) {
+        stop_streaming();
         close_device();
         return false;
     }
@@ -214,6 +222,17 @@ std::unique_ptr<VideoFrame> VideoCapture::capture_frame() {
         return nullptr;
     }
     
+    // Validate the driver-provided index and payload size before touching
+    // the mapped memory. This also protects against malformed driver results.
+    if (buf.index >= static_cast<uint32_t>(num_buffers_) ||
+        buffer_ptrs_[buf.index] == nullptr ||
+        buffer_ptrs_[buf.index] == MAP_FAILED ||
+        buf.bytesused > v4l2_buffers_[buf.index].length) {
+        Logger::error("V4L2 driver returned an invalid buffer index or payload size");
+        frames_dropped_.fetch_add(1);
+        return nullptr;
+    }
+
     // Create frame
     auto frame = convert_frame(buffer_ptrs_[buf.index], buf.bytesused);
     if (!frame) {
@@ -351,8 +370,15 @@ bool VideoCapture::request_buffers() {
         return false;
     }
     
-    num_buffers_ = req.count;
-    
+    // The class currently owns four fixed V4L2 buffer slots. Some drivers
+    // may return a larger count than requested; never index beyond our arrays.
+    num_buffers_ = std::min<int>(req.count, 4);
+    if (num_buffers_ < 2) {
+        Logger::error("V4L2 driver returned fewer than two usable buffers");
+        num_buffers_ = 0;
+        return false;
+    }
+
     // Map buffers
     for (int i = 0; i < num_buffers_; i++) {
         struct v4l2_buffer buf;
@@ -376,7 +402,11 @@ bool VideoCapture::request_buffers() {
         }
         
         // Queue buffer
-        ioctl(device_fd_, VIDIOC_QBUF, &buf);
+        if (ioctl(device_fd_, VIDIOC_QBUF, &buf) < 0) {
+            Logger::error("Failed to queue V4L2 buffer " + std::to_string(i) +
+                          ": " + std::string(strerror(errno)));
+            return false;
+        }
     }
     
     Logger::info("Request buffers: " + std::to_string(num_buffers_) + " buffers");
@@ -398,19 +428,25 @@ bool VideoCapture::start_streaming() {
 
 void VideoCapture::stop_streaming() {
     if (streaming_active_.load()) {
-        enum v4l2_buf_type type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
-        ioctl(device_fd_, VIDIOC_STREAMOFF, &type);
+        if (device_fd_ >= 0) {
+            enum v4l2_buf_type type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
+            if (ioctl(device_fd_, VIDIOC_STREAMOFF, &type) < 0 && errno != EINVAL) {
+                Logger::warn("Failed to stop V4L2 streaming: " + std::string(strerror(errno)));
+            }
+        }
         streaming_active_.store(false);
     }
-    
-    // Unmap buffers
+
+    // Unmap every successfully mapped buffer, including partial initialization.
     for (int i = 0; i < num_buffers_; i++) {
         if (buffer_ptrs_[i] != MAP_FAILED && buffer_ptrs_[i] != nullptr) {
             munmap(buffer_ptrs_[i], v4l2_buffers_[i].length);
-            buffer_ptrs_[i] = nullptr;
         }
+        buffer_ptrs_[i] = nullptr;
+        memset(&v4l2_buffers_[i], 0, sizeof(v4l2_buffers_[i]));
     }
-    
+    num_buffers_ = 0;
+
     Logger::info("Streaming stopped");
 }
 
@@ -423,13 +459,17 @@ bool VideoCapture::query_capabilities() {
         return false;
     }
     
-    if (!(cap.capabilities & V4L2_CAP_VIDEO_CAPTURE)) {
-        Logger::error("Device does not support video capture");
+    const uint32_t capabilities = (cap.capabilities & V4L2_CAP_DEVICE_CAPS)
+        ? cap.device_caps
+        : cap.capabilities;
+
+    if (!(capabilities & V4L2_CAP_VIDEO_CAPTURE)) {
+        Logger::error("Device does not support single-planar video capture");
         return false;
     }
-    
-    if (!(cap.capabilities & V4L2_CAP_STREAMING)) {
-        Logger::error("Device does not support streaming");
+
+    if (!(capabilities & V4L2_CAP_STREAMING)) {
+        Logger::error("Device does not support V4L2 streaming I/O");
         return false;
     }
     
