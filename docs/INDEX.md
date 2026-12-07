@@ -1,0 +1,29 @@
+# Project documentation
+
+This is the authoritative documentation hub for wildblue FPV Streamer.
+
+## Start here
+
+| Audience | Read |
+|---|---|
+| New AI agent / developer | [Agent handoff](AGENT_HANDOFF.md) |
+| Human user / tester | [User guide](USER_GUIDE.md) |
+| Project facts and feature claims | [Facts, gaps and claims](FACTS_AND_GAPS.md) |
+| System design | [Architecture](ARCHITECTURE.md) |
+| Current build and test evidence | [Build status](BUILD_STATUS.md) |
+| Decisions and authority | [Governance and decisions](GOVERNANCE.md) |
+| Work planned for the next weeks | [Development plan](DEVELOPMENT_PLAN.md) |
+| How to contribute safely | [Contribution workflow](CONTRIBUTING.md) |
+
+## Documentation rules
+
+1. Verified facts are not aspirations. Label each capability implemented and tested, implemented but unverified, partial, planned, or not implemented.
+2. Build claims must link to a GitHub Actions run and identify its commit, architecture, and tests.
+3. Hardware claims require tests on the named hardware. Cross-compilation is not hardware validation.
+4. Keep this index short. Put details in the file whose purpose matches them.
+5. Update BUILD_STATUS.md, FACTS_AND_GAPS.md, and AGENT_HANDOFF.md whenever implementation status materially changes.
+6. Historical reports are evidence of what was claimed or attempted, not proof that a feature works.
+
+## Historical documentation
+
+Older reports in this folder predate the current verification policy. They are retained for context. Treat broad “complete”, “implemented”, and check-mark claims in those reports as unverified unless independently confirmed in the current status documents. Do not delete historical evidence merely to make the project look cleaner.
