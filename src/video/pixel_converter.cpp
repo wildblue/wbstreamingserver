@@ -108,7 +108,8 @@ bool convert_v4l2_to_yuv420(uint32_t pixel_format,
     if (pixel_format == V4L2_PIX_FMT_YUYV || pixel_format == V4L2_PIX_FMT_UYVY) {
         const uint32_t min_stride = static_cast<uint32_t>(width) * 2;
         const uint32_t row_stride = bytes_per_line ? bytes_per_line : min_stride;
-        if (row_stride < min_stride || source_size < static_cast<size_t>(row_stride) * height) {
+        if (row_stride < min_stride || (row_stride & 1U) ||
+            source_size < static_cast<size_t>(row_stride) * height) {
             error = "buffer is shorter than negotiated packed 4:2:2 layout";
             return false;
         }
@@ -119,7 +120,7 @@ bool convert_v4l2_to_yuv420(uint32_t pixel_format,
                                   : cv::COLOR_YUV2BGR_UYVY);
     } else if (pixel_format == V4L2_PIX_FMT_NV12 || pixel_format == V4L2_PIX_FMT_NV21) {
         const uint32_t row_stride = bytes_per_line ? bytes_per_line : static_cast<uint32_t>(width);
-        if (row_stride < static_cast<uint32_t>(width) || source_size <
+        if (row_stride < static_cast<uint32_t>(width) || (row_stride & 1U) || source_size <
             static_cast<size_t>(row_stride) * height * 3 / 2) {
             error = "buffer is shorter than negotiated semi-planar 4:2:0 layout";
             return false;
