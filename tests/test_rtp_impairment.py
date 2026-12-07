@@ -40,8 +40,8 @@ class RtpImpairmentTests(unittest.TestCase):
 
     def test_loss_duplicate_and_reordering_are_counted(self):
         monitor = PROXY.PacketSequenceMonitor()
-        for seq in (10, 12, 12, 11, 13):
-            monitor.observe({"sequence": seq, "timestamp": 100, "marker": seq == 13})
+        for seq in (10, 12, 12, 11, 14):
+            monitor.observe({"sequence": seq, "timestamp": 100, "marker": seq == 14})
         self.assertEqual(monitor.metrics["sequence_gaps"], 1)
         self.assertEqual(monitor.metrics["duplicate_datagrams_observed"], 1)
         self.assertEqual(monitor.metrics["out_of_order_datagrams"], 1)
