@@ -110,8 +110,8 @@ PR #15's latest head `5df6d1166d1037cab920c4fa488a2365f41ce6f2` passed [Actions 
 | PR | Integrated scope | Evidence |
 |---|---|---|
 | #1 | CI foundation and coordination docs | #157, exact PR head passed both architectures |
-| #7 | Actual server → H.264 encode → raw UDP → FFmpeg decode baseline | #135, both architectures |
-| #10 | H.264 RTP/UDP packetization | #138, both architectures |
+| #7 | Actual server → H.264 encode → raw UDP → FFmpeg decode baseline | #118, both architectures |
+| #10 | H.264 RTP/UDP packetization | #121, both architectures |
 | #12 | RTP header/sequence/timestamp/marker/FU-A validator | #130, both architectures |
 | #14 | H.264 packetizer unit tests | #147, both architectures |
 | #13 | WFB-NG integration design documentation | #143 |
