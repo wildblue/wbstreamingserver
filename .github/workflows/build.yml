@@ -63,9 +63,9 @@ jobs:
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       - name: Compile streamer
-        run: cmake --build build --target fpv-streamer fpv-rtp-packetizer-test fpv-hevc-rtp-packetizer-test --parallel 2
+        run: cmake --build build --target fpv-streamer fpv-rtp-packetizer-test fpv-hevc-rtp-packetizer-test fpv-web-security-test --parallel 2
 
-      - name: Run RTP packetizer unit tests
+      - name: Run unit and protocol regression tests
         run: ctest --test-dir build --output-on-failure
 
       - name: Smoke test command-line interface
