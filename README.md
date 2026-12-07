@@ -9,12 +9,12 @@ An in-development C++ video streaming server for Linux systems, with FPV use as 
 - [x] CMake configure and compile on x86_64 Linux.
 - [x] CMake configure and compile on aarch64 Linux.
 - [x] CLI help smoke test on both architectures.
-- [x] Synthetic sample source → FFmpeg H.264 → UDP → FFmpeg receiver decode on x86_64 CI.
+- [x] Synthetic sample source → FFmpeg H.264 → UDP → FFmpeg receiver decode on x86_64 and aarch64 CI.
 - [ ] Physical V4L2 camera → receiver playback validation.
 - [ ] WFB-ng interoperability.
 - [ ] Production hardware encoder validation on a named board.
 
-Latest verified CI: [run #50](https://github.com/wildblue/wbstreamingserver/actions/runs/47873120409), commit `7f1f0a47574c0a99c292196f92823053b1f77353`. Both x86_64 and aarch64 build jobs passed; the x86_64 job also launched the actual server and verified that an FFmpeg receiver decoded H.264 over loopback UDP. Physical camera and ARM64 runtime validation remain outstanding.
+Latest verified CI: [run #51](https://github.com/wildblue/wbstreamingserver/actions/runs/47873911275), commit `009bf215dd74b1bd3cb7328acaf8245c8e44c922`. Both x86_64 and aarch64 jobs launched the actual server and verified that an FFmpeg receiver decoded H.264 over loopback UDP. Physical camera and named-board runtime validation remain outstanding.
 
 ## What exists today
 
