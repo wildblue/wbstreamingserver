@@ -9,16 +9,16 @@ An in-development C++ video streaming server for Linux systems, with FPV use as 
 - [x] CMake configure and compile on x86_64 Linux.
 - [x] CMake configure and compile on aarch64 Linux.
 - [x] CLI help smoke test on both architectures.
-- [ ] Automated synthetic-source → encoder → UDP → receiver decode test.
+- [x] Synthetic sample source → FFmpeg H.264 → UDP → FFmpeg receiver decode on x86_64 CI.
 - [ ] Physical V4L2 camera → receiver playback validation.
 - [ ] WFB-ng interoperability.
 - [ ] Production hardware encoder validation on a named board.
 
-Latest verified CI: [run #13](https://github.com/wildblue/wbstreamingserver/actions/runs/47758123723), commit 2c4d7842fdc9463a0d3f34b83374cd78f10b101d. Both build jobs passed. This is compile and CLI evidence, not proof of streaming.
+Latest verified CI: [run #50](https://github.com/wildblue/wbstreamingserver/actions/runs/47873120409), commit `7f1f0a47574c0a99c292196f92823053b1f77353`. Both x86_64 and aarch64 build jobs passed; the x86_64 job also launched the actual server and verified that an FFmpeg receiver decoded H.264 over loopback UDP. Physical camera and ARM64 runtime validation remain outstanding.
 
 ## What exists today
 
-The codebase contains a C++ server, configuration, V4L2 capture and sample-image fallback, FFmpeg software-encoding path, UDP send path, optional image-processing/detection modules, and a web management subsystem. The core capture loop and stream setup have recently received bring-up fixes. Runtime behavior still needs end-to-end validation.
+The codebase contains a C++ server, configuration, V4L2 capture and sample-image fallback, FFmpeg software-encoding path, UDP send path, optional image-processing/detection modules, and a web management subsystem. The core capture loop and stream setup have recently received bring-up fixes. The synthetic-source video path is now end-to-end validated on x86_64; physical camera, RF transport and board-specific runtime behavior still need validation.
 
 **Important limitations:**
 - Current video transport is ordinary UDP, not WFB-ng.
