@@ -33,16 +33,16 @@ void test_planar_stride_and_plane_order() {
 
     std::vector<uint8_t> output;
     std::string error;
-    require(convert_v4l2_to_yuv420(V4L2_PIX_FMT_YUV420, width, height, stride,
-                                   source.data(), source.size(), output, error),
-            error.c_str());
+    const bool yuv_ok = convert_v4l2_to_yuv420(V4L2_PIX_FMT_YUV420, width, height, stride,
+                                               source.data(), source.size(), output, error);
+    require(yuv_ok, error.c_str());
     require(output.size() == 24, "planar YUV420 output size");
     require(output[3] == 19 && output[4] == 20, "Y rows copied without padding");
     require(output[16] == 40 && output[20] == 80, "U and V planes retained");
 
-    require(convert_v4l2_to_yuv420(V4L2_PIX_FMT_YVU420, width, height, stride,
-                                   source.data(), source.size(), output, error),
-            error.c_str());
+    const bool yvu_ok = convert_v4l2_to_yuv420(V4L2_PIX_FMT_YVU420, width, height, stride,
+                                               source.data(), source.size(), output, error);
+    require(yvu_ok, error.c_str());
     require(output[16] == 80 && output[20] == 40, "YVU planes swapped to I420 order");
 }
 
@@ -58,8 +58,9 @@ void test_yuyv_and_uyvy() {
     }
     std::vector<uint8_t> output;
     std::string error;
-    require(convert_v4l2_to_yuv420(V4L2_PIX_FMT_YUYV, width, height, stride,
-                                   yuyv.data(), yuyv.size(), output, error), error.c_str());
+    const bool yuyv_ok = convert_v4l2_to_yuv420(V4L2_PIX_FMT_YUYV, width, height, stride,
+                                                yuyv.data(), yuyv.size(), output, error);
+    require(yuyv_ok, error.c_str());
     require(output.size() == 12, "YUYV converts to tightly packed I420");
 
     std::vector<uint8_t> uyvy(yuyv.size(), 0);
@@ -69,8 +70,9 @@ void test_yuyv_and_uyvy() {
             p[0] = 128; p[1] = 90; p[2] = 128; p[3] = 160;
         }
     }
-    require(convert_v4l2_to_yuv420(V4L2_PIX_FMT_UYVY, width, height, stride,
-                                   uyvy.data(), uyvy.size(), output, error), error.c_str());
+    const bool uyvy_ok = convert_v4l2_to_yuv420(V4L2_PIX_FMT_UYVY, width, height, stride,
+                                                uyvy.data(), uyvy.size(), output, error);
+    require(uyvy_ok, error.c_str());
     require(output.size() == 12, "UYVY converts to tightly packed I420");
 }
 
@@ -83,16 +85,18 @@ void test_nv12_and_rgb() {
             nv12[y * stride + x] = 100;
     std::vector<uint8_t> output;
     std::string error;
-    require(convert_v4l2_to_yuv420(V4L2_PIX_FMT_NV12, width, height, stride,
-                                   nv12.data(), nv12.size(), output, error), error.c_str());
+    const bool nv12_ok = convert_v4l2_to_yuv420(V4L2_PIX_FMT_NV12, width, height, stride,
+                                                nv12.data(), nv12.size(), output, error);
+    require(nv12_ok, error.c_str());
     require(output.size() == 24 && output[0] == 100, "NV12 stride-aware conversion");
 
     std::vector<uint8_t> rgb(width * height * 3, 0);
     for (size_t i = 0; i < rgb.size(); i += 3) {
         rgb[i] = 255; rgb[i + 1] = 0; rgb[i + 2] = 0;
     }
-    require(convert_v4l2_to_yuv420(V4L2_PIX_FMT_RGB24, width, height, width * 3,
-                                   rgb.data(), rgb.size(), output, error), error.c_str());
+    const bool rgb_ok = convert_v4l2_to_yuv420(V4L2_PIX_FMT_RGB24, width, height, width * 3,
+                                               rgb.data(), rgb.size(), output, error);
+    require(rgb_ok, error.c_str());
     require(output.size() == 24, "RGB24 converts to I420");
 }
 
@@ -102,8 +106,9 @@ void test_mjpeg() {
     require(cv::imencode(".jpg", image, jpeg), "create synthetic JPEG input");
     std::vector<uint8_t> output;
     std::string error;
-    require(convert_v4l2_to_yuv420(V4L2_PIX_FMT_MJPEG, 4, 4, 0,
-                                   jpeg.data(), jpeg.size(), output, error), error.c_str());
+    const bool mjpeg_ok = convert_v4l2_to_yuv420(V4L2_PIX_FMT_MJPEG, 4, 4, 0,
+                                                 jpeg.data(), jpeg.size(), output, error);
+    require(mjpeg_ok, error.c_str());
     require(output.size() == 24, "MJPEG decodes and converts to I420");
 }
 
