@@ -25,6 +25,8 @@ The current PR graph is not yet a clean parallel arrangement:
 
 This structure preserves incremental review, but it couples unrelated work and makes the PR graph harder to land. Do not blindly retarget the existing PRs: their head branches contain inherited commits, so retargeting can unexpectedly include another workstream's changes. First consolidate the integration foundation, then start fresh independent branches from the tested integration trunk.
 
+A branch comparison against the current integration branch also found stale/diverged work: `spike/encoder-contract` and `spike/wfbng-transport` are behind with no unique commits; `fix/encoder-negotiated-dimensions` and `spike/wfbng-integration-design` are diverged and contain inherited integration changes. These are not clean parallel lanes yet. Before reusing them, isolate the actual feature commits or start clean branches from the integration base. Do not assume a branch name means its work is current or independently mergeable.
+
 ## Workstream lanes
 
 ### Lane 0 — Integration, CI and release engineering
