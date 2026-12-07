@@ -56,8 +56,11 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
-      - name: Compile streamer
+      - name: Compile streamer and web security tests
         run: cmake --build build --target fpv-streamer fpv-web-security-test --parallel 2
+
+      - name: Run web management security tests
+        run: ctest --test-dir build --output-on-failure -R web-interface-security
 
       - name: Smoke test command-line interface
         run: |
