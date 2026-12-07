@@ -7,10 +7,6 @@ on:
     branches: [main]
   pull_request:
     branches: [main, "ci/**", "feature/**", "fix/**", "test/**", "spike/**", "docs/**"]
-    # Documentation-only changes do not need a full native build matrix.
-    paths-ignore:
-      - "**/*.md"
-      - "docs/**"
   # Keep a low-cost integration heartbeat; scheduled runs execute from the default branch.
   schedule:
     - cron: "23 2 * * *"
@@ -67,7 +63,7 @@ jobs:
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       - name: Compile streamer
-        run: cmake --build build --target fpv-streamer fpv-rtp-packetizer-test --parallel 2
+        run: cmake --build build --target fpv-streamer fpv-rtp-packetizer-test fpv-hevc-rtp-packetizer-test --parallel 2
 
       - name: Run RTP packetizer unit tests
         run: ctest --test-dir build --output-on-failure
@@ -77,17 +73,22 @@ jobs:
           test -x build/fpv-streamer
           build/fpv-streamer --help
 
-      - name: End-to-end UDP stream decode
+      - name: End-to-end H.264 RTP/UDP stream decode
         env:
-          FPV_TEST_LOG_DIR: ${{ runner.temp }}/fpv-udp-e2e
-        run: bash .github/scripts/test_udp_stream.sh 15600
+          FPV_TEST_LOG_DIR: ${{ runner.temp }}/fpv-udp-e2e-h264
+        run: bash .github/scripts/test_udp_stream.sh 15600 h264
+
+      - name: End-to-end H.265 RTP/UDP stream decode
+        env:
+          FPV_TEST_LOG_DIR: ${{ runner.temp }}/fpv-udp-e2e-h265
+        run: bash .github/scripts/test_udp_stream.sh 15601 h265
 
       - name: Upload end-to-end test logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: fpv-udp-e2e-logs-${{ matrix.arch }}
-          path: ${{ runner.temp }}/fpv-udp-e2e/
+          path: ${{ runner.temp }}/fpv-udp-e2e-*/
           if-no-files-found: ignore
           retention-days: 14
 
