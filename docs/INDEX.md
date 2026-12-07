@@ -11,6 +11,7 @@ This is the authoritative documentation hub for wildblue FPV Streamer.
 | Project facts and feature claims | [Facts, gaps and claims](FACTS_AND_GAPS.md) |
 | System design | [Architecture](ARCHITECTURE.md) |
 | Current build and test evidence | [Build status](BUILD_STATUS.md) |
+| Blocking issues and release gates | [Blocking issues register](BLOCKING_ISSUES.md) |
 | Decisions and authority | [Governance and decisions](GOVERNANCE.md) |
 | Work planned for the next weeks | [Development plan](DEVELOPMENT_PLAN.md) |
 | How to contribute safely | [Contribution workflow](CONTRIBUTING.md) |
@@ -21,7 +22,7 @@ This is the authoritative documentation hub for wildblue FPV Streamer.
 2. Build claims must link to a GitHub Actions run and identify its commit, architecture, and tests.
 3. Hardware claims require tests on the named hardware. Cross-compilation is not hardware validation.
 4. Keep this index short. Put details in the file whose purpose matches them.
-5. Update BUILD_STATUS.md, FACTS_AND_GAPS.md, and AGENT_HANDOFF.md whenever implementation status materially changes.
+5. Update BUILD_STATUS.md, FACTS_AND_GAPS.md, AGENT_HANDOFF.md, and BLOCKING_ISSUES.md whenever implementation status or risk materially changes.
 6. Historical reports are evidence of what was claimed or attempted, not proof that a feature works.
 
 ## Historical documentation
