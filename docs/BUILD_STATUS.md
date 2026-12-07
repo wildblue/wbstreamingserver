@@ -79,3 +79,7 @@ Append new entries; do not overwrite history. Record failed runs too, including 
 The initial PR #9 test failure is retained in the ledger rather than erased. It was a test-harness escaping defect, corrected by the commit above and verified by the successful rerun.
 
 The V4L2 camera work is in [PR #11](https://github.com/wildblue/wbstreamingserver/pull/11). At the last status check, both architecture jobs were still in dependency installation; no result is claimed here until that run completes.
+
+
+| [#47926281087](https://github.com/wildblue/wbstreamingserver/actions/runs/47926281087) | `feature/v4l2-camera-current` / PR #11 | x86_64 + aarch64 passed | V4L2 pixel-conversion CTest, compile, CLI smoke test and raw UDP end-to-end decode. Synthetic fixtures only; no physical camera attached. |
+| [#47927329967](https://github.com/wildblue/wbstreamingserver/actions/runs/47927329967) | `test/rtp-packet-validation` / PR #12 | In progress at last check | Adds RTP header/sequence/timestamp/marker/FU-A validation proxy before FFmpeg decode. Do not claim a result until all steps finish. |
