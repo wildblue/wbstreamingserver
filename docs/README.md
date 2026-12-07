@@ -19,4 +19,4 @@ The project is in bring-up and validation. CI currently verifies CMake configure
 
 ## Legacy reports
 
-Older implementation summaries, test reports, and feature documents in this folder are historical records. They have not all been revalidated. Their completion labels must not override FACTS_AND_GAPS.md. Keep them available until their useful evidence has been reviewed and migrated.
+Older implementation summaries, test reports, and feature documents in this folder are historical records. They have not all been revalidated. Their completion labels must not override FACTS_AND_GAPS.md. See [the historical archive index](archive/README.md). Keep them available until their useful evidence has been reviewed and migrated.
