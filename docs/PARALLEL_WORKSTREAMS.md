@@ -74,9 +74,10 @@ This structure preserves incremental review, but it couples unrelated work and m
 
 ## CI resource policy
 
-- Every push to a development branch and every pull request targeting a development/integration branch triggers CI.
+- Every pull request targeting a development/integration branch triggers CI on open, synchronize and reopen.
+- Direct pushes to `main` trigger CI. Development work must open a draft PR at task start; this avoids duplicate push + PR matrix runs for the same commit while still validating every workstream commit.
 - x86_64 and aarch64 execute in parallel, with a maximum of two matrix jobs per workflow run.
-- A new commit on the same branch may cancel its older in-progress run; unrelated branches and PRs have separate concurrency groups.
+- A new commit on the same PR may cancel its older in-progress run; unrelated PRs have separate concurrency groups.
 - A nightly integration build is scheduled for 02:23 UTC. GitHub only executes scheduled workflows from the repository's default branch, so this heartbeat becomes active after this workflow is merged into `main`.
 - Do not run idle workers continuously. Event-driven checks plus one nightly integration heartbeat use compute when it produces useful evidence rather than burning minutes between changes.
 - If a workflow cannot be dispatched or a runner is unavailable, record that fact and the next available trigger path; never report an unstarted run as running.
