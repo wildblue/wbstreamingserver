@@ -103,3 +103,12 @@ No PR has been merged to `main`, and no release has been published.
 - [PR #11](https://github.com/wildblue/wbstreamingserver/pull/11), [run #47926281087](https://github.com/wildblue/wbstreamingserver/actions/runs/47926281087): x86_64 and aarch64 passed compile, synthetic V4L2 pixel conversion CTest, CLI smoke test and raw UDP end-to-end decode. No physical camera was attached.
 - [PR #12](https://github.com/wildblue/wbstreamingserver/pull/12) adds an RTP validation proxy that checks RTP v2 headers, payload type, packet-size limit, SSRC stability, sequence continuity, 90 kHz timestamp grouping, marker placement and H.264 FU-A fragmentation while forwarding to FFmpeg. Run [#47927329967](https://github.com/wildblue/wbstreamingserver/actions/runs/47927329967) was active at the last check; inspect both jobs before reporting success.
 - The old PR #3/#4 camera stack now has a clean port in PR #11. The old PR #2 end-to-end branch is replaced by PR #7. Do not merge both old and new copies of the same changes.
+
+
+## 9. RTP packet validation completed — 2026-12-07
+
+- [PR #12](https://github.com/wildblue/wbstreamingserver/pull/12) passed [run #47927938770](https://github.com/wildblue/wbstreamingserver/actions/runs/47927938770) on both x86_64 and aarch64.
+- Both job logs explicitly confirm FFmpeg decoded H.264 and the RTP validator accepted packet headers, payload type, packet-size limit, sequence continuity, SSRC stability, timestamp grouping, marker placement and FU-A fragmentation; both servers shut down cleanly.
+- The initial run #47927329967 failed because the proxy stopped after the first access unit before FFmpeg had decoded a frame. The corrected test keeps forwarding until the receiver exits. This was a test-harness lifecycle issue, not a packetizer regression.
+- Remaining RTP work: dedicated tests for Annex-B 3/4-byte start-code parsing and sequence wrap, long-running receiver behavior, and real WFB-NG interoperability.
+- PR #13 ports the updated WFB-NG architecture document onto the RTP branch. It remains documentation-only and does not claim WFB-NG support.
