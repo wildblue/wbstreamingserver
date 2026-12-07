@@ -120,16 +120,16 @@ while running:
         frames += 1
         last_completed_timestamp = timestamp
         current_timestamp = None
-        if frames >= 1:
-            running = False
 
 receiver.close()
 forwarder.close()
 if packets == 0 or frames == 0:
     fail("no complete RTP access unit received")
-if fu_open or fu_starts != fu_ends:
-    fail("incomplete FU-A fragmentation sequence")
-if fu_starts == 0:
-    fail("test stream did not exercise FU-A fragmentation")
+if fu_ends == 0:
+    fail("test stream did not complete any FU-A fragmentation")
+if fu_starts < fu_ends or fu_starts - fu_ends > 1:
+    fail("invalid FU-A start/end accounting")
+if fu_open and fu_starts - fu_ends != 1:
+    fail("incomplete FU-A fragmentation state")
 print("PASS: validated %d RTP packets, %d access units and %d FU-A fragmented NALs" %
       (packets, frames, fu_starts), flush=True)
