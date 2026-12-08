@@ -79,8 +79,15 @@ bool decode_recording(const std::filesystem::path& path, AVCodecID expected_code
 
         while (av_read_frame(input, packet) >= 0) {
             if (packet->stream_index == stream_index) {
-                const int send_result = avcodec_send_packet(decoder_context, packet);
-                if (send_result < 0 && send_result != AVERROR(EAGAIN)) {
+                int send_result = avcodec_send_packet(decoder_context, packet);
+                if (send_result == AVERROR(EAGAIN)) {
+                    if (!drain_decoder()) {
+                        av_packet_unref(packet);
+                        goto cleanup;
+                    }
+                    send_result = avcodec_send_packet(decoder_context, packet);
+                }
+                if (send_result < 0) {
                     av_packet_unref(packet);
                     goto cleanup;
                 }
