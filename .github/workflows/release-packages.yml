@@ -125,6 +125,24 @@ jobs:
       - name: Run release test suite
         run: ctest --test-dir build --output-on-failure
 
+      - name: Smoke test command-line interface
+        run: build/fpv-streamer --help
+
+      - name: End-to-end H.264 RTP/UDP receiver decode
+        env:
+          FPV_TEST_LOG_DIR: ${{ runner.temp }}/release-e2e-h264
+        run: bash .github/scripts/test_udp_stream.sh 15600 h264
+
+      - name: End-to-end H.265 RTP/UDP receiver decode
+        env:
+          FPV_TEST_LOG_DIR: ${{ runner.temp }}/release-e2e-h265
+        run: bash .github/scripts/test_udp_stream.sh 15601 h265
+
+      - name: Deterministic RTP impairment receiver test
+        env:
+          FPV_TEST_LOG_DIR: ${{ runner.temp }}/release-rtp-impairment
+        run: bash .github/scripts/test_rtp_impairment.sh 15603 15602
+
       - name: Build DEB and RPM packages
         env:
           PACKAGE_VERSION: ${{ needs.prepare.outputs.version }}
@@ -146,6 +164,12 @@ jobs:
           rpm -qp --info "${rpms[0]}"
           rpm -qp --requires "${rpms[0]}"
           sha256sum dist/* > dist/SHA256SUMS
+
+      - name: Test package install, upgrade and configuration preservation
+        env:
+          PACKAGE_ARCH: ${{ matrix.arch }}
+          BUILD_DIR: build
+        run: sudo -E bash packaging/test-package-install.sh dist/*.deb dist/*.rpm
 
       - name: Upload architecture packages
         uses: actions/upload-artifact@v4
