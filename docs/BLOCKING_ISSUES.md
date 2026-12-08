@@ -219,27 +219,11 @@ Production readiness is not established while any Critical blocker remains open.
 
 ### BLK-012 — Linux package install/upgrade/rollback qualification
 
-**Status: Open / High.** A tagged release workflow and native DEB/RPM package builder are being developed on `feature/release-packaging-roadmap`. The current implementation is not yet validated by an exact-head Actions run.
+**Status: Open / High.** PR #31 is merged to `main` as `ac6b2c0653fa2a14372359ea6823b7aa4b7c68c7`. Exact-head [Actions run #197](https://github.com/wildblue/wbstreamingserver/actions/runs/48006909410) passed x86_64 and aarch64. DEB/RPM package build and metadata checks, clean install, upgrade/config preservation and uninstall passed.
 
-**Required before first public release:** verify runtime dependencies, package file lists, service user/group, camera-device permissions, configuration preservation, clean install, upgrade, rollback and uninstall for amd64 and arm64. Do not publish `v0.0.1` until these checks pass and the release scope is explicit.
+**Remaining gaps:** downgrade/rollback is not tested. RPM install/upgrade was exercised on Ubuntu 24.04 with `rpm --nodeps`; native Fedora/RHEL dependency resolution is not qualified. The generated RPM requires glibc 2.38 and FFmpeg/OpenCV SONAMEs, so RHEL 9 compatibility must not be assumed. The DEB package targets Ubuntu 24.04-era libraries.
 
-### BLK-013 — Allwinner A733 NPU runtime and model compatibility
-
-**Status: Open / High.** A733 silicon advertises a 3 TOPS NPU, and public board documentation describes a VIP9000/VIPLite model deployment path. This does not prove a specific board image has a working NPU driver or compatible userspace runtime.
-
-**Required:** identify the exact A733 board, OS image, kernel NPU driver, VIPLite userspace version and model toolchain; verify ABI compatibility; benchmark an appropriately licensed low-light model on real hardware. Hosted CI cannot close this blocker.
-
-### BLK-014 — Low-light AI enhancement quality and temporal stability
-
-**Status: Planned / High.** No low-light enhancement model is integrated. Before enabling it for recordings, compare model quality on a disclosed dataset, retain original frames, measure latency/FPS/memory, and test temporal flicker and noise amplification on video clips. See [Issue #29](https://github.com/wildblue/wbstreamingserver/issues/29).
-
-
-
-### BLK-012 — Linux package install/upgrade/rollback qualification
-
-**Status: Open / High.** A tagged release workflow and native DEB/RPM package builder are being developed on `feature/release-packaging-roadmap`. The current implementation is not yet validated by an exact-head Actions run.
-
-**Required before first public release:** verify runtime dependencies, package file lists, service user/group, camera-device permissions, configuration preservation, clean install, upgrade, rollback and uninstall for amd64 and arm64. Do not publish `v0.0.1` until these checks pass and the release scope is explicit.
+**Required before first public release:** implement downgrade/rollback tests, qualify a native Fedora host and aarch64 RPM environment or clearly scope them as unsupported, verify package/service behavior on native hosts, and publish an explicit supported-distro matrix. Tracked by [Issue #35](https://github.com/wildblue/wbstreamingserver/issues/35) under umbrella [Issue #21](https://github.com/wildblue/wbstreamingserver/issues/21). No release tag or GitHub Release exists yet.
 
 ### BLK-013 — Allwinner A733 NPU runtime and model compatibility
 
