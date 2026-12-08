@@ -1,0 +1,237 @@
+#include "recording/video_recorder.h"
+#include "utils/logger.h"
+
+#include <libavcodec/avcodec.h>
+#include <libavformat/avformat.h>
+
+#include <filesystem>
+#include <iostream>
+#include <string>
+#include <unistd.h>
+
+using namespace fpv_streamer;
+
+namespace {
+
+bool decode_recording(const std::filesystem::path& path, AVCodecID expected_codec) {
+    AVFormatContext* input = nullptr;
+    if (avformat_open_input(&input, path.c_str(), nullptr, nullptr) < 0) {
+        std::cerr << "Cannot open recording: " << path << "\n";
+        return false;
+    }
+    bool success = false;
+    AVCodecContext* decoder_context = nullptr;
+    AVPacket* packet = nullptr;
+    AVFrame* decoded = nullptr;
+
+    if (avformat_find_stream_info(input, nullptr) < 0) {
+        std::cerr << "Cannot read recording stream information\n";
+        goto cleanup;
+    }
+
+    {
+        const int stream_index = av_find_best_stream(input, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
+        if (stream_index < 0) {
+            std::cerr << "No video stream found in recording\n";
+            goto cleanup;
+        }
+        AVStream* stream = input->streams[stream_index];
+        if (stream->codecpar->codec_id != expected_codec) {
+            std::cerr << "Unexpected codec in recording\n";
+            goto cleanup;
+        }
+        const AVCodec* decoder = avcodec_find_decoder(expected_codec);
+        if (!decoder) {
+            std::cerr << "Decoder unavailable for recorded codec\n";
+            goto cleanup;
+        }
+        decoder_context = avcodec_alloc_context3(decoder);
+        if (!decoder_context ||
+            avcodec_parameters_to_context(decoder_context, stream->codecpar) < 0 ||
+            avcodec_open2(decoder_context, decoder, nullptr) < 0) {
+            std::cerr << "Cannot initialize recording decoder\n";
+            goto cleanup;
+        }
+
+        packet = av_packet_alloc();
+        decoded = av_frame_alloc();
+        if (!packet || !decoded) {
+            std::cerr << "Cannot allocate decode buffers\n";
+            goto cleanup;
+        }
+
+        int decoded_frames = 0;
+        auto drain_decoder = [&]() {
+            while (true) {
+                const int result = avcodec_receive_frame(decoder_context, decoded);
+                if (result == AVERROR(EAGAIN) || result == AVERROR_EOF) {
+                    break;
+                }
+                if (result < 0) {
+                    return false;
+                }
+                ++decoded_frames;
+                av_frame_unref(decoded);
+            }
+            return true;
+        };
+
+        while (av_read_frame(input, packet) >= 0) {
+            if (packet->stream_index == stream_index) {
+                const int send_result = avcodec_send_packet(decoder_context, packet);
+                if (send_result < 0 && send_result != AVERROR(EAGAIN)) {
+                    av_packet_unref(packet);
+                    goto cleanup;
+                }
+                if (!drain_decoder()) {
+                    av_packet_unref(packet);
+                    goto cleanup;
+                }
+            }
+            av_packet_unref(packet);
+        }
+        if (avcodec_send_packet(decoder_context, nullptr) >= 0 && !drain_decoder()) {
+            goto cleanup;
+        }
+        success = decoded_frames >= 20;
+        if (!success) {
+            std::cerr << "Too few decoded frames in recording: " << decoded_frames << "\n";
+        }
+    }
+
+cleanup:
+    av_packet_free(&packet);
+    av_frame_free(&decoded);
+    avcodec_free_context(&decoder_context);
+    avformat_close_input(&input);
+    return success;
+}
+
+bool run_codec(const std::string& name, AVCodecID codec_id,
+               const std::filesystem::path& output_root) {
+    constexpr int width = 320;
+    constexpr int height = 240;
+    constexpr int fps = 30;
+
+    VideoConfig video;
+    video.width = width;
+    video.height = height;
+    video.fps = fps;
+    video.bitrate = 500000;
+    video.use_hardware_encoder = false;
+    video.output_encoder = name;
+    video.encoder_type = name;
+    video.h265_profile = 0;
+
+    RecordingConfig recording;
+    recording.enable_recording = true;
+    recording.output_directory = (output_root / name).string();
+    recording.format = "mpegts";
+    recording.max_file_size_mb = 0;
+    recording.max_file_duration_sec = 0;
+    recording.queue_max_frames = 256;
+    recording.queue_max_bytes = 32u * 1024u * 1024u;
+    recording.auto_delete_old = false;
+
+    VideoEncoder encoder(video);
+    if (!encoder.initialize()) {
+        std::cerr << "Cannot initialize " << name << " software encoder\n";
+        return false;
+    }
+
+    VideoRecorder recorder(recording, video);
+    if (!recorder.initialize()) {
+        std::cerr << "Cannot initialize recorder: " << recorder.get_last_error() << "\n";
+        encoder.stop();
+        return false;
+    }
+
+    int encoded_packets = 0;
+    for (uint32_t sequence = 0; sequence < 90; ++sequence) {
+        VideoFrame frame(width, height, 0,
+                         static_cast<uint64_t>(sequence) * 1000000u / fps,
+                         sequence);
+        const size_t y_size = static_cast<size_t>(width) * height;
+        const size_t uv_size = y_size / 4;
+        frame.data.resize(y_size + uv_size * 2);
+
+        for (int y = 0; y < height; ++y) {
+            for (int x = 0; x < width; ++x) {
+                frame.data[static_cast<size_t>(y) * width + x] =
+                    static_cast<uint8_t>(32 + ((x + y + sequence * 3) % 192));
+            }
+        }
+        std::fill(frame.data.begin() + y_size, frame.data.end(), 128);
+
+        auto encoded = encoder.encode_frame(frame);
+        if (!encoded || encoded->data.empty()) {
+            continue;
+        }
+        ++encoded_packets;
+        if (!recorder.enqueue(std::move(*encoded))) {
+            std::cerr << "Recorder rejected an encoded packet for " << name << "\n";
+            recorder.stop();
+            encoder.stop();
+            return false;
+        }
+    }
+
+    recorder.stop();
+    encoder.stop();
+
+    if (encoded_packets < 20 || recorder.get_frames_written() < 20) {
+        std::cerr << name << " recording produced too few packets. Encoded="
+                  << encoded_packets << " written=" << recorder.get_frames_written()
+                  << " dropped=" << recorder.get_frames_dropped()
+                  << " error=" << recorder.get_last_error() << "\n";
+        return false;
+    }
+
+    std::filesystem::path recording_path;
+    for (const auto& entry : std::filesystem::directory_iterator(recording.output_directory)) {
+        if (entry.path().extension() == ".ts") {
+            recording_path = entry.path();
+            break;
+        }
+    }
+    if (recording_path.empty()) {
+        std::cerr << "No finalized .ts file was produced for " << name << "\n";
+        return false;
+    }
+    for (const auto& entry : std::filesystem::directory_iterator(recording.output_directory)) {
+        if (entry.path().extension() == ".partial") {
+            std::cerr << "Unexpected partial recording remains: " << entry.path() << "\n";
+            return false;
+        }
+    }
+
+    if (!decode_recording(recording_path, codec_id)) {
+        std::cerr << "FFmpeg could not decode recorded " << name << " stream\n";
+        return false;
+    }
+
+    std::cout << "PASS " << name << ": " << recorder.get_frames_written()
+              << " packets, " << recorder.get_bytes_written() << " bytes, decoded output "
+              << recording_path << "\n";
+    return true;
+}
+
+} // namespace
+
+int main() {
+    Logger::set_verbose(false);
+    const auto root = std::filesystem::temp_directory_path() /
+                      ("wb-video-recorder-test-" + std::to_string(::getpid()));
+    std::error_code error;
+    std::filesystem::remove_all(root, error);
+    std::filesystem::create_directories(root, error);
+    if (error) {
+        std::cerr << "Cannot create test directory: " << error.message() << "\n";
+        return 1;
+    }
+
+    const bool h264_ok = run_codec("h264", AV_CODEC_ID_H264, root);
+    const bool h265_ok = run_codec("h265", AV_CODEC_ID_HEVC, root);
+    std::filesystem::remove_all(root, error);
+    return h264_ok && h265_ok ? 0 : 1;
+}
