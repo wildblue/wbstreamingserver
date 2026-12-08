@@ -139,3 +139,39 @@ PR #15's latest head `5df6d1166d1037cab920c4fa488a2365f41ce6f2` passed [Actions 
 ### Legacy branch handling
 
 PR #15 is closed as superseded by PR #23. PR #22 is superseded by clean PR #24 and should be closed after #24 merges. PRs #2–#6 are historical/superseded and are not merge candidates. Do not merge any branch whose diff includes already-integrated parent work without first checking its merge base and conflicts.
+
+
+## Mainline workstream update — 2026-12-08 (after PR #27)
+
+**Current main:** `ffb558066b5f08c8b8d5672cf32af7d11ec57c97`.
+
+### Merged work and evidence
+
+| PR | Integrated scope | Exact-head Actions |
+|---|---|---|
+| #1 | CI foundation | #157 |
+| #7 | Synthetic server → raw UDP → FFmpeg baseline | #118 |
+| #10 | H.264 RTP/UDP | #121 |
+| #12 | RTP packet validation | #130 |
+| #14 | H.264 packetizer CTests | #147 |
+| #13 | WFB-NG architecture docs | #143 |
+| #23 | HEVC RTP/UDP and H.265 receiver | #169 |
+| #24 | Deterministic RTP impairment harness | #172 |
+| #26 | Web containment and HTTP parser regression | #176 |
+| #27 | V4L2 lifecycle and pixel conversion | #178 |
+
+Docs ledger PR #25 is merged. Main run #177 passed after PR #26. Main run #179 is in progress after PR #27; at this update x86_64 is running CTest and aarch64 is compiling.
+
+### Lane status
+
+- **CI/release:** x86_64/aarch64 workflow is on main. Nightly schedule is eligible; confirm first scheduled execution.
+- **Transport:** H.264/H.265 RTP/UDP and short deterministic impairment tests are integrated. Issue #16 remains open for long soak, receiver recovery and RF qualification.
+- **Camera:** single-planar V4L2 capture lifecycle and format conversion are integrated and synthetically tested. Issue #18 remains open for physical camera qualification, multi-planar capture and compressed H.264.
+- **Security:** loopback containment and strict parser/method tests are integrated. Issue #19 remains Critical for auth/session, CSRF, TLS/reverse-proxy model and independent review. Do not expose the listener.
+- **WFB-NG:** design doc integrated; no executable adapter or radio interoperability.
+- **Hardware:** software FFmpeg encode is the only validated baseline; hardware encoder paths remain disabled.
+- **Packaging:** continue issue #21; no release candidate until all Critical blockers close.
+
+### Active issue queue
+
+Issues #16–#21 are the remaining tracked engineering queue. New agents must read AGENT_COORDINATION.md, verify live PR/issue state and claim one independent task before editing. The old stacked PRs #2–#6, #8/#9/#11, #15 and #22 are closed as superseded; do not reopen or duplicate their changes.

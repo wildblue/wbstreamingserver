@@ -178,3 +178,40 @@ Strict parser, URL decoding and method/route regression tests passed on the feat
 - BLK-011: dependency timeout is mitigated by the current CI budget; continue monitoring.
 
 Do not label the software production-ready while any Critical blocker remains open.
+
+
+## Mainline integration update — 2026-12-08 (after PRs #26 and #27)
+
+### BLK-001 — Physical V4L2 camera validation
+
+PR #27 is merged. Its exact-head [run #178](https://github.com/wildblue/wbstreamingserver/actions/runs/47949800233) passed synthetic single-planar pixel-conversion tests on x86_64 and aarch64, alongside the full streaming matrix.
+
+**Status remains Open / High:** no physical camera was attached. Real driver negotiation, stride reporting, sustained capture, shutdown, unplug/replug, multi-planar devices and target-board memory behavior remain unverified. Only the documented single-planar conversion path is integrated.
+
+### BLK-003 — UDP/RTP transport loss, recovery and production validation
+
+PR #24 is merged. Exact-head [run #172](https://github.com/wildblue/wbstreamingserver/actions/runs/47948555396) passed the eight-second deterministic impairment test on both architectures, with injected loss, duplication, reordering and jitter plus packet/AU diagnostics.
+
+**Status remains Open / Critical:** no retransmission, FEC, production receiver/reassembly, long-duration soak, physical RF test or WFB-NG radio interoperability. Short loopback impairment is a test harness, not a recovery implementation.
+
+### BLK-006 — Web management authentication and exposure controls
+
+PR #26 is merged. Exact-head [run #176](https://github.com/wildblue/wbstreamingserver/actions/runs/47949283373) passed the security regression suite and full x86_64/aarch64 matrix. Main now includes loopback-only binding, fail-closed behavior when unsupported authentication is requested, removal of wildcard CORS and strict HTTP parser/route-method regression tests.
+
+**Status remains Open / Critical:** authentication/session management, CSRF, TLS or a documented authenticated reverse-proxy model and independent threat-model review are not implemented. Keep the listener on loopback; never expose it to LAN or Internet.
+
+### BLK-009 — HTTP parser/security regression coverage
+
+The strict parser, URL decoding and route-method regression suite is now integrated in main through PR #26 and passed run #176. Keep the issue open for further malformed-input fuzzing, request-smuggling review, authentication/CSRF tests and independent security review.
+
+### Other release blockers unchanged
+
+- BLK-002: WFB-NG executable adapter and real upstream interoperability remain unimplemented; PR #13 is design documentation only.
+- BLK-004: hardware encoder backends remain disabled/unvalidated.
+- BLK-005: compressed H.264 V4L2 input remains unsupported.
+- BLK-007: no named SBC runtime support matrix is qualified.
+- BLK-008: V4L2 multi-planar capture is not implemented.
+- BLK-010: GPLv3-or-later WFB-NG distribution boundary remains unreviewed.
+- BLK-011: dependency timeout remains mitigated; monitor nightly runs.
+
+Production readiness is not established while any Critical blocker remains open.
