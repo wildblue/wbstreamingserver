@@ -1,0 +1,211 @@
+name: Release Linux packages
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version to create from the current main branch"
+        required: true
+        default: "v0.0.1"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-linux-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Validate release source and version
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: \${{ steps.version.outputs.tag }}
+      version: \${{ steps.version.outputs.version }}
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: \${{ secrets.GITHUB_TOKEN }}
+
+      - name: Resolve version and ensure source is on main
+        id: version
+        env:
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: \${{ github.event_name }}
+          EVENT_REF: \${{ github.ref }}
+          EVENT_SHA: \${{ github.sha }}
+          INPUT_VERSION: \${{ inputs.version }}
+        run: |
+          set -Eeuo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            if [[ "$EVENT_REF" != "refs/heads/main" ]]; then
+              echo "Manual releases must be started from main, not $EVENT_REF" >&2
+              exit 1
+            fi
+            TAG="$INPUT_VERSION"
+          else
+            TAG="\${GITHUB_REF_NAME}"
+          fi
+
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Invalid release tag '$TAG'; expected vMAJOR.MINOR.PATCH (first release: v0.0.1)" >&2
+            exit 1
+          fi
+          VERSION="\${TAG#v}"
+
+          git fetch origin main --tags
+          if ! git merge-base --is-ancestor "$EVENT_SHA" origin/main; then
+            echo "Refusing release: tagged commit $EVENT_SHA is not contained in main" >&2
+            exit 1
+          fi
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+              echo "Tag $TAG already exists; use the existing tag-push run instead of reusing a version." >&2
+              exit 1
+            fi
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" "$EVENT_SHA" -m "Release $TAG"
+            git push origin "$TAG"
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Release source"
+            echo "- Version: $TAG"
+            echo "- Main commit: $EVENT_SHA"
+            echo "- Source is an ancestor of origin/main."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build packages (\${{ matrix.arch }})
+    needs: prepare
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: \${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/\${{ needs.prepare.outputs.tag }}
+
+      - name: Install build and package tools
+        run: |
+          sudo apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=90 -o Acquire::https::Timeout=90 update
+          sudo apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=90 -o Acquire::https::Timeout=90 install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config ccache ffmpeg \
+            libv4l-dev libavcodec-dev libavformat-dev libavutil-dev libswscale-dev \
+            libjson-c-dev libopencv-dev dpkg-dev fakeroot rpm
+
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: release-ccache-\${{ runner.os }}-\${{ matrix.arch }}-\${{ hashFiles('CMakeLists.txt', 'src/**/*.cpp', 'src/**/*.h') }}
+          restore-keys: |
+            release-ccache-\${{ runner.os }}-\${{ matrix.arch }}-
+
+      - name: Configure and compile release source
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build --parallel 2
+
+      - name: Run release test suite
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Build DEB and RPM packages
+        env:
+          PACKAGE_VERSION: \${{ needs.prepare.outputs.version }}
+          PACKAGE_ARCH: \${{ matrix.arch }}
+          BUILD_DIR: build
+          OUTPUT_DIR: dist
+        run: bash packaging/build-linux-packages.sh
+
+      - name: Verify package metadata and contents
+        env:
+          PACKAGE_ARCH: \${{ matrix.arch }}
+        run: |
+          set -Eeuo pipefail
+          shopt -s nullglob
+          debs=(dist/*.deb)
+          rpms=(dist/*.rpm)
+          [[ \${#debs[@]} -eq 1 ]] || { echo "Expected exactly one DEB package" >&2; exit 1; }
+          [[ \${#rpms[@]} -eq 1 ]] || { echo "Expected exactly one RPM package" >&2; exit 1; }
+          dpkg-deb --info "\${debs[0]}"
+          dpkg-deb --contents "\${debs[0]}"
+          rpm -qp --info "\${rpms[0]}"
+          rpm -qp --requires "\${rpms[0]}"
+          sha256sum dist/* > dist/SHA256SUMS
+
+      - name: Upload architecture packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: wbstreamingserver-linux-\${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish GitHub Release
+    needs: [prepare, build]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download all architecture packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: wbstreamingserver-linux-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate combined checksums
+        run: |
+          set -Eeuo pipefail
+          cd release-assets
+          sha256sum *.deb *.rpm > SHA256SUMS
+          ls -lh
+
+      - name: Publish or update release
+        env:
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          TAG: \${{ needs.prepare.outputs.tag }}
+        run: |
+          set -Eeuo pipefail
+          TITLE="wildblue FPV Streamer $TAG"
+          NOTES="$(mktemp)"
+          cat > "$NOTES" <<EOF
+          ## Linux packages
+
+          Built from the \`main\` branch at the tagged commit. Both native architecture builds ran the full CMake/CTest suite before packaging.
+
+          | Architecture | Debian / Ubuntu | Fedora / RHEL |
+          |---|---|---|
+          | x86_64 | \`amd64\` .deb | \`x86_64\` .rpm |
+          | ARM 64-bit | \`arm64\` .deb | \`aarch64\` .rpm |
+
+          Install the matching package with your distribution's package manager. Review the release notes and package dependencies before installing on a production system. The service is installed but is not automatically enabled or started.
+
+          **Scope:** Linux userspace packages only. Hardware camera, NPU and board-specific encoder support must be qualified separately. See the project documentation for current support and known limitations.
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* --title "$TITLE" --notes-file "$NOTES" --verify-tag
+          fi
+          echo "Published release: https://github.com/\${GITHUB_REPOSITORY}/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
