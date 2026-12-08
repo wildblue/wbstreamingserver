@@ -2,7 +2,7 @@
 
 ## First release version
 
-The initial version is **v0.0.1**. Use semantic version tags:
+The initial version is **v0.0.1**, published as an experimental GitHub pre-release until the remaining production-readiness blockers are closed. Use semantic version tags:
 
 - `v0.0.1` — first package release.
 - `v0.0.2` — compatible patch release.
@@ -57,7 +57,7 @@ For Fedora/RHEL, use `sudo dnf install ./wbstreamingserver-0.0.1-1.x86_64.rpm` w
 
 ## Release qualification status
 
-The workflow and package builder are currently being developed on [feature/release-packaging-roadmap](https://github.com/wildblue/wbstreamingserver/tree/feature/release-packaging-roadmap). Do not create the first public release until the branch is merged and the exact-main/tag release workflow passes both architectures and package install/upgrade checks.
+The workflow and package builder are currently being developed on [feature/release-packaging-roadmap](https://github.com/wildblue/wbstreamingserver/tree/feature/release-packaging-roadmap). Do not create the first public pre-release until the branch is merged and the exact-main/tag release workflow passes both architectures and package install/upgrade checks. Keep it marked as a pre-release while Critical security/transport blockers and physical hardware qualification remain open.
 
 A green build does not qualify physical camera capture, WFB-NG, RF reliability, hardware encoders, A733 NPU acceleration, or web-management exposure. See [platform support](PLATFORM_SUPPORT.md), [blocking issues](BLOCKING_ISSUES.md), and the [roadmap timeline](ROADMAP_TIMELINE.md).
 
