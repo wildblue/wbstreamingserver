@@ -194,7 +194,9 @@ jobs:
 
           The service is installed but is not automatically enabled or started. Review release notes and dependencies before installing on a production system.
 
-          **Pre-release warning:** this initial v0.0.1 package set is experimental while physical camera, RF/WFB-NG, hardware encoder and management-security gates remain open.\n\n          **Scope:** Linux userspace packages only. Hardware camera, NPU and board-specific encoder support must be qualified separately. See project documentation for current support and limitations.
+          **Pre-release warning:** this initial v0.0.1 package set is experimental while physical camera, RF/WFB-NG, hardware encoder and management-security gates remain open.
+
+          **Scope:** Linux userspace packages only. Hardware camera, NPU and board-specific encoder support must be qualified separately. See project documentation for current support and limitations.
           EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber
