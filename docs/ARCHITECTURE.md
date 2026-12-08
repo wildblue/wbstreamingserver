@@ -25,9 +25,9 @@ The first release gate is to prove this complete path, not to maximize the numbe
 
 ## Current implementation boundaries
 
-- **Capture:** V4L2 capture plus sample-image fallback exists. The processing loop now actively polls capture rather than waiting on a callback that capture itself would need to trigger.
-- **Encoding:** FFmpeg software encoding is the safe baseline. The hardware abstraction must not report success until a backend produces valid codec output.
-- **Transport:** Two explicit modes now exist in draft PRs: legacy raw elementary-stream bytes over UDP and H.264 Annex-B RTP/UDP (RFC 6184 single-NAL/FU-A). Hosted x86_64/aarch64 tests demonstrate actual server-to-FFmpeg receiver decode for both. RTP packet headers and FU-A edge cases also have dedicated CTest coverage. Loss/reordering, jitter and long-run reliability remain unverified.
+- **Capture:** V4L2 single-planar capture, stride-aware pixel conversion and sample-image fallback exist. Hosted tests cover synthetic formats and error paths; physical camera qualification is still open.
+- **Encoding:** FFmpeg software H.264 and H.265 encoding are the verified baseline. Hardware encoder paths remain unqualified and must fail closed rather than report success without valid codec output.
+- **Transport:** The mainline supports raw elementary-stream UDP plus H.264 Annex-B RTP/UDP (RFC 6184) and HEVC RTP/UDP (RFC 7798). Hosted x86_64/aarch64 tests demonstrate actual server-to-FFmpeg receiver decode for H.264 and H.265. Packetizer CTests and an eight-second deterministic impairment test cover packet structure, sequence accounting, loss, duplication, reordering and jitter. Long-run reliability, recovery, RF and upstream WFB-NG interoperability remain unverified.
 - **WFB-ng:** Not implemented. The planned integration is an RTP/UDP endpoint connected to the upstream-managed WFB-NG service/profile. Upstream `wfb-server` owns radio/interface initialization and `wfb_tx` process supervision; do not duplicate that lifecycle or call ordinary RTP WFB-NG.
 - **Web/API:** Treat management interface as a separate subsystem. It must not be required for the core video path to start and stream.
 - **Detection/recording:** Optional modules. They must be isolated so disabled features do not add latency or prevent streaming.
