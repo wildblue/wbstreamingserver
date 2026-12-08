@@ -28,8 +28,10 @@ jobs:
       matrix:
         include:
           - arch: x86_64
+            package_arch: amd64
             runner: ubuntu-24.04
           - arch: aarch64
+            package_arch: arm64
             runner: ubuntu-24.04-arm
 
     runs-on: ${{ matrix.runner }}
@@ -46,7 +48,7 @@ jobs:
             build-essential cmake ninja-build pkg-config ccache ffmpeg \
             libv4l-dev \
             libavcodec-dev libavformat-dev libavutil-dev libswscale-dev \
-            libjson-c-dev libopencv-dev
+            libjson-c-dev libopencv-dev dpkg-dev fakeroot rpm
 
       - name: Restore compiler cache
         uses: actions/cache@v4
@@ -67,6 +69,33 @@ jobs:
 
       - name: Run unit, capture and protocol regression tests
         run: ctest --test-dir build --output-on-failure
+
+      - name: Build and verify Linux DEB/RPM packages
+        env:
+          PACKAGE_VERSION: "0.0.1"
+          PACKAGE_ARCH: ${{ matrix.package_arch }}
+          BUILD_DIR: build
+          OUTPUT_DIR: dist
+        run: |
+          bash packaging/build-linux-packages.sh
+          dpkg-deb --info dist/*.deb
+          rpm -qp --info dist/*.rpm
+          rpm -qp --requires dist/*.rpm
+
+      - name: Test DEB/RPM install and configuration-preserving upgrade
+        env:
+          PACKAGE_ARCH: ${{ matrix.package_arch }}
+          BUILD_DIR: build
+        run: sudo -E bash packaging/test-package-install.sh dist/*.deb dist/*.rpm
+
+      - name: Upload package smoke-test artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wbstreamingserver-packages-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Smoke test command-line interface
         run: |

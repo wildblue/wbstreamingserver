@@ -12,7 +12,8 @@ This is the authoritative documentation hub for wildblue FPV Streamer.
 | System design | [Architecture](ARCHITECTURE.md) |
 | Current build and test evidence | [Build status](BUILD_STATUS.md) |
 | Decisions and authority | [Governance and decisions](GOVERNANCE.md) |
-| Work planned for the next weeks | [Development plan](DEVELOPMENT_PLAN.md) |
+| Work planned for the next weeks | [Development plan](DEVELOPMENT_PLAN.md) and [visual roadmap timeline](ROADMAP_TIMELINE.md) |
+| Linux installation and releases | [Release and package guide](RELEASING.md) |
 | Parallel engineering lanes and progress policy | [Parallel workstreams](PARALLEL_WORKSTREAMS.md) |
 | How to contribute safely | [Contribution workflow](CONTRIBUTING.md) |
 
@@ -34,3 +35,9 @@ Older reports in this folder predate the current verification policy. They are r
 - [V4L2 format support](V4L2_FORMAT_SUPPORT.md)
 - [Platform support research](PLATFORM_SUPPORT.md)
 - [RTP/UDP transport](RTP_TRANSPORT.md)
+- [Visual feature timeline and roadmap](ROADMAP_TIMELINE.md)
+- [Linux packages and v0.0.1 release process](RELEASING.md)
+- [Low-light AI/NPU work item](https://github.com/wildblue/wbstreamingserver/issues/29)
+- [Visual feature timeline and roadmap](ROADMAP_TIMELINE.md)
+- [Linux packages and v0.0.1 release process](RELEASING.md)
+- [Low-light AI/NPU work item](https://github.com/wildblue/wbstreamingserver/issues/29)

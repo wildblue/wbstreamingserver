@@ -76,3 +76,11 @@
 4. Measured performance and stability.
 5. Hardware acceleration for one proven target.
 6. Optional web/detection/recording features after the core is dependable.
+
+
+## Updated feature timeline
+
+The current delivery order, target windows, parallel lanes and hardware dependencies are maintained in [ROADMAP_TIMELINE.md](ROADMAP_TIMELINE.md). Release packaging and low-light AI/NPU work were added on 8 December 2026. Treat dates as planning windows, not guarantees.
+
+- First package version target: `v0.0.1`, pending exact-head package CI and install/upgrade checks.
+- Low-light enhancement: [Issue #29](https://github.com/wildblue/wbstreamingserver/issues/29), CPU reference/model benchmark first, A733 NPU backend only after runtime compatibility is verified.

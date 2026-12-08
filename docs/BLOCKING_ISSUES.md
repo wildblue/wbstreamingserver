@@ -215,3 +215,46 @@ The strict parser, URL decoding and route-method regression suite is now integra
 - BLK-011: dependency timeout remains mitigated; monitor nightly runs.
 
 Production readiness is not established while any Critical blocker remains open.
+
+
+### BLK-012 — Linux package install/upgrade/rollback qualification
+
+**Status: Open / High.** A tagged release workflow and native DEB/RPM package builder are being developed on `feature/release-packaging-roadmap`. The current implementation is not yet validated by an exact-head Actions run.
+
+**Required before first public release:** verify runtime dependencies, package file lists, service user/group, camera-device permissions, configuration preservation, clean install, upgrade, rollback and uninstall for amd64 and arm64. Do not publish `v0.0.1` until these checks pass and the release scope is explicit.
+
+### BLK-013 — Allwinner A733 NPU runtime and model compatibility
+
+**Status: Open / High.** A733 silicon advertises a 3 TOPS NPU, and public board documentation describes a VIP9000/VIPLite model deployment path. This does not prove a specific board image has a working NPU driver or compatible userspace runtime.
+
+**Required:** identify the exact A733 board, OS image, kernel NPU driver, VIPLite userspace version and model toolchain; verify ABI compatibility; benchmark an appropriately licensed low-light model on real hardware. Hosted CI cannot close this blocker.
+
+### BLK-014 — Low-light AI enhancement quality and temporal stability
+
+**Status: Planned / High.** No low-light enhancement model is integrated. Before enabling it for recordings, compare model quality on a disclosed dataset, retain original frames, measure latency/FPS/memory, and test temporal flicker and noise amplification on video clips. See [Issue #29](https://github.com/wildblue/wbstreamingserver/issues/29).
+
+
+
+### BLK-012 — Linux package install/upgrade/rollback qualification
+
+**Status: Open / High.** A tagged release workflow and native DEB/RPM package builder are being developed on `feature/release-packaging-roadmap`. The current implementation is not yet validated by an exact-head Actions run.
+
+**Required before first public release:** verify runtime dependencies, package file lists, service user/group, camera-device permissions, configuration preservation, clean install, upgrade, rollback and uninstall for amd64 and arm64. Do not publish `v0.0.1` until these checks pass and the release scope is explicit.
+
+### BLK-013 — Allwinner A733 NPU runtime and model compatibility
+
+**Status: Open / High.** A733 silicon advertises a 3 TOPS NPU, and public board documentation describes a VIP9000/VIPLite model deployment path. This does not prove a specific board image has a working NPU driver or compatible userspace runtime.
+
+**Required:** identify the exact A733 board, OS image, kernel NPU driver, VIPLite userspace version and model toolchain; verify ABI compatibility; benchmark an appropriately licensed low-light model on real hardware. Hosted CI cannot close this blocker.
+
+### BLK-014 — Low-light AI enhancement quality and temporal stability
+
+**Status: Planned / High.** No low-light enhancement model is integrated. Before enabling it for recordings, compare model quality on a disclosed dataset, retain original frames, measure latency/FPS/memory, and test temporal flicker and noise amplification on video clips. See [Issue #29](https://github.com/wildblue/wbstreamingserver/issues/29).
+
+
+
+### BLK-015 — Video recording/muxing path not implemented
+
+**Status: Open / High.** Source review confirms the current server frame loop captures, processes, encodes and streams, but there is no complete recording component that muxes and finalizes playable files. Existing RecordingConfig/status fields do not provide recording functionality.
+
+**Required:** implement a bounded, timestamp-correct FFmpeg recorder; validate playable files with FFprobe; test rotation, clean shutdown, storage errors, queue backpressure and disk-full behavior. Preserve raw frames and make processed/enhanced recording an explicit option. Tracked by [Issue #32](https://github.com/wildblue/wbstreamingserver/issues/32), a prerequisite to the recording portion of low-light feature [Issue #29](https://github.com/wildblue/wbstreamingserver/issues/29).

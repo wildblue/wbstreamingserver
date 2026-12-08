@@ -295,3 +295,128 @@ The replacements are integrated; the old branches were closed with successor lin
 - Software H.265 is not hardware HEVC.
 - Web parser hardening is not authentication/CSRF.
 - Do not publish a release or claim production readiness while Critical blockers remain open.
+
+
+## Current continuation handoff — 8 December 2026
+
+### Verified mainline state
+
+- Default branch: `main`; exact current commit: `69a1ad30721b346464c82087cf14e9bc7b0e2c87`.
+- Latest main CI: [run #181](https://github.com/wildblue/wbstreamingserver/actions/runs/47950482675), completed successfully on x86_64 and aarch64.
+- Both jobs passed full CMake compilation, all CTests, CLI smoke, actual H.264 and H.265 RTP/UDP receiver decode, eight-second impairment test, diagnostics and artifacts.
+- Existing mainline integration includes PR #24 RTP impairment, #26 web containment/parser hardening and #27 single-planar V4L2 hardening, in addition to the earlier RTP/HEVC baseline. See [BUILD_STATUS.md](BUILD_STATUS.md) for merge and run ledger.
+
+### Current active branch in this session
+
+- Branch: `feature/release-packaging-roadmap`
+- Base: main commit `69a1ad30721b346464c82087cf14e9bc7b0e2c87`.
+- Adds a distinct tag-driven `Release Linux packages` workflow, initial version `v0.0.1), native amd64/arm64 builds, DEB/RPM package creation, service/config packaging, checksum generation and GitHub Release publishing.
+- Adds package smoke builds to the ordinary CI workflow.
+- Adds [RELEASING.md](RELEASING.md) and [ROADMAP_TIMELINE.md](ROADMAP_TIMELINE.md).
+- Exact-head CI is pending; do not merge or publish until the package smoke steps pass on both architectures and the package artifacts are inspected.
+
+### New low-light AI work
+
+- [Issue #29](https://github.com/wildblue/wbstreamingserver/issues/29) tracks optional low-light enhancement and A733 NPU backend work.
+- Preserve raw capture and make enhancement opt-in; insert the transform before encoding so the selected processed frames can feed both stream and recording outputs.
+- First deliverable should be a CPU reference and model/dataset benchmark. Do not implement vendor runtime code before identifying the exact A733 image, VIP driver and matching VIPLite runtime.
+- Hardware NPU acceptance requires a physical board and clip-level performance/flicker tests.
+
+### Next tasks
+
+1. Inspect and run exact-head package CI; correct package metadata/build failures before merge.
+2. Add disposable install/upgrade/uninstall tests for DEB/RPM and config preservation.
+3. Keep the release workflow gated to tags that point into main; do not create the first public release until owner review of package and security limitations.
+4. Continue issue #29 CPU model benchmark/pipeline design in a separate branch after release work is stable.
+5. Keep issues #16–#21 active where relevant; no RF, physical camera, public management API or hardware encoder support claim without hardware/security evidence.
+
+### Additional agent execution
+
+The issue queue and handoff templates support parallel work, but this chat cannot create a separate ChatGPT session or launch an independent coding agent. A second agent can claim a non-overlapping issue (suggested: #17 WFB-NG research or #29 model benchmark) using the claim protocol in [AGENT_COORDINATION.md](AGENT_COORDINATION.md). Do not assign overlapping edits to the same files/interfaces.
+
+
+
+## Current continuation handoff — 8 December 2026
+
+### Verified mainline state
+
+- Default branch: `main`; exact current commit: `69a1ad30721b346464c82087cf14e9bc7b0e2c87`.
+- Latest main CI: [run #181](https://github.com/wildblue/wbstreamingserver/actions/runs/47950482675), completed successfully on x86_64 and aarch64.
+- Both jobs passed full CMake compilation, all CTests, CLI smoke, actual H.264 and H.265 RTP/UDP receiver decode, eight-second impairment test, diagnostics and artifacts.
+- Existing mainline integration includes PR #24 RTP impairment, #26 web containment/parser hardening and #27 single-planar V4L2 hardening, in addition to the earlier RTP/HEVC baseline. See [BUILD_STATUS.md](BUILD_STATUS.md) for merge and run ledger.
+
+### Current active branch in this session
+
+- Branch: `feature/release-packaging-roadmap`
+- Base: main commit `69a1ad30721b346464c82087cf14e9bc7b0e2c87`.
+- Adds a distinct tag-driven `Release Linux packages` workflow, initial version `v0.0.1`, native amd64/arm64 builds, DEB/RPM package creation, service/config packaging, checksum generation and GitHub Release publishing.
+- Adds package smoke builds to the ordinary CI workflow.
+- Adds [RELEASING.md](RELEASING.md) and [ROADMAP_TIMELINE.md](ROADMAP_TIMELINE.md).
+- Exact-head CI is pending; do not merge or publish until the package smoke steps pass on both architectures and package artifacts are inspected.
+
+### New low-light AI work
+
+- [Issue #29](https://github.com/wildblue/wbstreamingserver/issues/29) tracks optional low-light enhancement and A733 NPU backend work.
+- Preserve raw capture and make enhancement opt-in; insert the transform before encoding so the selected processed frames can feed both stream and recording outputs.
+- First deliverable should be a CPU reference and model/dataset benchmark. Do not implement vendor runtime code before identifying the exact A733 image, VIP driver and matching VIPLite runtime.
+- Hardware NPU acceptance requires a physical board and clip-level performance/flicker tests.
+
+### Next tasks
+
+1. Inspect and run exact-head package CI; correct package metadata/build failures before merge.
+2. Add disposable install/upgrade/uninstall tests for DEB/RPM and config preservation.
+3. Keep the release workflow gated to tags that point into main; do not create the first public release until owner review of package and security limitations.
+4. Continue issue #29 CPU model benchmark/pipeline design in a separate branch after release work is stable.
+5. Keep issues #16–#21 active where relevant; no RF, physical camera, public management API or hardware encoder support claim without hardware/security evidence.
+
+### Additional agent execution
+
+This chat cannot create a separate ChatGPT session or launch an independent coding agent. A second agent can claim a non-overlapping issue (suggested: #17 WFB-NG research or #29 model benchmark) using the claim protocol in [AGENT_COORDINATION.md](AGENT_COORDINATION.md). Do not assign overlapping edits to the same files/interfaces.
+
+
+## 11. Authoritative continuation handoff — 2026-12-08 07:55 CET
+
+This section supersedes earlier branch, PR, build and release status in this file. Always re-check live GitHub state before the next change.
+
+### Repository baseline
+- Repository: https://github.com/wildblue/wbstreamingserver
+- Default branch: `main`.
+- Main baseline before the current packaging PR: `69a1ad30721b346464c82087cf14e9bc7b0e2c87`.
+- Current release/package PR: [#31](https://github.com/wildblue/wbstreamingserver/pull/31), branch `feature/release-packaging-roadmap`, base `main`.
+- PR head before the final workflow-race correction: `88fc197a038810cd19471eb6b816e73cc8616e57`. Re-query PR #31 for the new head and exact-head CI after this documentation/workflow update.
+
+### Exact-head evidence before the latest correction
+- [Actions run #191](https://github.com/wildblue/wbstreamingserver/actions/runs/47992736207) passed on both x86_64 and aarch64 for head `88fc197a038810cd19471eb6b816e73cc8616e57`.
+- Both jobs passed dependency installation, ccache restore, configure, compile, CTest, DEB/RPM package build and metadata checks, package clean install and upgrade/config preservation, CLI smoke, H.264 RTP receiver decode, H.265 RTP receiver decode, deterministic eight-second RTP impairment receiver session, and artifact upload.
+- Package artifacts were inspected: each architecture produced one DEB and one RPM. DEB package metadata and file lists were inspected. The DEB packages require Ubuntu 24.04-era runtime libraries (including glibc >= 2.38 and FFmpeg/OpenCV SONAME packages); do not imply compatibility with older distributions. RPM install/upgrade was exercised using the Ubuntu 24.04 runner's RPM tooling, not on a Fedora or RHEL host.
+- CI impairment test injected loss, duplication, reordering and jitter and still completed an FFmpeg H.264 RTP decode. This is a deterministic loopback test, not RF/WFB-NG qualification.
+
+### PR #31 current scope
+- Adds `.github/workflows/release-packages.yml`, `packaging/build-linux-packages.sh`, `packaging/test-package-install.sh`, systemd service and sample config.
+- Adds native amd64 and arm64 DEB/RPM packaging, dependency metadata, checksums, clean-install/upgrade/config-preservation/uninstall checks, and an experimental pre-release publishing workflow.
+- Adds roadmap timeline and release guide with cross-links from README and docs index.
+- The release workflow has been corrected to serialize all releases under one concurrency group and to avoid running two full builds when manual dispatch creates a tag: manual dispatch validates main and creates the tag; the tag-push event performs the build and publish. This workflow itself still requires a real post-merge run.
+- Do not publish or claim a release exists until a tag-triggered workflow succeeds. First intended tag is `v0.0.1`, marked experimental/pre-release.
+
+### Parallel engineering tasks
+- [#29 low-light AI / A733 NPU](https://github.com/wildblue/wbstreamingserver/issues/29): parent design/integration issue. Feature is not implemented.
+- [#30 model/license/dataset benchmark](https://github.com/wildblue/wbstreamingserver/issues/30): independent research work package for another agent. No second coding agent has been launched by this ChatGPT connection; do not claim one is active until an actual claim/PR exists.
+- [#32 timestamped recorder and frame fan-out](https://github.com/wildblue/wbstreamingserver/issues/32): recorder is not implemented; this is a prerequisite for recording integration with low-light enhancement.
+- Hosted CI cannot prove A733 VIP9000/VIPLite operation. A named A733 board, matching kernel driver and vendor userspace runtime are required.
+
+### Immediate next actions
+1. Re-query PR #31 head and exact-head workflow run after the latest correction. Inspect every job and step; do not rely on run #191 for a changed head.
+2. If exact-head CI is green and PR is mergeable, mark ready and merge using the owner's standing authorization for qualified work.
+3. Verify post-merge `main` CI and release workflow enabled state.
+4. Start the release workflow from `main` with `v0.0.1`; manual dispatch only creates the tag. Follow the subsequent tag-push workflow through both architectures and release publication.
+5. Continue independent work on #30 model research and #32 recorder design/implementation, keeping their branches isolated. Update BUILD_STATUS, BLOCKING_ISSUES, ROADMAP_TIMELINE and this handoff after each meaningful cycle.
+
+### Release qualification boundaries
+- Current CI proves hosted x86_64/aarch64 compilation and deterministic software-encode RTP/UDP decode only.
+- Physical V4L2 camera, WFB-NG/RF interoperability, hardware encoders, A733 NPU, production management authentication/CSRF, long-run soak, and real recording remain unverified or unimplemented.
+- Do not label the software production-ready. Keep v0.0.1 experimental until blockers are closed and target-hardware acceptance is recorded.
+
+
+### Release workflow dispatch correction — 2026-12-08
+
+A workflow-generated tag is pushed using `GITHUB_TOKEN`. GitHub suppresses follow-on workflow runs caused by events generated with that token (except explicit workflow/repository dispatch events). Therefore manual dispatch must continue through its own build and publish jobs; do not make those jobs conditional on a tag-push event. Directly pushed tags still run the same workflow normally. Release concurrency is serialized globally to avoid simultaneous release publication.

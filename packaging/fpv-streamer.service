@@ -1,0 +1,25 @@
+[Unit]
+Description=wildblue FPV Streamer
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=wbstreamer
+Group=wbstreamer
+StateDirectory=wbstreamer
+UMask=0027
+ExecStart=/usr/bin/fpv-streamer --config /etc/wbstreamingserver.conf
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target
