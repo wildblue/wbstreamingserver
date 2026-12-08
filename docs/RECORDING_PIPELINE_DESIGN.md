@@ -81,6 +81,8 @@ Current transforms mutate the captured `VideoFrame` in place. To support raw and
 
 The initial encoded-output MVP can deliver processed recording when the stream encoder is also the processed encoder. Raw recording is a follow-on milestone requiring the raw snapshot and independent recording encoder. Configuration must not claim raw mode until that path exists.
 
+**Important existing-config hazard:** `RecordingConfig` currently contains `format="mp4"`, `auto_delete_old=true` and `max_days_to_keep=7`, but those fields are not currently implemented. Do not activate automatic deletion based on that legacy default. Before any retention feature is implemented, change deletion to explicit opt-in (default false), define a safe retention policy, and test it in disposable storage. The recorder must never silently delete footage. The MPEG-TS MVP proposal is a change from the unused `mp4` placeholder and should be made explicit in configuration/docs rather than silently reinterpreting the field.
+
 ## Suggested configuration model
 
 Keep recording disabled by default. Proposed keys (names are illustrative until implementation):
