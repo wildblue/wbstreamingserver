@@ -140,3 +140,15 @@ GitHub Issues and repository files are available to connected agents through the
 ## Owner authority
 
 The repository owner retains approval over merges to the default branch, releases, licensing choices, public support claims, security exposure changes, and material architecture decisions. Agents can investigate, implement, test, document and recommend autonomously within those boundaries.
+
+
+## Additional parallel AI work packages — 2026-12-08
+
+The low-light enhancement initiative is tracked in [Issue #29](https://github.com/wildblue/wbstreamingserver/issues/29). It is split so separate agents can work without editing the same interfaces:
+
+- **Integration/architecture owner — #29:** frame-pipeline contract, raw/enhanced recording semantics, optional backend interface and A733 runtime qualification plan.
+- **Independent model research owner — #30:** compare low-light models and licences, datasets, benchmark protocol and a CPU reference recommendation. This lane must not edit capture/encoder interfaces or vendor NPU code.
+
+A second agent should claim #30 using the normal claim protocol and open its own branch/PR. The current ChatGPT GitHub connection does not expose a command to spawn a separate ChatGPT/Copilot coding-agent instance, so creating the issue makes the task ready for another agent but does not itself launch one. Do not claim that a second agent is running until a real assignee/session has claimed it.
+
+The release/package implementation is separately tracked by draft [PR #31](https://github.com/wildblue/wbstreamingserver/pull/31) and does not share source-file ownership with the AI model research lane.
