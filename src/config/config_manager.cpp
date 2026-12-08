@@ -361,6 +361,21 @@ void ConfigManager::validate_config() {
         video_config_.bitrate = 100000;
     }
     
+    // Automatic recording retention is not implemented. Never activate the
+    // legacy auto-delete flag implicitly; footage cleanup must be explicit.
+    if (recording_config_.auto_delete_old) {
+        Logger::warn("Recording retention deletion is not implemented; forcing auto_delete_old=false");
+        recording_config_.auto_delete_old = false;
+    }
+    if (recording_config_.queue_max_frames <= 0) {
+        Logger::warn("Invalid recording queue frame limit; using 30");
+        recording_config_.queue_max_frames = 30;
+    }
+    if (recording_config_.queue_max_bytes == 0) {
+        Logger::warn("Invalid recording queue byte limit; using 64 MiB");
+        recording_config_.queue_max_bytes = 64u * 1024u * 1024u;
+    }
+
     // Check hardware encoder availability
     if (video_config_.use_hardware_encoder && !hardware_caps_.has_hardware_encoder) {
         Logger::warn("Hardware encoder not available, falling back to software");
