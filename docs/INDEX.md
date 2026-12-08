@@ -34,3 +34,8 @@ Older reports in this folder predate the current verification policy. They are r
 - [V4L2 format support](V4L2_FORMAT_SUPPORT.md)
 - [Platform support research](PLATFORM_SUPPORT.md)
 - [RTP/UDP transport](RTP_TRANSPORT.md)
+
+
+## AI / low-light research
+
+- [Low-light model and dataset research](LOW_LIGHT_MODEL_RESEARCH.md) — licensing screening, benchmark candidates, temporal-stability protocol and A733 deployment constraints (Issue #30).
