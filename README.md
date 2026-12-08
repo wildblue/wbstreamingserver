@@ -1,10 +1,8 @@
 # wildblue FPV Streamer
 
-An in-development C++ video streaming server for Linux systems, with FPV use as the long-term target. This README describes verified behavior separately from planned features.
+An in-development C++ video streaming server for Linux systems, with FPV use as the long-term target. This README separates verified behavior from planned features.
 
 ## Current status — 8 December 2026
-
-<badge>Verified hosted baseline</badge>
 
 - [x] Native x86_64 and aarch64 CMake builds.
 - [x] CTest suites for RTP packetizers, V4L2 pixel conversion, web request/security regressions and RTP impairment accounting.
