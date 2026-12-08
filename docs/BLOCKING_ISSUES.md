@@ -251,3 +251,10 @@ Production readiness is not established while any Critical blocker remains open.
 
 **Status: Planned / High.** No low-light enhancement model is integrated. Before enabling it for recordings, compare model quality on a disclosed dataset, retain original frames, measure latency/FPS/memory, and test temporal flicker and noise amplification on video clips. See [Issue #29](https://github.com/wildblue/wbstreamingserver/issues/29).
 
+
+
+### BLK-015 — Video recording/muxing path not implemented
+
+**Status: Open / High.** Source review confirms the current server frame loop captures, processes, encodes and streams, but there is no complete recording component that muxes and finalizes playable files. Existing RecordingConfig/status fields do not provide recording functionality.
+
+**Required:** implement a bounded, timestamp-correct FFmpeg recorder; validate playable files with FFprobe; test rotation, clean shutdown, storage errors, queue backpressure and disk-full behavior. Preserve raw frames and make processed/enhanced recording an explicit option. Tracked by [Issue #32](https://github.com/wildblue/wbstreamingserver/issues/32), a prerequisite to the recording portion of low-light feature [Issue #29](https://github.com/wildblue/wbstreamingserver/issues/29).
