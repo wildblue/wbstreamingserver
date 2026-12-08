@@ -4,6 +4,7 @@
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <iostream>
 #include <string>
