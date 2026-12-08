@@ -1,4 +1,5 @@
 #include "video/capture.h"
+#include "video/pixel_converter.h"
 #include "config/config_manager.h"
 #include "utils/utils.h"
 #include <fcntl.h>
@@ -11,6 +12,7 @@
 #include <sys/stat.h>
 #include <iomanip>
 #include <sstream>
+#include <algorithm>
 
 namespace fpv_streamer {
 
@@ -102,6 +104,10 @@ VideoCapture::VideoCapture(const VideoConfig& config)
     , saturation_(1.0f)
     , hue_(0.0f)
     , frame_ready_callback_(nullptr) {
+    for (int i = 0; i < 4; ++i) {
+        buffer_ptrs_[i] = nullptr;
+        memset(&v4l2_buffers_[i], 0, sizeof(v4l2_buffers_[i]));
+    }
 }
 
 VideoCapture::~VideoCapture() {
@@ -136,21 +142,25 @@ bool VideoCapture::initialize() {
     }
     
     if (!query_capabilities()) {
+        stop_streaming();
         close_device();
         return false;
     }
-    
+
     if (!set_format()) {
+        stop_streaming();
         close_device();
         return false;
     }
-    
+
     if (!request_buffers()) {
+        stop_streaming();
         close_device();
         return false;
     }
-    
+
     if (!start_streaming()) {
+        stop_streaming();
         close_device();
         return false;
     }
@@ -211,14 +221,39 @@ std::unique_ptr<VideoFrame> VideoCapture::capture_frame() {
             return nullptr;
         }
         Logger::error("VIDIOC_DQBUF failed: " + std::string(strerror(errno)));
+        healthy_.store(false);
         return nullptr;
     }
     
+    // Validate the driver-provided index and payload size before touching
+    // the mapped memory. This also protects against malformed driver results.
+    if (buf.index >= static_cast<uint32_t>(num_buffers_)) {
+        Logger::error("V4L2 driver returned an invalid buffer index");
+        healthy_.store(false);
+        frames_dropped_.fetch_add(1);
+        return nullptr;
+    }
+    if (buffer_ptrs_[buf.index] == nullptr ||
+        buffer_ptrs_[buf.index] == MAP_FAILED ||
+        buf.bytesused > v4l2_buffers_[buf.index].length) {
+        Logger::error("V4L2 driver returned an invalid buffer payload size");
+        if (ioctl(device_fd_, VIDIOC_QBUF, &buf) < 0) {
+            Logger::error("Failed to requeue invalid V4L2 buffer: " + std::string(strerror(errno)));
+            healthy_.store(false);
+        }
+        frames_dropped_.fetch_add(1);
+        return nullptr;
+    }
+
     // Create frame
     auto frame = convert_frame(buffer_ptrs_[buf.index], buf.bytesused);
     if (!frame) {
         // Requeue buffer
-        ioctl(device_fd_, VIDIOC_QBUF, &buf);
+        if (ioctl(device_fd_, VIDIOC_QBUF, &buf) < 0) {
+            Logger::error("Failed to requeue V4L2 buffer after conversion failure: " +
+                          std::string(strerror(errno)));
+            healthy_.store(false);
+        }
         frames_dropped_.fetch_add(1);
         return nullptr;
     }
@@ -227,9 +262,15 @@ std::unique_ptr<VideoFrame> VideoCapture::capture_frame() {
     frame->sequence = buf.sequence;
     frame->is_keyframe = (buf.flags & V4L2_BUF_FLAG_KEYFRAME) != 0;
     
-    // Requeue buffer
-    ioctl(device_fd_, VIDIOC_QBUF, &buf);
-    
+    // Requeue buffer before returning the copied frame. A failed QBUF would
+    // eventually exhaust the driver's queue, so fail the capture source closed.
+    if (ioctl(device_fd_, VIDIOC_QBUF, &buf) < 0) {
+        Logger::error("Failed to requeue captured V4L2 buffer: " + std::string(strerror(errno)));
+        healthy_.store(false);
+        frames_dropped_.fetch_add(1);
+        return nullptr;
+    }
+
     frames_captured_.fetch_add(1);
     total_bytes_captured_.fetch_add(buf.bytesused);
     
@@ -274,63 +315,114 @@ bool VideoCapture::close_device() {
 }
 
 bool VideoCapture::set_format() {
-    // Set input format first
     if (!set_input_format()) {
-        Logger::warn("Failed to set input format, using auto-detection");
+        if (config_.input_format == "h264") {
+            Logger::error("H.264-compressed V4L2 capture is not supported yet; use MJPEG or an uncompressed camera format");
+            return false;
+        }
+        Logger::warn("Unknown input format preference; falling back to supported-format selection");
     }
-    
+
+    if (!enumerate_formats()) {
+        return false;
+    }
+
+    std::vector<uint32_t> preferred;
+    if (config_.input_pixel_format != 0) {
+        preferred.push_back(static_cast<uint32_t>(config_.input_pixel_format));
+    }
+
+    if (config_.input_format == "mjpeg") {
+        preferred.insert(preferred.end(), {V4L2_PIX_FMT_MJPEG, V4L2_PIX_FMT_JPEG,
+            V4L2_PIX_FMT_YUYV, V4L2_PIX_FMT_UYVY, V4L2_PIX_FMT_NV12,
+            V4L2_PIX_FMT_NV21, V4L2_PIX_FMT_YUV420, V4L2_PIX_FMT_YVU420,
+            V4L2_PIX_FMT_BGR24, V4L2_PIX_FMT_RGB24});
+    } else if (config_.input_format == "raw") {
+        preferred.insert(preferred.end(), {V4L2_PIX_FMT_YUV420, V4L2_PIX_FMT_YVU420,
+            V4L2_PIX_FMT_NV12, V4L2_PIX_FMT_NV21, V4L2_PIX_FMT_YUYV,
+            V4L2_PIX_FMT_UYVY, V4L2_PIX_FMT_BGR24, V4L2_PIX_FMT_RGB24,
+            V4L2_PIX_FMT_MJPEG, V4L2_PIX_FMT_JPEG});
+    } else {
+        preferred.insert(preferred.end(), {V4L2_PIX_FMT_MJPEG, V4L2_PIX_FMT_JPEG,
+            V4L2_PIX_FMT_YUYV, V4L2_PIX_FMT_UYVY, V4L2_PIX_FMT_NV12,
+            V4L2_PIX_FMT_NV21, V4L2_PIX_FMT_YUV420, V4L2_PIX_FMT_YVU420,
+            V4L2_PIX_FMT_BGR24, V4L2_PIX_FMT_RGB24});
+    }
+
+    auto can_convert = [](uint32_t format) {
+        return format == V4L2_PIX_FMT_MJPEG || format == V4L2_PIX_FMT_JPEG ||
+               format == V4L2_PIX_FMT_YUV420 || format == V4L2_PIX_FMT_YVU420 ||
+               format == V4L2_PIX_FMT_NV12 || format == V4L2_PIX_FMT_NV21 ||
+               format == V4L2_PIX_FMT_YUYV || format == V4L2_PIX_FMT_UYVY ||
+               format == V4L2_PIX_FMT_BGR24 || format == V4L2_PIX_FMT_RGB24;
+    };
+    uint32_t selected_format = 0;
+    for (uint32_t candidate : preferred) {
+        if (can_convert(candidate) &&
+            std::find(supported_pixel_formats_.begin(), supported_pixel_formats_.end(),
+                      candidate) != supported_pixel_formats_.end()) {
+            selected_format = candidate;
+            break;
+        }
+    }
+    if (selected_format == 0) {
+        Logger::error("Camera exposes no supported MJPEG, YUV420, NV12, YUYV, UYVY, RGB24 or BGR24 format");
+        return false;
+    }
+
     struct v4l2_format fmt;
     memset(&fmt, 0, sizeof(fmt));
     fmt.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
-    
-    // Set format based on input configuration
     fmt.fmt.pix.width = config_.width;
     fmt.fmt.pix.height = config_.height;
-    
-    // Determine pixel format based on input_format setting
-    if (config_.input_format == "mjpeg") {
-        fmt.fmt.pix.pixelformat = V4L2_PIX_FMT_MJPEG;
-        Logger::info("Setting MJPEG input format");
-    } else if (config_.input_format == "h264") {
-        fmt.fmt.pix.pixelformat = V4L2_PIX_FMT_H264;
-        Logger::info("Setting H.264 input format");
-    } else if (config_.input_format == "raw") {
-        fmt.fmt.pix.pixelformat = V4L2_PIX_FMT_YUV420;
-        Logger::info("Setting RAW YUV420 input format");
-    } else {
-        // Auto-detection
-        fmt.fmt.pix.pixelformat = config_.input_pixel_format;
-        Logger::info("Using auto-detected input format: " + std::to_string(fmt.fmt.pix.pixelformat));
-    }
-    
+    fmt.fmt.pix.pixelformat = selected_format;
     fmt.fmt.pix.field = V4L2_FIELD_ANY;
-    
+
     if (ioctl(device_fd_, VIDIOC_S_FMT, &fmt) < 0) {
-        Logger::error("Failed to set format: " + std::string(strerror(errno)));
+        Logger::error("Failed to set camera format: " + std::string(strerror(errno)));
         return false;
     }
-    
+
     actual_width_ = fmt.fmt.pix.width;
     actual_height_ = fmt.fmt.pix.height;
     actual_pixel_format_ = fmt.fmt.pix.pixelformat;
-    
-    // Set framerate
+    negotiated_format_ = fmt.fmt.pix;
+
+    if (actual_width_ <= 0 || actual_height_ <= 0 ||
+        (actual_width_ & 1) || (actual_height_ & 1)) {
+        Logger::error("Camera negotiated invalid or odd dimensions for YUV420 output");
+        return false;
+    }
+    if (std::find(supported_pixel_formats_.begin(), supported_pixel_formats_.end(),
+                  static_cast<uint32_t>(actual_pixel_format_)) == supported_pixel_formats_.end()) {
+        Logger::error("Camera negotiated a pixel format that was not enumerated");
+        return false;
+    }
+
     struct v4l2_streamparm parm;
     memset(&parm, 0, sizeof(parm));
     parm.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
     parm.parm.capture.timeperframe.numerator = 1;
-    parm.parm.capture.timeperframe.denominator = config_.fps;
-    
+    parm.parm.capture.timeperframe.denominator = std::max(1, config_.fps);
+    actual_fps_ = config_.fps;
     if (ioctl(device_fd_, VIDIOC_S_PARM, &parm) == 0) {
-        if (parm.parm.capture.timeperframe.denominator > 0) {
-            actual_fps_ = parm.parm.capture.timeperframe.denominator / parm.parm.capture.timeperframe.numerator;
+        const auto& rate = parm.parm.capture.timeperframe;
+        if (rate.numerator > 0 && rate.denominator > 0) {
+            actual_fps_ = static_cast<int>(rate.denominator / rate.numerator);
         }
     }
-    
-    Logger::info("Format set: " + std::to_string(actual_width_) + "x" + 
-                std::to_string(actual_height_) + "@" + std::to_string(actual_fps_) + "fps " +
-                "Input: " + config_.input_format + " Output: " + config_.output_encoder);
-    
+
+    char fourcc[5] = {
+        static_cast<char>(actual_pixel_format_ & 0xff),
+        static_cast<char>((actual_pixel_format_ >> 8) & 0xff),
+        static_cast<char>((actual_pixel_format_ >> 16) & 0xff),
+        static_cast<char>((actual_pixel_format_ >> 24) & 0xff), '\0'
+    };
+    Logger::info("Negotiated camera format: " + std::to_string(actual_width_) + "x" +
+                 std::to_string(actual_height_) + "@" + std::to_string(actual_fps_) +
+                 "fps, fourcc=" + std::string(fourcc) +
+                 ", bytesperline=" + std::to_string(negotiated_format_.bytesperline) +
+                 ", sizeimage=" + std::to_string(negotiated_format_.sizeimage));
     return true;
 }
 
@@ -351,8 +443,15 @@ bool VideoCapture::request_buffers() {
         return false;
     }
     
-    num_buffers_ = req.count;
-    
+    // The class currently owns four fixed V4L2 buffer slots. Some drivers
+    // may return a larger count than requested; never index beyond our arrays.
+    num_buffers_ = std::min<int>(req.count, 4);
+    if (num_buffers_ < 2) {
+        Logger::error("V4L2 driver returned fewer than two usable buffers");
+        num_buffers_ = 0;
+        return false;
+    }
+
     // Map buffers
     for (int i = 0; i < num_buffers_; i++) {
         struct v4l2_buffer buf;
@@ -376,7 +475,11 @@ bool VideoCapture::request_buffers() {
         }
         
         // Queue buffer
-        ioctl(device_fd_, VIDIOC_QBUF, &buf);
+        if (ioctl(device_fd_, VIDIOC_QBUF, &buf) < 0) {
+            Logger::error("Failed to queue V4L2 buffer " + std::to_string(i) +
+                          ": " + std::string(strerror(errno)));
+            return false;
+        }
     }
     
     Logger::info("Request buffers: " + std::to_string(num_buffers_) + " buffers");
@@ -398,20 +501,56 @@ bool VideoCapture::start_streaming() {
 
 void VideoCapture::stop_streaming() {
     if (streaming_active_.load()) {
-        enum v4l2_buf_type type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
-        ioctl(device_fd_, VIDIOC_STREAMOFF, &type);
+        if (device_fd_ >= 0) {
+            enum v4l2_buf_type type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
+            if (ioctl(device_fd_, VIDIOC_STREAMOFF, &type) < 0 && errno != EINVAL) {
+                Logger::warn("Failed to stop V4L2 streaming: " + std::string(strerror(errno)));
+            }
+        }
         streaming_active_.store(false);
     }
-    
-    // Unmap buffers
+
+    // Unmap every successfully mapped buffer, including partial initialization.
     for (int i = 0; i < num_buffers_; i++) {
         if (buffer_ptrs_[i] != MAP_FAILED && buffer_ptrs_[i] != nullptr) {
             munmap(buffer_ptrs_[i], v4l2_buffers_[i].length);
-            buffer_ptrs_[i] = nullptr;
         }
+        buffer_ptrs_[i] = nullptr;
+        memset(&v4l2_buffers_[i], 0, sizeof(v4l2_buffers_[i]));
     }
-    
+    num_buffers_ = 0;
+
     Logger::info("Streaming stopped");
+}
+
+bool VideoCapture::enumerate_formats() {
+    supported_pixel_formats_.clear();
+    for (uint32_t index = 0; ; ++index) {
+        struct v4l2_fmtdesc desc;
+        memset(&desc, 0, sizeof(desc));
+        desc.index = index;
+        desc.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
+        if (ioctl(device_fd_, VIDIOC_ENUM_FMT, &desc) < 0) {
+            if (errno != EINVAL) {
+                Logger::warn("V4L2 format enumeration stopped: " + std::string(strerror(errno)));
+            }
+            break;
+        }
+        supported_pixel_formats_.push_back(desc.pixelformat);
+        char fourcc[5] = {
+            static_cast<char>(desc.pixelformat & 0xff),
+            static_cast<char>((desc.pixelformat >> 8) & 0xff),
+            static_cast<char>((desc.pixelformat >> 16) & 0xff),
+            static_cast<char>((desc.pixelformat >> 24) & 0xff), '\0'
+        };
+        Logger::info("Camera format available: " + std::string(fourcc) +
+                     " (" + std::string(reinterpret_cast<char*>(desc.description)) + ")");
+    }
+    if (supported_pixel_formats_.empty()) {
+        Logger::error("Camera did not report any single-planar capture formats");
+        return false;
+    }
+    return true;
 }
 
 bool VideoCapture::query_capabilities() {
@@ -423,13 +562,17 @@ bool VideoCapture::query_capabilities() {
         return false;
     }
     
-    if (!(cap.capabilities & V4L2_CAP_VIDEO_CAPTURE)) {
-        Logger::error("Device does not support video capture");
+    const uint32_t capabilities = (cap.capabilities & V4L2_CAP_DEVICE_CAPS)
+        ? cap.device_caps
+        : cap.capabilities;
+
+    if (!(capabilities & V4L2_CAP_VIDEO_CAPTURE)) {
+        Logger::error("Device does not support single-planar video capture");
         return false;
     }
-    
-    if (!(cap.capabilities & V4L2_CAP_STREAMING)) {
-        Logger::error("Device does not support streaming");
+
+    if (!(capabilities & V4L2_CAP_STREAMING)) {
+        Logger::error("Device does not support V4L2 streaming I/O");
         return false;
     }
     
@@ -441,24 +584,18 @@ std::unique_ptr<VideoFrame> VideoCapture::convert_frame(const void* buffer, size
     if (!buffer || buffer_size == 0) {
         return nullptr;
     }
-    
-    // Create YUV420 frame
-    size_t y_size = actual_width_ * actual_height_;
-    size_t uv_size = y_size / 4;
-    size_t total_size = y_size + uv_size + uv_size;
-    
-    if (buffer_size < total_size) {
-        Logger::warn("Frame buffer too small");
+
+    auto frame = std::make_unique<VideoFrame>(actual_width_, actual_height_,
+                                              V4L2_PIX_FMT_YUV420, 0, frame_sequence_++);
+    std::string error;
+    if (!convert_v4l2_to_yuv420(static_cast<uint32_t>(actual_pixel_format_),
+                                actual_width_, actual_height_,
+                                negotiated_format_.bytesperline,
+                                static_cast<const uint8_t*>(buffer), buffer_size,
+                                frame->data, error)) {
+        Logger::warn("V4L2 frame conversion failed: " + error);
         return nullptr;
     }
-    
-    auto frame = std::make_unique<VideoFrame>(actual_width_, actual_height_, 
-                                            actual_pixel_format_, 0, frame_sequence_++);
-    frame->data.resize(total_size);
-    
-    // Copy data
-    memcpy(frame->data.data(), buffer, total_size);
-    
     return frame;
 }
 
@@ -474,23 +611,18 @@ bool VideoCapture::apply_cscorrection(VideoFrame& frame) {
 }
 
 bool VideoCapture::set_input_format() {
-    // Check if the requested input format is supported
     if (!is_input_format_supported(config_.input_format)) {
-        Logger::warn("Input format " + config_.input_format + " not supported, using auto-detection");
+        Logger::warn("Input format preference '" + config_.input_format +
+                     "' is not supported; attempting automatic V4L2 format selection");
         return false;
     }
-    
-    // For USB UVC cameras, the format is typically set by the camera itself
-    // We just configure our V4L2 capture to expect the right format
-    Logger::info("Input format configured: " + config_.input_format);
+    Logger::info("Camera input format preference: " + config_.input_format);
     return true;
 }
 
 bool VideoCapture::is_input_format_supported(const std::string& format) {
-    if (format == "auto" || format == "mjpeg" || format == "h264" || format == "raw") {
-        return true;
-    }
-    return false;
+    // H.264 capture requires a decoder/parser stage which is not implemented.
+    return format == "auto" || format == "mjpeg" || format == "raw";
 }
 
 std::unique_ptr<VideoFrame> VideoCapture::process_mjpeg_input(const void* buffer, size_t buffer_size) {
