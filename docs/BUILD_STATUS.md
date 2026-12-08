@@ -288,3 +288,16 @@ The release/package implementation is being developed on [feature/release-packag
 - Service: `packaging/fpv-streamer.service`
 
 The normal build workflow also runs package smoke builds on both architectures. This branch has not yet passed its exact-head CI. No release tag or public package release has been created. See [RELEASING.md](RELEASING.md).
+
+
+## Release packaging and end-to-end verification — 2026-12-08
+
+- PR: [#31 release/package workflow](https://github.com/wildblue/wbstreamingserver/pull/31).
+- Exact pre-correction head: `88fc197a038810cd19471eb6b816e73cc8616e57`.
+- Exact-head CI: [run #191](https://github.com/wildblue/wbstreamingserver/actions/runs/47992736207), x86_64 and aarch64 both passed.
+- Both jobs passed CMake configure/build, CTest, DEB/RPM build and metadata checks, clean install, upgrade/config preservation and uninstall checks, CLI smoke, H.264 RTP/UDP receiver decode, H.265 RTP/UDP receiver decode, deterministic RTP loss/duplication/reordering/jitter receiver session, and artifact upload.
+- Package artifacts inspected: `wbstreamingserver_0.0.1_amd64.deb`, `wbstreamingserver-0.0.1-1.x86_64.rpm`, `wbstreamingserver_0.0.1_arm64.deb`, and `wbstreamingserver-0.0.1-1.aarch64.rpm`. DEB dependencies include glibc >= 2.38 and Ubuntu 24.04 FFmpeg/OpenCV runtime package names. RPM install/upgrade was exercised on Ubuntu 24.04 with RPM tooling; Fedora/RHEL host compatibility is not yet qualified.
+- Artifacts are temporary CI artifacts, not published release assets. No tag or GitHub Release exists yet.
+- A follow-up correction changes release workflow concurrency and manual-dispatch behavior. Run #191 does not validate that new workflow revision; verify the new PR head and run before merge.
+
+Validation boundaries: hosted CI does not prove physical camera operation, WFB-NG/RF interoperability, board-specific hardware encoders, A733 NPU operation, production management security, or long-run soak reliability. Recording and low-light enhancement remain unimplemented; see issues #29 and #32.
