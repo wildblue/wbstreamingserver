@@ -1,5 +1,5 @@
 #include "recording/video_recorder.h"
-#include "utils/logger.h"
+#include "utils/utils.h"
 
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
