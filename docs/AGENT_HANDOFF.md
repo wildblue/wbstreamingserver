@@ -415,3 +415,8 @@ This section supersedes earlier branch, PR, build and release status in this fil
 - Current CI proves hosted x86_64/aarch64 compilation and deterministic software-encode RTP/UDP decode only.
 - Physical V4L2 camera, WFB-NG/RF interoperability, hardware encoders, A733 NPU, production management authentication/CSRF, long-run soak, and real recording remain unverified or unimplemented.
 - Do not label the software production-ready. Keep v0.0.1 experimental until blockers are closed and target-hardware acceptance is recorded.
+
+
+### Release workflow dispatch correction — 2026-12-08
+
+A workflow-generated tag is pushed using `GITHUB_TOKEN`. GitHub suppresses follow-on workflow runs caused by events generated with that token (except explicit workflow/repository dispatch events). Therefore manual dispatch must continue through its own build and publish jobs; do not make those jobs conditional on a tag-push event. Directly pushed tags still run the same workflow normally. Release concurrency is serialized globally to avoid simultaneous release publication.
