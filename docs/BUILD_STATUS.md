@@ -224,3 +224,35 @@ Mainline run [#177](https://github.com/wildblue/wbstreamingserver/actions/runs/4
 - Authentication/session management, CSRF, TLS/reverse-proxy policy and independent threat-model review remain open; management stays localhost-only.
 - Hardware encoder backends remain disabled/unvalidated. Hosted aarch64 is not board qualification.
 - The first scheduled nightly execution from main has not yet been confirmed.
+
+
+## Latest mainline evidence — 8 December 2026
+
+**Main commit:** `69a1ad30721b346464c82087cf14e9bc7b0e2c87`  
+**Actions:** [run #181](https://github.com/wildblue/wbstreamingserver/actions/runs/47950482675) — completed successfully.
+
+Both native architecture jobs (x86_64 on Ubuntu 24.04 and aarch64 on Ubuntu 24.04 ARM) passed every step:
+
+1. Dependency installation and compiler-cache restore.
+2. CMake configure and full compile, including packetizer/security/pixel-converter test binaries.
+3. All CTests.
+4. CLI help smoke test.
+5. Actual-server H.264 RTP/UDP receiver decode.
+6. Actual-server H.265 RTP/UDP receiver decode.
+7. Eight-second deterministic RTP impairment receiver session.
+8. Test diagnostics, compiler-cache statistics, build artifacts and job summaries.
+
+This is strong hosted Linux userspace evidence. It does not qualify physical camera capture, A733 NPU, hardware encoding, WFB-NG/RF, management API public exposure or long-duration reliability.
+
+## Linux release/package workflow — development branch
+
+The release/package implementation is being developed on [feature/release-packaging-roadmap](https://github.com/wildblue/wbstreamingserver/tree/feature/release-packaging-roadmap).
+
+- Workflow: `.github/workflows/release-packages.yml`
+- Initial version: `v0.0.1`
+- Package targets: amd64 + arm64
+- Package formats: DEB + RPM
+- Build script: `packaging/build-linux-packages.sh`
+- Service: `packaging/fpv-streamer.service`
+
+The normal build workflow also runs package smoke builds on both architectures. This branch has not yet passed its exact-head CI. No release tag or public package release has been created. See [RELEASING.md](RELEASING.md).
