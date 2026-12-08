@@ -254,3 +254,44 @@ The owner explicitly authorized merging completed, qualified work. That authoriz
 - Software H.265 RTP decode does not prove hardware HEVC.
 - Synthetic V4L2 conversion tests do not prove physical camera capture.
 - Record exact commit, run, architecture, active step and failed/skipped/pending status in every handoff.
+
+
+## Latest mainline handoff — 2026-12-08 (after PR #27)
+
+### Integrated state
+
+- Current main commit: `ffb558066b5f08c8b8d5672cf32af7d11ec57c97`.
+- Merged implementation PRs: #1, #7, #10, #12, #14, #13, #23, #24, #26 and #27. Documentation ledger PR #25 is also merged.
+- PR #24 integrates deterministic RTP impairment tests; exact-head run #172 passed both architectures.
+- PR #26 integrates loopback web containment and strict HTTP parser/method tests; exact-head run #176 passed both architectures.
+- PR #27 integrates single-planar V4L2 capture hardening and synthetic pixel conversion tests; exact-head run #178 passed both architectures.
+- Mainline run #177 passed after the security merge. Mainline run #179 is validating PR #27; at handoff x86_64 is in CTest and aarch64 is compiling. Verify final result before reporting mainline post-merge success.
+
+### Closed superseded PRs
+
+- PR #2 → #7
+- PR #3/#4/#11 → #27
+- PR #5/#8/#9 → #26
+- PR #6 → #13
+- PR #15 → #23
+- PR #22 → #24
+
+The replacements are integrated; the old branches were closed with successor links.
+
+### Remaining engineering queue
+
+1. **Issue #16:** extend beyond the eight-second impairment test with long-duration soak, receiver behavior/recovery semantics and realistic RF tests.
+2. **Issue #17:** implement and verify upstream WFB-NG interoperability only after interface and GPL boundary are settled.
+3. **Issue #18:** qualify a real V4L2 camera on a named device/kernel; no physical camera has been tested.
+4. **Issue #19:** implement authentication/session handling, CSRF and a safe deployment/TLS model; web management remains localhost-only.
+5. **Issue #20:** define and qualify real hardware encoder backends on named boards. Placeholder paths remain disabled.
+6. **Issue #21:** complete reproducible packaging, upgrade and rollback procedures.
+
+### Current boundaries
+
+- RTP/UDP is not WFB-NG.
+- Eight-second synthetic packet impairment is not RF or long-run validation.
+- Synthetic pixel conversion is not physical camera qualification.
+- Software H.265 is not hardware HEVC.
+- Web parser hardening is not authentication/CSRF.
+- Do not publish a release or claim production readiness while Critical blockers remain open.
