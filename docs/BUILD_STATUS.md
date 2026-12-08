@@ -191,3 +191,36 @@ The original stacked PR #22 conflicts with current mainline history. A clean int
 - Physical V4L2 cameras, multi-planar capture, long-duration soak, real RF, WFB-NG interoperability, authentication/CSRF/TLS and hardware encoders remain unverified or unimplemented.
 - The nightly schedule is now eligible to run from the default branch because PR #1 is merged. Verify the first scheduled run before treating the heartbeat as operational.
 - Older statements above saying no merge to main occurred or that HEVC validation was still running are historical snapshots; this section is the current ledger.
+
+
+## Mainline update after security and V4L2 integration — 2026-12-08
+
+**Current main commit:** `ffb558066b5f08c8b8d5672cf32af7d11ec57c97`.
+
+The following additional qualified work is now merged:
+
+| PR | Integrated scope | Exact-head evidence |
+|---|---|---|
+| [#24](https://github.com/wildblue/wbstreamingserver/pull/24) | Deterministic RTP loss/duplication/reordering/jitter proxy, sequence/AU diagnostics and eight-second impaired receiver test | [Run #172](https://github.com/wildblue/wbstreamingserver/actions/runs/47948555396), exact head `dc3d4ec0bd60896f3cbb65389d2c7e573f2d1678`; x86_64 + aarch64 passed |
+| [#26](https://github.com/wildblue/wbstreamingserver/pull/26) | Loopback-only web-management containment, strict HTTP parsing/URL decoding, route-method checks and security CTest | [Run #176](https://github.com/wildblue/wbstreamingserver/actions/runs/47949283373), exact head `096795ef6b77c71905b0ef473a9c90840d0e4c76`; x86_64 + aarch64 passed |
+| [#27](https://github.com/wildblue/wbstreamingserver/pull/27) | Single-planar V4L2 capture lifecycle hardening and stride-aware YUV420/YVU420, NV12/NV21, YUYV/UYVY, RGB/BGR and MJPEG/JPEG conversion | [Run #178](https://github.com/wildblue/wbstreamingserver/actions/runs/47949800233), exact head `51e2203aa9067db9fc2c5c66870ce99f884e43ee`; x86_64 + aarch64 passed |
+
+Mainline run [#177](https://github.com/wildblue/wbstreamingserver/actions/runs/47949567048) passed after the security merge. Mainline run [#179](https://github.com/wildblue/wbstreamingserver/actions/runs/47950123804) is validating the V4L2 merge; at this update x86_64 is running the CTest suite and aarch64 is compiling. Do not claim #179 complete until its final conclusion is success.
+
+### Current integrated test coverage
+
+- H.264 and HEVC packetizer unit tests.
+- Web-management security/parser regression tests.
+- Synthetic V4L2 pixel-format conversion tests.
+- Actual-server H.264 and H.265 RTP/UDP receiver decode.
+- Eight-second deterministic impaired H.264 RTP/UDP receiver session.
+- x86_64 and aarch64 builds, CLI smoke tests, diagnostics and binary artifacts.
+
+### Remaining validation boundaries
+
+- No physical camera/device qualification, multi-planar capture or compressed H.264 camera-input support.
+- No long-duration soak, real RF, retransmission, FEC or production receiver recovery.
+- No WFB-NG interoperability or radio telemetry.
+- Authentication/session management, CSRF, TLS/reverse-proxy policy and independent threat-model review remain open; management stays localhost-only.
+- Hardware encoder backends remain disabled/unvalidated. Hosted aarch64 is not board qualification.
+- The first scheduled nightly execution from main has not yet been confirmed.
