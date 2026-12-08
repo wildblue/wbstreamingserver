@@ -3,6 +3,7 @@
 #include <iostream>
 #include <chrono>
 #include <sstream>
+#include <utility>
 
 namespace fpv_streamer {
 
