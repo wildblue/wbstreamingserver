@@ -99,7 +99,7 @@ fi
 exit 0
 EOF
 chmod 0755 "$DEBIAN/preinst" "$DEBIAN/postinst" "$DEBIAN/prerm" "$DEBIAN/postrm"
-dpkg-deb --build --root-owner-group "$ROOT" "$OUTPUT_DIR/\${PACKAGE}_\${VERSION}_\${DEB_ARCH}.deb"
+dpkg-deb --build --root-owner-group "$ROOT" "$OUTPUT_DIR/${PACKAGE}_${VERSION}_${DEB_ARCH}.deb"
 
 RPM_TOP="$WORK/rpmbuild"
 mkdir -p "$RPM_TOP"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
@@ -141,6 +141,6 @@ rpmbuild -bb --define "_topdir $RPM_TOP" --define "_version $VERSION" --define "
 find "$RPM_TOP/RPMS" -type f -name '*.rpm' -exec cp {} "$OUTPUT_DIR/" \;
 shopt -s nullglob
 rpms=("$OUTPUT_DIR"/*.rpm)
-[[ \${#rpms[@]} -eq 1 ]] || { echo "RPM build did not produce exactly one package" >&2; exit 1; }
+[[ ${#rpms[@]} -eq 1 ]] || { echo "RPM build did not produce exactly one package" >&2; exit 1; }
 echo "Created:"
 ls -lh "$OUTPUT_DIR"
