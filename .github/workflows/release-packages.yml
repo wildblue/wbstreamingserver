@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-linux-${{ github.ref }}
+  group: release-linux
   cancel-in-progress: false
 
 jobs:
@@ -79,9 +79,13 @@ jobs:
             echo "- Version: $TAG"
             echo "- Main commit: $EVENT_SHA"
             echo "- Source is an ancestor of origin/main."
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "- Created tag $TAG. The tag-push event starts the release build in a separate run."
+          fi
           } >> "$GITHUB_STEP_SUMMARY"
 
   build:
+    if: github.event_name == 'push'
     name: Build packages (${{ matrix.arch }})
     needs: prepare
     strategy:
@@ -180,6 +184,7 @@ jobs:
           retention-days: 30
 
   publish:
+    if: github.event_name == 'push'
     name: Publish GitHub Release
     needs: [prepare, build]
     runs-on: ubuntu-24.04
