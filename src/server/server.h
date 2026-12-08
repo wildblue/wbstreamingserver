@@ -8,6 +8,7 @@
 #include "config/config_manager.h"
 #include "video/capture.h"
 #include "video/encoder.h"
+#include "recording/video_recorder.h"
 #include "video/compression.h"
 #include "streaming/stream_manager.h"
 #include "detection/detection.h"
@@ -50,6 +51,8 @@ private:
     // Core components
     std::unique_ptr<VideoCapture> video_capture_;
     std::unique_ptr<VideoEncoder> video_encoder_;
+    std::unique_ptr<VideoRecorder> video_recorder_;
+    std::string recording_start_error_;
     std::unique_ptr<CompressionEngine> compression_engine_;
     std::unique_ptr<StreamManager> stream_manager_;
     
