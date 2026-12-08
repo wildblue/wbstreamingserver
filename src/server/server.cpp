@@ -118,6 +118,16 @@ std::string Server::get_status() const {
     status << "Motion Detection: " << (config_.get_detection_config().enable_motion_detection ? "Enabled" : "Disabled") << "\n";
     status << "Object Detection: " << (config_.get_detection_config().enable_object_detection ? "Enabled" : "Disabled") << "\n";
     status << "Recording: " << (config_.get_recording_config().enable_recording ? "Enabled" : "Disabled") << "\n";
+    if (video_recorder_) {
+        status << "Recorder Healthy: " << (video_recorder_->is_healthy() ? "Yes" : "No") << "\n";
+        status << "Recorder Frames Written: " << video_recorder_->get_frames_written() << "\n";
+        status << "Recorder Frames Dropped: " << video_recorder_->get_frames_dropped() << "\n";
+        status << "Recorder Bytes Written: " << video_recorder_->get_bytes_written() << "\n";
+        const std::string recorder_error = video_recorder_->get_last_error();
+        if (!recorder_error.empty()) status << "Recorder Error: " << recorder_error << "\n";
+    } else if (config_.get_recording_config().enable_recording) {
+        status << "Recorder: Unavailable (" << recording_start_error_ << ")\n";
+    }
     
     return status.str();
 }
@@ -263,11 +273,18 @@ void Server::frame_processing_thread() {
             auto encoded_frame = video_encoder_->encode_frame(*frame);
             if (!encoded_frame || encoded_frame->data.empty()) {
                 Logger::warn("Video encoder produced no output");
-            } else if (stream_manager_ && stream_manager_->is_connected()) {
-                if (stream_manager_->send_frame(*encoded_frame)) {
-                    frames_streamed_.fetch_add(1);
-                } else {
-                    Logger::warn("Failed to transmit encoded frame");
+            } else {
+                if (stream_manager_ && stream_manager_->is_connected()) {
+                    if (stream_manager_->send_frame(*encoded_frame)) {
+                        frames_streamed_.fetch_add(1);
+                    } else {
+                        Logger::warn("Failed to transmit encoded frame");
+                    }
+                }
+                // Enqueue after the synchronous stream send. The recorder owns
+                // the packet from here and performs all disk I/O on its worker.
+                if (video_recorder_) {
+                    video_recorder_->enqueue(std::move(*encoded_frame));
                 }
             }
 
