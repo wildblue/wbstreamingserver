@@ -69,7 +69,7 @@ optional low-light enhancement (CPU reference / A733 NPU backend)
 encoder -> RTP/UDP stream
 ```
 
-This is a target architecture, not current functionality. Keep the raw path available so enhancement artifacts never destroy source evidence. The model backend must be optional and capability-detected; a missing or incompatible NPU runtime must fall back to CPU or bypass without preventing capture/streaming. Avoid copying proprietary NPU runtime binaries into the repository without explicit redistribution rights.
+This is a target architecture, not current functionality. The current server does not yet have a complete FFmpeg recording/muxing component; RecordingConfig and status text are not proof that files are written. Implement that separately under [Issue #32](https://github.com/wildblue/wbstreamingserver/issues/32). Keep the raw path available so enhancement artifacts never destroy source evidence. The model backend must be optional and capability-detected; a missing or incompatible NPU runtime must fall back to CPU or bypass without preventing capture/streaming. Avoid copying proprietary NPU runtime binaries into the repository without explicit redistribution rights.
 
 Acceptance must include paired raw/enhanced clips, reference-image quality scores where available, no-reference quality metrics, temporal flicker tests, end-to-end latency/FPS, memory and CPU/NPU utilization on a named A733 board. Hosted CI can test the CPU reference and mocked backend only.
 
