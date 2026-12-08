@@ -82,6 +82,12 @@ jobs:
           rpm -qp --info dist/*.rpm
           rpm -qp --requires dist/*.rpm
 
+      - name: Test DEB/RPM install and configuration-preserving upgrade
+        env:
+          PACKAGE_ARCH: ${{ matrix.package_arch }}
+          BUILD_DIR: build
+        run: sudo -E bash packaging/test-package-install.sh dist/*.deb dist/*.rpm
+
       - name: Upload package smoke-test artifacts
         if: success()
         uses: actions/upload-artifact@v4
