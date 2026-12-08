@@ -1,0 +1,105 @@
+# Development timeline and roadmap
+
+**Planning snapshot:** 8 December 2026  
+**Canonical source branch:** `main` (the repository's default branch; there is no `master` branch)  
+**Status rule:** dates are planning windows, not delivery promises. A task changes to Done only when its acceptance evidence is linked from [Build status](BUILD_STATUS.md) and its issue/PR is closed or merged.
+
+## At a glance
+
+| Lane | Current status | Next proof point |
+|---|---|---|
+| Core x86_64/aarch64 build and synthetic RTP streaming | <span style="color:green">Verified baseline</span> | Keep mainline CI green |
+| H.264 and H.265 RTP packetization | Verified on hosted runners | Board/receiver interoperability beyond FFmpeg loopback |
+| RTP impairment | Short deterministic loopback test integrated | Long soak, quantified receiver loss/recovery, RF test |
+| Linux packages and first release | In progress on [release branch](https://github.com/wildblue/wbstreamingserver/tree/feature/release-packaging-roadmap) | Exact-head package build/install/upgrade CI, then first qualified tag |
+| Low-light AI enhancement | Planned; [Issue #29](https://github.com/wildblue/wbstreamingserver/issues/29) | Model benchmark and CPU reference path |
+| Allwinner A733 NPU | Research required | Exact board image + matching VIPLite/VIP driver + measured inference |
+| Physical V4L2 cameras | Open: [#18](https://github.com/wildblue/wbstreamingserver/issues/18) | Capture/decode evidence on a named board and camera |
+| WFB-NG interoperability | Open: [#17](https://github.com/wildblue/wbstreamingserver/issues/17) | Actual upstream wfb_tx/wfb_rx interoperability |
+| Management API security | Open: [#19](https://github.com/wildblue/wbstreamingserver/issues/19) | Authentication, sessions, CSRF and deployment review |
+| Hardware encoder contract | Open: [#20](https://github.com/wildblue/wbstreamingserver/issues/20) | Real backend qualification on a named board |
+
+## Visual timeline
+
+The Gantt chart is a planning view. "Verified baseline" tasks are historical evidence; future dates are target windows and move when hardware, licensing, or CI blockers demand it.
+
+```mermaid
+gantt
+    title wildblue FPV Streamer — engineering roadmap
+    dateFormat YYYY-MM-DD
+    axisFormat %d %b
+    section Verified baseline
+    x86_64 + aarch64 build and CTest       :done, core, 2026-12-07, 2d
+    H.264 / H.265 RTP receiver decode      :done, rtp, 2026-12-07, 2d
+    Deterministic impairment CI            :done, impair, 2026-12-08, 1d
+    section Release engineering
+    DEB + RPM packaging workflow           :active, packages, 2026-12-08, 3d
+    Package install / upgrade smoke tests  :pkgtest, after packages, 3d
+    First v0.0.1 release qualification     :milestone, rel, 2026-12-14, 0d
+    section AI low-light enhancement
+    Model and dataset benchmark            :model, 2026-12-09, 6d
+    CPU reference and frame-stage API      :cpuai, after model, 6d
+    A733 VIPLite runtime compatibility    :npu, 2026-12-15, 8d
+    A733 NPU inference / temporal tests    :npurun, after npu, 8d
+    section Hardware and transport
+    Physical V4L2 camera qualification     :camera, 2026-12-14, 8d
+    WFB-NG interoperability                 :wfb, 2026-12-14, 10d
+    Hardware encoder contract / board test:hwenc, 2026-12-16, 10d
+    RTP long soak and RF validation        :soak, 2026-12-16, 10d
+    section Security and product readiness
+    Auth, sessions and CSRF                 :security, 2026-12-14, 10d
+    Install / upgrade / rollback hardening :upgrade, 2026-12-17, 8d
+    Release-readiness review                :milestone, ready, 2027-01-05, 0d
+```
+
+## Delivery sequence
+
+### 8–14 December — release foundation
+
+- [x] Establish multi-architecture mainline build and synthetic RTP decode gates.
+- [x] Merge the short deterministic RTP impairment harness.
+- [ ] Build DEB packages for Debian/Ubuntu and RPM packages for Fedora/RHEL on native amd64 and arm64 runners.
+- [ ] Validate package metadata, runtime dependencies, service unit, configuration preservation and checksums.
+- [ ] Run clean install, upgrade and uninstall tests in disposable containers/VMs.
+- [ ] Publish `v0.0.1` only after the package workflow is green on the exact main commit and the release notes clearly state unsupported hardware/security features.
+
+### 15–21 December — low-light and hardware discovery
+
+- [ ] Compare candidate low-light models on a disclosed dataset; measure image quality, model size and CPU latency.
+- [ ] Define a frame-processing stage before encoding, with raw and enhanced recording choices.
+- [ ] Identify the exact A733 board image, kernel NPU driver and VIPLite userspace runtime; verify their ABI match.
+- [ ] Prepare physical-camera and hardware-encoder test procedures.
+- [ ] Continue WFB-NG integration and licensing review separately from ordinary RTP/UDP.
+
+### 22 December–4 January — hardware-backed proof
+
+- [ ] Implement the optional A733 NPU adapter only after the runtime contract is verified.
+- [ ] Measure inference latency, sustained FPS, memory, CPU/NPU load and temporal flicker on actual hardware.
+- [ ] Complete physical V4L2 camera and hardware encoder qualification where hardware is available.
+- [ ] Add long-duration transport tests and real RF interoperability evidence.
+- [ ] Complete management API authentication, session expiry, CSRF and deployment review.
+
+### 5–12 January — release-readiness review
+
+- [ ] Re-run clean-install, upgrade, rollback and uninstall tests on both supported package architectures.
+- [ ] Re-run mainline tests and inspect all release assets/checksums.
+- [ ] Review open Critical/High blockers and decide whether the release scope must remain explicitly experimental.
+- [ ] Publish only the capabilities supported by evidence; keep unqualified hardware and NPU features opt-in/experimental.
+
+## Dependencies and stop conditions
+
+- **A733 NPU:** hosted CI cannot prove NPU functionality. A named A733 board, compatible kernel driver, matching VIPLite runtime and vendor toolchain are required. Do not copy proprietary SDK binaries into this repository without redistribution permission.
+- **Night enhancement:** an enhancement model can amplify noise, create halos or introduce temporal flicker. Keep raw frames available and make the transform opt-in until clip-level tests pass.
+- **Packages:** compiling a binary is not the same as a successful package install. Dependencies, system user, service permissions, config preservation, upgrades and rollback need their own tests.
+- **Security:** the management interface remains loopback-only until authentication and CSRF gates pass.
+- **Transport:** RTP/UDP is not WFB-NG. Short synthetic impairment tests are not RF qualification or a long-duration soak.
+
+## Related project records
+
+- [Task queue: GitHub Issues #16–#21 and #29](https://github.com/wildblue/wbstreamingserver/issues)
+- [Release workflow](../.github/workflows/release-packages.yml)
+- [Release and package guide](RELEASING.md)
+- [Architecture and data path](ARCHITECTURE.md)
+- [Build/test evidence](BUILD_STATUS.md)
+- [Blocking issue register](BLOCKING_ISSUES.md)
+- [Multi-agent coordination](AGENT_COORDINATION.md)
