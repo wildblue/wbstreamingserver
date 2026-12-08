@@ -23,17 +23,23 @@ struct EncodedFrame {
     std::vector<uint8_t> data;
     int codec_type; // AVMEDIA_TYPE_VIDEO
     uint64_t timestamp; // 90 kHz RTP clock ticks after VideoEncoder processing
+    AVCodecID codec_id;
+    int64_t pts_90k;
+    int64_t dts_90k;
+    int64_t duration_90k;
     uint32_t sequence;
     bool is_keyframe;
     int quality;
     size_t original_size;
     
     EncodedFrame() 
-        : codec_type(AVMEDIA_TYPE_VIDEO), timestamp(0), sequence(0), 
+        : codec_type(AVMEDIA_TYPE_VIDEO), timestamp(0), codec_id(AV_CODEC_ID_NONE),
+          pts_90k(AV_NOPTS_VALUE), dts_90k(AV_NOPTS_VALUE), duration_90k(0), sequence(0),
           is_keyframe(false), quality(80), original_size(0) {}
     
     EncodedFrame(int codec, uint64_t ts, uint32_t seq, bool keyframe) 
-        : codec_type(codec), timestamp(ts), sequence(seq), 
+        : codec_type(codec), timestamp(ts), codec_id(AV_CODEC_ID_NONE),
+          pts_90k(AV_NOPTS_VALUE), dts_90k(AV_NOPTS_VALUE), duration_90k(0), sequence(seq),
           is_keyframe(keyframe), quality(80), original_size(0) {}
 };
 
