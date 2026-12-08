@@ -34,3 +34,8 @@ Older reports in this folder predate the current verification policy. They are r
 - [V4L2 format support](V4L2_FORMAT_SUPPORT.md)
 - [Platform support research](PLATFORM_SUPPORT.md)
 - [RTP/UDP transport](RTP_TRANSPORT.md)
+
+
+## Recording design
+
+- [Recording pipeline design](RECORDING_PIPELINE_DESIGN.md) — current source path, FFmpeg muxing, bounded queue, timestamp contract, raw/processed frame semantics and test plan (Issue #32).
