@@ -1,65 +1,80 @@
 # wildblue FPV Streamer
 
-An in-development C++ video streaming server for Linux systems, with FPV use as the long-term target.
+An in-development C++ video streaming server for Linux systems, with FPV use as the long-term target. This README describes verified behavior separately from planned features.
 
-**Current priority: make a real video stream work end to end.** The project previously contained broad feature descriptions that exceeded what had actually been implemented and tested. This README intentionally describes only the current verified state.
+## Current status — 8 December 2026
 
-## Current status (2026-12-07)
+<badge>Verified hosted baseline</badge>
 
-- [x] CMake configure and compile on x86_64 Linux.
-- [x] CMake configure and compile on aarch64 Linux.
-- [x] CLI help smoke test on both architectures.
-- [ ] Automated synthetic-source → encoder → UDP → receiver decode test.
-- [ ] Physical V4L2 camera → receiver playback validation.
-- [ ] WFB-ng interoperability.
-- [ ] Production hardware encoder validation on a named board.
+- [x] Native x86_64 and aarch64 CMake builds.
+- [x] CTest suites for RTP packetizers, V4L2 pixel conversion, web request/security regressions and RTP impairment accounting.
+- [x] Actual server → FFmpeg software encoder → H.264 RTP/UDP → FFmpeg receiver decode.
+- [x] Actual server → FFmpeg software encoder → H.265 RTP/UDP → FFmpeg receiver decode.
+- [x] Eight-second deterministic RTP impairment session with injected loss, duplication, reordering and jitter.
+- [x] CI artifacts and diagnostic logs on both architectures.
+- [ ] Physical V4L2 camera qualification.
+- [ ] WFB-NG interoperability and real RF validation.
+- [ ] Hardware encoder qualification on a named board.
+- [ ] Authentication/session/CSRF completion for the management API.
+- [ ] Validated package install/upgrade/rollback and first public release.
+- [ ] Low-light AI enhancement and A733 NPU inference.
 
-Latest verified CI: [run #13](https://github.com/wildblue/wbstreamingserver/actions/runs/47758123723), commit 2c4d7842fdc9463a0d3f34b83374cd78f10b101d. Both build jobs passed. This is compile and CLI evidence, not proof of streaming.
+Latest mainline CI: [run #181](https://github.com/wildblue/wbstreamingserver/actions/runs/47950482675), exact commit `69a1ad30721b346464c82087cf14e9bc7b0e2c87`. Both x86_64 and aarch64 passed dependency installation, configure, compilation, all CTests, CLI smoke test, H.264/H.265 receiver decode, the impaired RTP receiver test, diagnostics and build artifact uploads.
 
-## What exists today
+## What is currently implemented
 
-The codebase contains a C++ server, configuration, V4L2 capture and sample-image fallback, FFmpeg software-encoding path, UDP send path, optional image-processing/detection modules, and a web management subsystem. The core capture loop and stream setup have recently received bring-up fixes. Runtime behavior still needs end-to-end validation.
+The repository contains a C++ server, V4L2 single-planar capture and pixel conversion, sample-image fallback, FFmpeg software encoding, H.264/H.265 RTP packetization over ordinary UDP, a loopback-only web-management subsystem with parser hardening, and CI integration tests.
 
-**Important limitations:**
-- Current video transport is ordinary UDP, not WFB-ng.
-- Legacy custom packet/FEC code is not proof of WFB-ng compatibility.
-- Placeholder hardware encoder paths are disabled; use the FFmpeg software path for the current baseline.
-- Latency, throughput, supported boards/codecs, detection training, recording, and full web-management claims are not yet established by reproducible tests.
+**Important boundaries:**
 
-## Build (Ubuntu / Debian)
+- RTP/UDP is ordinary IP transport; it is not WFB-NG.
+- The impairment test is a short deterministic loopback test, not retransmission/FEC, long-duration soak, receiver recovery or RF qualification.
+- Hosted aarch64 CI is not validation of a specific ARM board.
+- Hardware encoder paths are not qualified; software FFmpeg is the verified baseline.
+- Physical cameras, multi-planar V4L2, compressed H.264 camera input and board-specific media stacks remain open.
+- Web management must remain localhost-only until authentication, sessions, CSRF and deployment security are complete.
+- Recording and low-light enhancement are not yet qualified product features.
 
-~~~bash
+## Build from source (Ubuntu / Debian)
+
+```bash
 sudo apt-get update
-sudo apt-get install -y build-essential cmake ninja-build pkg-config \
+sudo apt-get install -y build-essential cmake ninja-build pkg-config ffmpeg \
   libv4l-dev libavcodec-dev libavformat-dev libavutil-dev \
   libswscale-dev libjson-c-dev libopencv-dev
 
 git clone https://github.com/wildblue/wbstreamingserver.git
 cd wbstreamingserver
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build --target fpv-streamer --parallel
+cmake --build build --parallel 2
+ctest --test-dir build --output-on-failure
 ./build/fpv-streamer --help
-~~~
+```
 
-## Documentation
+## Packages and releases
 
-Start at **[docs/INDEX.md](docs/INDEX.md)**.
+The project is adding native DEB and RPM packages for amd64 and arm64. The first intended version is **v0.0.1**. The release workflow and package install/upgrade checks are still under review; no first release is published yet.
 
-Especially useful:
+See [Linux package and release guide](docs/RELEASING.md) and the [visual development timeline](docs/ROADMAP_TIMELINE.md).
+
+## Planned low-light AI enhancement
+
+[Issue #29](https://github.com/wildblue/wbstreamingserver/issues/29) tracks an optional low-light enhancement stage shared by the streaming and recording paths. The plan is to retain original frames, benchmark a compact model, provide a CPU reference implementation, and add an Allwinner A733 VIP9000/VIPLite backend only after matching board runtime and kernel-driver compatibility is proven. This feature is planned, not implemented.
+
+## Documentation and development
+
+Start at [docs/INDEX.md](docs/INDEX.md).
+
 - [Human user guide](docs/USER_GUIDE.md)
-- [Facts, gaps and feature claims](docs/FACTS_AND_GAPS.md)
-- [Current build status and evidence](docs/BUILD_STATUS.md)
+- [Architecture and data path](docs/ARCHITECTURE.md)
+- [Build/test evidence](docs/BUILD_STATUS.md)
+- [Visual roadmap and timeline](docs/ROADMAP_TIMELINE.md)
+- [Release and package guide](docs/RELEASING.md)
+- [Blocking issues](docs/BLOCKING_ISSUES.md)
 - [AI agent handoff](docs/AGENT_HANDOFF.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Governance and authorization](docs/GOVERNANCE.md)
-- [Four-week development plan](docs/DEVELOPMENT_PLAN.md)
-- [Contribution workflow](docs/CONTRIBUTING.md)
+- [Multi-agent coordination](docs/AGENT_COORDINATION.md)
 
-## Development
-
-The integration work is currently tracked in [PR #1](https://github.com/wildblue/wbstreamingserver/pull/1). Work on independent tasks in dedicated branches and integrate through pull requests. Do not merge to the default branch or publish releases without the repository owner's approval.
-
-The first product acceptance gate is simple and strict: the server emits valid encoded frames and a separate receiver successfully decodes them. A green compiler alone is not enough.
+The default branch is `main` (not `master`). Work proceeds through dedicated issue-linked branches and pull requests. A green build is necessary but does not by itself establish production readiness.
 
 ## License
 
