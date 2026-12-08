@@ -12,7 +12,9 @@
 | H.264 and H.265 RTP packetization | Verified on hosted runners | Board/receiver interoperability beyond FFmpeg loopback |
 | RTP impairment | Short deterministic loopback test integrated | Long soak, quantified receiver loss/recovery, RF test |
 | Linux packages and first release | In progress on [release branch](https://github.com/wildblue/wbstreamingserver/tree/feature/release-packaging-roadmap) | Exact-head package build/install/upgrade CI, then first qualified tag |
-| Low-light AI enhancement | Planned; [Issue #29](https://github.com/wildblue/wbstreamingserver/issues/29) and parallel model benchmark [#30](https://github.com/wildblue/wbstreamingserver/issues/30) | Model benchmark and CPU reference path |
+| Low-light AI enhancement | Planned; [Issue #29](https://github.com/wildblue/wbstreamingserver/issues/29) | Model benchmark and CPU reference path |
+| Video recording pipeline | Not implemented; [Issue #32](https://github.com/wildblue/wbstreamingserver/issues/32) | Timestamped file output, rotation, queue/backpressure and raw/enhanced fan-out |
+| Low-light model benchmark | Parallel research; [Issue #30](https://github.com/wildblue/wbstreamingserver/issues/30) | Model/licence/dataset recommendation and CPU benchmark protocol |
 | Allwinner A733 NPU | Research required | Exact board image + matching VIPLite/VIP driver + measured inference |
 | Physical V4L2 cameras | Open: [#18](https://github.com/wildblue/wbstreamingserver/issues/18) | Capture/decode evidence on a named board and camera |
 | WFB-NG interoperability | Open: [#17](https://github.com/wildblue/wbstreamingserver/issues/17) | Actual upstream wfb_tx/wfb_rx interoperability |
@@ -66,6 +68,7 @@ gantt
 ### 15–21 December — low-light and hardware discovery
 
 - [ ] Compare candidate low-light models on a disclosed dataset; measure image quality, model size and CPU latency.
+- [ ] Implement a real timestamped recording path and define raw/enhanced frame fan-out (#32).
 - [ ] Define a frame-processing stage before encoding, with raw and enhanced recording choices.
 - [ ] Identify the exact A733 board image, kernel NPU driver and VIPLite userspace runtime; verify their ABI match.
 - [ ] Prepare physical-camera and hardware-encoder test procedures.
@@ -96,7 +99,7 @@ gantt
 
 ## Related project records
 
-- [Task queue: GitHub Issues #16–#21 and #29–#30](https://github.com/wildblue/wbstreamingserver/issues)
+- [Task queue: GitHub Issues #16–#21 and #29–#30, #32](https://github.com/wildblue/wbstreamingserver/issues)
 - [Release workflow](../.github/workflows/release-packages.yml)
 - [Release and package guide](RELEASING.md)
 - [Architecture and data path](ARCHITECTURE.md)
