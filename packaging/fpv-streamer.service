@@ -7,7 +7,6 @@ Wants=network.target
 Type=simple
 User=wbstreamer
 Group=wbstreamer
-SupplementaryGroups=video
 StateDirectory=wbstreamer
 UMask=0027
 ExecStart=/usr/bin/fpv-streamer --config /etc/wbstreamingserver.conf
