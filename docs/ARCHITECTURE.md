@@ -9,7 +9,7 @@ Camera (V4L2) or deterministic test source
 Frame capture / pixel format conversion
         |
         v
-Optional image processing and detection
+Optional image processing, detection and (planned) low-light enhancement
         |
         v
 Video encoder (software baseline; hardware backends later)
@@ -49,3 +49,26 @@ The first release gate is to prove this complete path, not to maximize the numbe
 - A small test harness connecting these interfaces without web UI or optional detection.
 
 Do not introduce a large abstraction framework before the end-to-end test establishes which contracts are actually needed. Propose interfaces first; keep initial contracts minimal.
+
+
+## Planned low-light enhancement and recording fan-out
+
+[Issue #29](https://github.com/wildblue/wbstreamingserver/issues/29) defines an optional low-light frame transform before encoding. The intended design is:
+
+```text
+V4L2 capture
+    |
+    +----> original/raw frame queue --------------------> raw recording (when enabled)
+    |
+    v
+optional low-light enhancement (CPU reference / A733 NPU backend)
+    |
+    +----> enhanced recording (when enabled)
+    |
+    v
+encoder -> RTP/UDP stream
+```
+
+This is a target architecture, not current functionality. Keep the raw path available so enhancement artifacts never destroy source evidence. The model backend must be optional and capability-detected; a missing or incompatible NPU runtime must fall back to CPU or bypass without preventing capture/streaming. Avoid copying proprietary NPU runtime binaries into the repository without explicit redistribution rights.
+
+Acceptance must include paired raw/enhanced clips, reference-image quality scores where available, no-reference quality metrics, temporal flicker tests, end-to-end latency/FPS, memory and CPU/NPU utilization on a named A733 board. Hosted CI can test the CPU reference and mocked backend only.
