@@ -142,6 +142,8 @@ private:
     int actual_height_;
     int actual_fps_;
     int actual_pixel_format_;
+    struct v4l2_pix_format negotiated_format_{};
+    std::vector<uint32_t> supported_pixel_formats_;
     
     // V4L2 buffers
     struct v4l2_buffer v4l2_buffers_[4];
