@@ -334,3 +334,41 @@ The replacements are integrated; the old branches were closed with successor lin
 
 The issue queue and handoff templates support parallel work, but this chat cannot create a separate ChatGPT session or launch an independent coding agent. A second agent can claim a non-overlapping issue (suggested: #17 WFB-NG research or #29 model benchmark) using the claim protocol in [AGENT_COORDINATION.md](AGENT_COORDINATION.md). Do not assign overlapping edits to the same files/interfaces.
 
+
+
+## Current continuation handoff — 8 December 2026
+
+### Verified mainline state
+
+- Default branch: `main`; exact current commit: `69a1ad30721b346464c82087cf14e9bc7b0e2c87`.
+- Latest main CI: [run #181](https://github.com/wildblue/wbstreamingserver/actions/runs/47950482675), completed successfully on x86_64 and aarch64.
+- Both jobs passed full CMake compilation, all CTests, CLI smoke, actual H.264 and H.265 RTP/UDP receiver decode, eight-second impairment test, diagnostics and artifacts.
+- Existing mainline integration includes PR #24 RTP impairment, #26 web containment/parser hardening and #27 single-planar V4L2 hardening, in addition to the earlier RTP/HEVC baseline. See [BUILD_STATUS.md](BUILD_STATUS.md) for merge and run ledger.
+
+### Current active branch in this session
+
+- Branch: `feature/release-packaging-roadmap`
+- Base: main commit `69a1ad30721b346464c82087cf14e9bc7b0e2c87`.
+- Adds a distinct tag-driven `Release Linux packages` workflow, initial version `v0.0.1`, native amd64/arm64 builds, DEB/RPM package creation, service/config packaging, checksum generation and GitHub Release publishing.
+- Adds package smoke builds to the ordinary CI workflow.
+- Adds [RELEASING.md](RELEASING.md) and [ROADMAP_TIMELINE.md](ROADMAP_TIMELINE.md).
+- Exact-head CI is pending; do not merge or publish until the package smoke steps pass on both architectures and package artifacts are inspected.
+
+### New low-light AI work
+
+- [Issue #29](https://github.com/wildblue/wbstreamingserver/issues/29) tracks optional low-light enhancement and A733 NPU backend work.
+- Preserve raw capture and make enhancement opt-in; insert the transform before encoding so the selected processed frames can feed both stream and recording outputs.
+- First deliverable should be a CPU reference and model/dataset benchmark. Do not implement vendor runtime code before identifying the exact A733 image, VIP driver and matching VIPLite runtime.
+- Hardware NPU acceptance requires a physical board and clip-level performance/flicker tests.
+
+### Next tasks
+
+1. Inspect and run exact-head package CI; correct package metadata/build failures before merge.
+2. Add disposable install/upgrade/uninstall tests for DEB/RPM and config preservation.
+3. Keep the release workflow gated to tags that point into main; do not create the first public release until owner review of package and security limitations.
+4. Continue issue #29 CPU model benchmark/pipeline design in a separate branch after release work is stable.
+5. Keep issues #16–#21 active where relevant; no RF, physical camera, public management API or hardware encoder support claim without hardware/security evidence.
+
+### Additional agent execution
+
+This chat cannot create a separate ChatGPT session or launch an independent coding agent. A second agent can claim a non-overlapping issue (suggested: #17 WFB-NG research or #29 model benchmark) using the claim protocol in [AGENT_COORDINATION.md](AGENT_COORDINATION.md). Do not assign overlapping edits to the same files/interfaces.
