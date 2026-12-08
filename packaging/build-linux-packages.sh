@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT_DIR="$(cd "$(dirname "\${BASH_SOURCE[0]}")/.." && pwd)"
-BUILD_DIR="\${BUILD_DIR:-$ROOT_DIR/build}"
-OUTPUT_DIR="\${OUTPUT_DIR:-$ROOT_DIR/dist}"
-VERSION="\${PACKAGE_VERSION:?Set PACKAGE_VERSION without the leading v}"
-ARCH="\${PACKAGE_ARCH:?Set PACKAGE_ARCH to amd64 or arm64}"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BUILD_DIR="${BUILD_DIR:-$ROOT_DIR/build}"
+OUTPUT_DIR="${OUTPUT_DIR:-$ROOT_DIR/dist}"
+VERSION="${PACKAGE_VERSION:?Set PACKAGE_VERSION without the leading v}"
+ARCH="${PACKAGE_ARCH:?Set PACKAGE_ARCH to amd64 or arm64}"
 PACKAGE="wbstreamingserver"
 BIN="$BUILD_DIR/fpv-streamer"
 
@@ -33,7 +33,20 @@ install -m 0644 "$ROOT_DIR/README.md" "$ROOT/usr/share/doc/$PACKAGE/README.md"
 
 DEBIAN="$ROOT/DEBIAN"
 mkdir -p "$DEBIAN"
-DEPENDS="$(dpkg-shlibdeps -O -e "$ROOT/usr/bin/fpv-streamer" 2>"$WORK/shlibdeps.log" | sed -n 's/^shlibs:Depends=//p' | head -n1)"
+mkdir -p "$WORK/debian"
+cat > "$WORK/debian/control" <<'EOF'
+Source: wbstreamingserver
+Section: video
+Priority: optional
+Maintainer: wildblue Development
+Standards-Version: 4.6.2
+
+Package: wbstreamingserver
+Architecture: any
+Description: FPV video streaming server
+ Linux video capture, encoding and RTP/UDP streaming service.
+EOF
+DEPENDS="$(cd "$WORK" && dpkg-shlibdeps -O -e "$ROOT/usr/bin/fpv-streamer" 2>"$WORK/shlibdeps.log" | sed -n 's/^shlibs:Depends=//p' | head -n1)"
 if [[ -z "$DEPENDS" ]]; then
   cat "$WORK/shlibdeps.log" >&2
   echo "dpkg-shlibdeps did not produce runtime dependencies" >&2
