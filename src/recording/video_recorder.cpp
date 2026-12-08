@@ -6,6 +6,8 @@
 #include <cerrno>
 #include <chrono>
 #include <cstring>
+#include <ctime>
+#include <limits>
 #include <iomanip>
 #include <sstream>
 #include <system_error>
@@ -108,7 +110,8 @@ bool VideoRecorder::enqueue(EncodedFrame&& frame) {
         set_error("Encoded packet codec does not match configured recorder codec");
         return false;
     }
-    if (frame.data.size() > recording_config_.queue_max_bytes) {
+    if (frame.data.size() > recording_config_.queue_max_bytes ||
+        frame.data.size() > static_cast<size_t>(std::numeric_limits<int>::max())) {
         frames_dropped_.fetch_add(1);
         return false;
     }
@@ -185,7 +188,7 @@ bool VideoRecorder::write_packet(const EncodedFrame& frame) {
                                  ? frame.duration_90k
                                  : std::max<int64_t>(1, kRtpClock / video_config_.fps);
 
-    if (last_pts_ != AV_NOPTS_VALUE && (pts <= last_pts_ || dts > pts)) {
+    if (last_pts_ != AV_NOPTS_VALUE && (pts <= last_pts_ || dts != pts)) {
         set_error("Non-monotonic or unsupported encoded packet timestamps");
         return false;
     }
@@ -290,6 +293,7 @@ bool VideoRecorder::open_segment(int64_t first_pts) {
         close_segment();
         return false;
     }
+    header_written_ = true;
 
     segment_start_pts_ = first_pts;
     segment_bytes_ = 0;
@@ -305,7 +309,7 @@ bool VideoRecorder::close_segment() {
 
     bool success = true;
     if (format_context_->pb && !(format_context_->oformat->flags & AVFMT_NOFILE)) {
-        const int trailer_result = av_write_trailer(format_context_);
+        const int trailer_result = header_written_ ? av_write_trailer(format_context_) : 0;
         if (trailer_result < 0) {
             set_error("Cannot finalize recording segment: " + ffmpeg_error(trailer_result));
             success = false;
@@ -320,6 +324,7 @@ bool VideoRecorder::close_segment() {
     avformat_free_context(format_context_);
     format_context_ = nullptr;
     stream_ = nullptr;
+    header_written_ = false;
 
     if (success && !partial_path_.empty() && std::filesystem::exists(partial_path_)) {
         std::error_code error;
@@ -338,16 +343,24 @@ bool VideoRecorder::close_segment() {
     return success;
 }
 
-std::filesystem::path VideoRecorder::make_segment_path() const {
+std::filesystem::path VideoRecorder::make_segment_path() {
     const auto now = std::chrono::system_clock::now();
     const std::time_t time = std::chrono::system_clock::to_time_t(now);
     std::tm local_time{};
     localtime_r(&time, &local_time);
 
-    std::ostringstream name;
-    name << "fpv_" << std::put_time(&local_time, "%Y%m%d_%H%M%S")
-         << "_" << segment_index_ << ".ts";
-    return std::filesystem::path(recording_config_.output_directory) / name.str();
+    const std::string timestamp = [&local_time]() {
+        std::ostringstream value;
+        value << std::put_time(&local_time, "%Y%m%d_%H%M%S");
+        return value.str();
+    }();
+    std::filesystem::path candidate;
+    do {
+        std::ostringstream name;
+        name << "fpv_" << timestamp << "_" << segment_index_++ << ".ts";
+        candidate = std::filesystem::path(recording_config_.output_directory) / name.str();
+    } while (std::filesystem::exists(candidate) || std::filesystem::exists(candidate.string() + ".partial"));
+    return candidate;
 }
 
 void VideoRecorder::set_error(const std::string& message) {
