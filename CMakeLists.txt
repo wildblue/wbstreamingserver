@@ -97,6 +97,7 @@ add_executable(fpv-streamer
     src/server/server.cpp
     src/streaming/stream_manager.cpp
     src/video/capture.cpp
+    src/video/pixel_converter.cpp
     src/video/encoder.cpp
     src/video/compression.cpp
     src/video/stereo_compositor.cpp
@@ -217,6 +218,19 @@ add_executable(fpv-web-security-test
 target_include_directories(fpv-web-security-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(fpv-web-security-test Threads::Threads)
 add_test(NAME web-interface-security COMMAND fpv-web-security-test)
+
+
+# Camera-independent V4L2 pixel-format conversion tests.
+add_executable(fpv-pixel-converter-test
+    tests/test_pixel_converter.cpp
+    src/video/pixel_converter.cpp
+)
+target_include_directories(fpv-pixel-converter-test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${OpenCV_INCLUDE_DIRS}
+)
+target_link_libraries(fpv-pixel-converter-test ${OpenCV_LIBS})
+add_test(NAME v4l2-pixel-conversion COMMAND fpv-pixel-converter-test)
 add_executable(fpv-rtp-packetizer-test tests/test_rtp_packetizer.cpp)
 target_include_directories(fpv-rtp-packetizer-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 add_test(NAME rtp-h264-packetizer COMMAND fpv-rtp-packetizer-test)
