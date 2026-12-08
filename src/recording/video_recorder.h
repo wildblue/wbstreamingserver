@@ -45,7 +45,7 @@ private:
     bool open_segment(int64_t first_pts);
     bool close_segment();
     void set_error(const std::string& message);
-    std::filesystem::path make_segment_path() const;
+    std::filesystem::path make_segment_path();
 
     RecordingConfig recording_config_;
     VideoConfig video_config_;
@@ -70,6 +70,7 @@ private:
 
     AVFormatContext* format_context_ = nullptr;
     AVStream* stream_ = nullptr;
+    bool header_written_ = false;
     std::filesystem::path partial_path_;
     std::filesystem::path final_path_;
     int64_t segment_start_pts_ = AV_NOPTS_VALUE;
