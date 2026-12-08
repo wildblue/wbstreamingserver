@@ -8,11 +8,11 @@
 
 | Lane | Current status | Next proof point |
 |---|---|---|
-| Core x86_64/aarch64 build and synthetic RTP streaming | <span style="color:green">Verified baseline</span> | Keep mainline CI green |
+| Core x86_64/aarch64 build and synthetic RTP streaming | Verified baseline | Keep mainline CI green |
 | H.264 and H.265 RTP packetization | Verified on hosted runners | Board/receiver interoperability beyond FFmpeg loopback |
 | RTP impairment | Short deterministic loopback test integrated | Long soak, quantified receiver loss/recovery, RF test |
 | Linux packages and first release | In progress on [release branch](https://github.com/wildblue/wbstreamingserver/tree/feature/release-packaging-roadmap) | Exact-head package build/install/upgrade CI, then first qualified tag |
-| Low-light AI enhancement | Planned; [Issue #29](https://github.com/wildblue/wbstreamingserver/issues/29) | Model benchmark and CPU reference path |
+| Low-light AI enhancement | Planned; [Issue #29](https://github.com/wildblue/wbstreamingserver/issues/29) and parallel model benchmark [#30](https://github.com/wildblue/wbstreamingserver/issues/30) | Model benchmark and CPU reference path |
 | Allwinner A733 NPU | Research required | Exact board image + matching VIPLite/VIP driver + measured inference |
 | Physical V4L2 cameras | Open: [#18](https://github.com/wildblue/wbstreamingserver/issues/18) | Capture/decode evidence on a named board and camera |
 | WFB-NG interoperability | Open: [#17](https://github.com/wildblue/wbstreamingserver/issues/17) | Actual upstream wfb_tx/wfb_rx interoperability |
@@ -96,7 +96,7 @@ gantt
 
 ## Related project records
 
-- [Task queue: GitHub Issues #16–#21 and #29](https://github.com/wildblue/wbstreamingserver/issues)
+- [Task queue: GitHub Issues #16–#21 and #29–#30](https://github.com/wildblue/wbstreamingserver/issues)
 - [Release workflow](../.github/workflows/release-packages.yml)
 - [Release and package guide](RELEASING.md)
 - [Architecture and data path](ARCHITECTURE.md)
