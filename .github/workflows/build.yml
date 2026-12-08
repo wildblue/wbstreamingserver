@@ -72,7 +72,7 @@ jobs:
 
       - name: Build and verify Linux DEB/RPM packages
         env:
-          PACKAGE_VERSION: "0.0.1-ci"
+          PACKAGE_VERSION: "0.0.1"
           PACKAGE_ARCH: ${{ matrix.package_arch }}
           BUILD_DIR: build
           OUTPUT_DIR: dist
