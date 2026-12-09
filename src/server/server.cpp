@@ -72,7 +72,11 @@ void Server::stop() {
     if (frame_processing_thread_.joinable()) {
         frame_processing_thread_.join();
     }
-    
+
+    // The frame producer is now stopped. Drain queued packets and finalize the
+    // active segment before tearing down the remaining server components.
+    if (video_recorder_) video_recorder_->stop();
+
     // Stop all components
     if (video_capture_) video_capture_->stop();
     if (stream_manager_) stream_manager_->stop();
@@ -194,7 +198,26 @@ bool Server::initialize_components() {
         
         // Initialize frame buffer
         frame_buffer_ = std::make_unique<FrameBuffer>(config_.get_video_config());
-        
+
+        // Recording is optional: failure to prepare storage must never prevent
+        // live capture/encoding/streaming from starting.
+        const auto& recording_config = config_.get_recording_config();
+        if (recording_config.enable_recording) {
+            video_recorder_ = std::make_unique<VideoRecorder>(
+                recording_config, config_.get_video_config());
+            if (!video_recorder_->initialize()) {
+                recording_start_error_ = video_recorder_->get_last_error();
+                Logger::error("Recording is enabled but recorder initialization failed: " +
+                              recording_start_error_ + "; continuing without recording");
+                video_recorder_.reset();
+            } else {
+                recording_start_error_.clear();
+            }
+        } else {
+            video_recorder_.reset();
+            recording_start_error_.clear();
+        }
+
         Logger::info("All components initialized successfully");
         return true;
         
