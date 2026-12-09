@@ -242,3 +242,26 @@ Production readiness is not established while any Critical blocker remains open.
 **Status: Open / High.** Source review confirms the current server frame loop captures, processes, encodes and streams, but there is no complete recording component that muxes and finalizes playable files. Existing RecordingConfig/status fields do not provide recording functionality.
 
 **Required:** implement a bounded, timestamp-correct FFmpeg recorder; validate playable files with FFprobe; test rotation, clean shutdown, storage errors, queue backpressure and disk-full behavior. Preserve raw frames and make processed/enhanced recording an explicit option. Source audit also found legacy unused config defaults `format=mp4` and `auto_delete_old=true`; automatic deletion must remain disabled or become explicit opt-in before any recorder is shipped, to prevent unintended footage loss. The initial MPEG-TS MVP is a proposal, not a confirmed format requirement. Tracked by [Issue #32](https://github.com/wildblue/wbstreamingserver/issues/32), a prerequisite to the recording portion of low-light feature [Issue #29](https://github.com/wildblue/wbstreamingserver/issues/29).
+
+
+## Verification update — 2026-12-09
+
+### BLK-012 — Linux package install/upgrade/rollback qualification
+
+PR #31 is merged as `ac6b2c0653fa2a14372359ea6823b7aa4b7c68c7`. Exact-head [run #197](https://github.com/wildblue/wbstreamingserver/actions/runs/48006909410) passed both x86_64 and aarch64. The workflow built DEB/RPM packages, inspected metadata/runtime dependencies, tested clean install, binary smoke, configuration-preserving upgrade and uninstall. Current exact-main [run #205](https://github.com/wildblue/wbstreamingserver/actions/runs/48070728603) repeated the package build/install-upgrade matrix successfully.
+
+**Still open:** no downgrade/rollback test. RPM install/upgrade was tested with RPM tooling on Ubuntu 24.04, not a native Fedora/RHEL host. The generated Ubuntu 24.04 package dependencies (including glibc 2.38, FFmpeg 6 and OpenCV 4.6 SONAMEs) must not be assumed compatible with older distributions or RHEL 9. No release tag or GitHub Release exists. Keep release qualification open.
+
+### BLK-015 — Video recording/muxing
+
+PR #36 adds an asynchronous bounded-queue FFmpeg MPEG-TS H.264/H.265 recorder and a direct synthetic encoder→recorder→decode CTest. Exact-head [run #204](https://github.com/wildblue/wbstreamingserver/actions/runs/48008953036), head `c54c228dc92f93e58d005fc4b73088dceb8d969c`, passed on x86_64 and aarch64.
+
+**Blocking source finding:** `Server::initialize_components()` never constructs or initializes `video_recorder_`; therefore the ordinary server path leaves it null and never enqueues packets. `Server::stop()` also omits explicit recorder shutdown/finalization. The direct class test does not exercise server wiring. PR #36 has a blocking review comment; keep BLK-015 open until startup wiring, non-fatal recorder initialization failure, explicit stop/drain/finalize and a server-level playable-file test pass on both architectures.
+
+### AI low-light status
+
+PR #33 documents licensing and benchmark constraints for #30, but no benchmark was executed. Do not bundle official Zero-DCE/Zero-DCE++ absent written permission; Retinexformer checkpoint rights remain unresolved; third-party reimplementation needs code audit and independent weight/data clearance. #29 remains unimplemented; no A733 NPU claim is supported.
+
+### Current mainline CI
+
+Main head `b493357cb6bc8abea5d48535b0a20d0d67766e29` passed [run #205](https://github.com/wildblue/wbstreamingserver/actions/runs/48070728603) on both architectures, including CTest, DEB/RPM build and install/upgrade, CLI, H.264/H.265 RTP receiver decode, impairment tests and artifact upload. This does not close BLK-001/002/004/006 or any physical hardware qualification.

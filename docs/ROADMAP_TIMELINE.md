@@ -106,3 +106,12 @@ gantt
 - [Build/test evidence](BUILD_STATUS.md)
 - [Blocking issue register](BLOCKING_ISSUES.md)
 - [Multi-agent coordination](AGENT_COORDINATION.md)
+
+
+## Status correction — 2026-12-09
+
+The release packaging lane is no longer merely in progress: PR #31 merged into main and exact-head run #197 passed package build, metadata, clean install, configuration-preserving upgrade and uninstall checks on Ubuntu 24.04 x86_64/aarch64. Main exact-head run #205 repeated the package and streaming matrix successfully. The remaining release work is rollback/downgrade testing, native Fedora/RHEL RPM qualification or an explicit narrower support matrix, and exact-main/tag release workflow validation. No release tag or GitHub Release has been created.
+
+The recording lane has advanced from design to a direct FFmpeg muxer implementation on PR #36, but is not complete. Exact-head run #204 passed direct H.264/H.265 recorder tests on both architectures. Source review found the server never constructs/initializes `video_recorder_`, so the production server path cannot record; explicit recorder shutdown is also missing. Keep recording marked blocked until the server integration and server-level playable-file test pass.
+
+The AI lane remains research only. PR #33 documents source/weight/dataset licensing boundaries; no legally cleared benchmark input exists and no CPU model benchmark or A733 NPU support is claimed. Official Zero-DCE/Zero-DCE++ must not be bundled absent written permission.

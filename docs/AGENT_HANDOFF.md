@@ -420,3 +420,29 @@ This section supersedes earlier branch, PR, build and release status in this fil
 ### Release workflow dispatch correction — 2026-12-08
 
 A workflow-generated tag is pushed using `GITHUB_TOKEN`. GitHub suppresses follow-on workflow runs caused by events generated with that token (except explicit workflow/repository dispatch events). Therefore manual dispatch must continue through its own build and publish jobs; do not make those jobs conditional on a tag-push event. Directly pushed tags still run the same workflow normally. Release concurrency is serialized globally to avoid simultaneous release publication.
+
+
+## Current handoff — 2026-12-09
+
+**Default branch:** `main`; inspected head `b493357cb6bc8abea5d48535b0a20d0d67766e29`. The repository default branch is not `master`.
+
+### Qualified mainline work
+- PR #31 release packaging/roadmap merged as `ac6b2c0653fa2a14372359ea6823b7aa4b7c68c7`; exact-head [run #197](https://github.com/wildblue/wbstreamingserver/actions/runs/48006909410) passed both x86_64 and aarch64. Main exact-head [run #205](https://github.com/wildblue/wbstreamingserver/actions/runs/48070728603) also passed the full package/streaming test matrix.
+- Package artifacts cover amd64 and aarch64 DEB/RPM. Ubuntu 24.04 package install/upgrade/uninstall smoke tests passed. RPM was not tested on native Fedora/RHEL; no rollback/downgrade evidence exists. No release tag or GitHub Release exists.
+- Existing mainline CI also passes synthetic H.264/H.265 RTP receiver decode and short impairment testing. This is not WFB-NG or RF qualification.
+
+### Active review
+- PR #36 exact head `c54c228dc92f93e58d005fc4b73088dceb8d969c`, [run #204](https://github.com/wildblue/wbstreamingserver/actions/runs/48008953036): both architecture jobs green, including the direct recorder test. A source review found no construction/initialization of `video_recorder_` in `Server::initialize_components()`; the production frame loop therefore never submits recording packets. Server shutdown also omits explicit recorder stop/finalization. Blocking feedback is on PR #36. Do not merge until fixed and covered by a server-level test.
+- PR #33 (AI model/license research) and PR #34 (recording design) are stale against current main and not mergeable as-is. Their work remains useful but must be rebased/ported cleanly.
+
+### Active constraints
+- #29 remains a plan only: no CPU enhancement reference, legally cleared model/weights, clip-level temporal stability or A733 NPU validation.
+- #30 research is documented but no executable benchmark can proceed until model/data inputs are legally cleared. Official Zero-DCE/Zero-DCE++ source is non-commercial; Retinexformer checkpoint rights require independent verification.
+- #32 recording implementation is not complete despite the new direct muxer test; server integration is blocked as above. Preserve raw/processed semantics and bounded non-blocking enqueue.
+- No physical camera, WFB-NG/RF, hardware encoder, A733 NPU, production management security or stable production readiness is claimed.
+
+### Next work
+1. Fix PR #36 server construction/start/stop wiring and add a normal-server-path recording test.
+2. Add package downgrade/rollback tests and a native RPM host qualification lane, or scope supported distributions narrowly.
+3. Rebase/port #33 and #34 documentation against main without mixing independent code interfaces.
+4. Continue only legally cleared CPU AI benchmarks; keep A733 hardware as a separate board/runtime gate.
