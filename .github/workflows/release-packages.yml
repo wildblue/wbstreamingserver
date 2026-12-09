@@ -26,6 +26,7 @@ jobs:
     outputs:
       tag: ${{ steps.version.outputs.tag }}
       version: ${{ steps.version.outputs.version }}
+      source_sha: ${{ steps.version.outputs.source_sha }}
     steps:
       - name: Check out full history
         uses: actions/checkout@v4
@@ -59,29 +60,32 @@ jobs:
           VERSION="${TAG#v}"
           git fetch origin main --tags
           if ! git merge-base --is-ancestor "$EVENT_SHA" origin/main; then
-            echo "Refusing release: tagged commit $EVENT_SHA is not contained in main" >&2
+            echo "Refusing release: source commit $EVENT_SHA is not contained in main" >&2
             exit 1
           fi
-          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
-              echo "Tag $TAG already exists; do not reuse a release version." >&2
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]] && \
+             git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "Tag $TAG already exists; do not reuse a release version." >&2
+            exit 1
+          fi
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            TAG_SHA="$(git rev-parse "refs/tags/$TAG^{commit}")"
+            if [[ "$TAG_SHA" != "$EVENT_SHA" ]]; then
+              echo "Tag $TAG resolves to $TAG_SHA, not event commit $EVENT_SHA" >&2
               exit 1
             fi
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag -a "$TAG" "$EVENT_SHA" -m "Release $TAG"
-            git push origin "$TAG"
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "source_sha=$EVENT_SHA" >> "$GITHUB_OUTPUT"
           {
             echo "## Release source"
             echo "- Version: $TAG"
-            echo "- Main commit: $EVENT_SHA"
-            echo "- Source is an ancestor of origin/main."
-          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-            echo "- Created tag $TAG with GITHUB_TOKEN; this dispatch run continues through build and publish."
-          fi
+            echo "- Source commit: $EVENT_SHA"
+            echo "- Source is contained in origin/main."
+            if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+              echo "- Tag creation is deferred until both architecture builds and tests pass."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
   build:
@@ -102,7 +106,7 @@ jobs:
       - name: Check out release tag
         uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ needs.prepare.outputs.tag }}
+          ref: ${{ needs.prepare.outputs.source_sha }}
 
       - name: Install build and package tools
         run: |
@@ -227,6 +231,11 @@ jobs:
           EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber
+          elif [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            # This is the first point at which a manual dispatch may create a
+            # tag: both architecture builds, CTests, package lifecycle checks
+            # and artifact uploads have already completed successfully.
+            gh release create "$TAG" release-assets/* --title "$TITLE" --notes-file "$NOTES" --target "${{ needs.prepare.outputs.source_sha }}" --prerelease
           else
             gh release create "$TAG" release-assets/* --title "$TITLE" --notes-file "$NOTES" --verify-tag --prerelease
           fi
