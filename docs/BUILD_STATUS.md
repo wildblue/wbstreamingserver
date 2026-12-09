@@ -301,3 +301,30 @@ The normal build workflow also runs package smoke builds on both architectures. 
 - A follow-up correction changes release workflow concurrency and manual-dispatch behavior. Run #191 does not validate that new workflow revision; verify the new PR head and run before merge.
 
 Validation boundaries: hosted CI does not prove physical camera operation, WFB-NG/RF interoperability, board-specific hardware encoders, A733 NPU operation, production management security, or long-run soak reliability. Recording and low-light enhancement remain unimplemented; see issues #29 and #32.
+
+
+## Current mainline and release/recording status — 2026-12-09
+
+**Default branch:** `main`  
+**Main head inspected:** `b493357cb6bc8abea5d48535b0a20d0d67766e29`  
+**Exact-main CI:** [run #205](https://github.com/wildblue/wbstreamingserver/actions/runs/48070728603) completed successfully on both x86_64 and aarch64. Both jobs passed configure, compile, CTest, DEB/RPM package build and metadata inspection, clean install/config-preserving upgrade, CLI smoke test, H.264/H.265 RTP receiver decode, impairment test, artifact uploads and cleanup. This is Ubuntu 24.04 runner evidence, not native Fedora/RHEL qualification.
+
+### Release packaging
+
+- [PR #31](https://github.com/wildblue/wbstreamingserver/pull/31) merged 2026-12-08 as merge commit `ac6b2c0653fa2a14372359ea6823b7aa4b7c68c7`; exact PR head `c961de576b3b96ccdd5379378d5ee7fc87ae13ed` passed [run #197](https://github.com/wildblue/wbstreamingserver/actions/runs/48006909410) on both architectures.
+- Both architecture jobs completed every step, including package build/metadata, clean install, configuration-preserving upgrade and uninstall. DEB/RPM package artifacts were uploaded for amd64 and aarch64. The x86_64 DEB metadata requires glibc >= 2.38 and FFmpeg 6/OpenCV 4.6 SONAME packages; RPM dependency inspection derives matching runtime SONAME requirements.
+- RPM install/upgrade was exercised using RPM tooling on Ubuntu 24.04, not a native Fedora/RHEL host. Do not claim Fedora/RHEL compatibility. No downgrade/rollback test was evidenced.
+- No tag or GitHub Release has been created. The experimental `v0.0.1` workflow must only be manually dispatched from current `main` after release authorization and a green exact-main/tag workflow.
+
+### Recording implementation review
+
+- [PR #36](https://github.com/wildblue/wbstreamingserver/pull/36), exact head `c54c228dc92f93e58d005fc4b73088dceb8d969c`, passed [run #204](https://github.com/wildblue/wbstreamingserver/actions/runs/48008953036) on x86_64 and aarch64. Both jobs compiled the recorder, ran CTest including the direct H.264/H.265 MPEG-TS mux/decode test, and completed the remaining synthetic streaming and artifact steps.
+- Source review found a blocking server integration gap: `Server::initialize_components()` never constructs or initializes `video_recorder_`. The normal server frame loop therefore never enqueues packets, even though the direct recorder unit/integration test passes. `Server::stop()` also does not explicitly stop/finalize the recorder.
+- A blocking finding was posted on PR #36. Do not merge or claim server recording works until recorder initialization, optional-failure behavior, explicit shutdown and a server-level recording test are implemented and pass on both architectures.
+
+### Research/design PRs
+
+- [PR #33](https://github.com/wildblue/wbstreamingserver/pull/33) contains model/license/dataset research for #30; no benchmark was run because cleared model weights and datasets are not available. Official Zero-DCE/Zero-DCE++ remain excluded absent written permission; Retinexformer checkpoint rights remain separate from MIT source licensing.
+- [PR #34](https://github.com/wildblue/wbstreamingserver/pull/34) contains source-grounded recorder design. Both PRs are stale against main and currently report merge conflicts; rebase/port only after review rather than merging their old heads.
+
+This section supersedes earlier snapshots that described packaging as unstarted or recording as design-only. It does not close hardware, WFB-NG, AI/NPU, security or production-readiness gates.
