@@ -115,13 +115,16 @@ struct WebConfig {
 
 struct RecordingConfig {
     bool enable_recording = false;
-    std::string output_directory = "/var/recordings";
+    std::string output_directory = "/var/lib/wbstreamer/recordings";
     int max_file_size_mb = 500;
     int max_file_duration_sec = 300;
-    std::string format = "mp4";
+    std::string format = "mpegts";
     int recording_quality = 80;
-    bool auto_delete_old = true;
+    // Retention deletion is deliberately disabled by default and is not yet implemented.
+    bool auto_delete_old = false;
     int max_days_to_keep = 7;
+    int queue_max_frames = 30;
+    size_t queue_max_bytes = 64u * 1024u * 1024u;
 };
 
 class ConfigManager {

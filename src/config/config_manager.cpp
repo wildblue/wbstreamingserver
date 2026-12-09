@@ -89,6 +89,30 @@ bool ConfigManager::load_from_file(const std::string& file_path) {
                 web_config_.port = std::stoi(value);
             } else if (key == "recording.enable") {
                 recording_config_.enable_recording = (value == "true");
+            } else if (key == "recording.output_directory") {
+                recording_config_.output_directory = value;
+            } else if (key == "recording.max_file_size_mb") {
+                recording_config_.max_file_size_mb = std::stoi(value);
+            } else if (key == "recording.max_file_duration_sec") {
+                recording_config_.max_file_duration_sec = std::stoi(value);
+            } else if (key == "recording.format") {
+                recording_config_.format = value;
+            } else if (key == "recording.auto_delete_old") {
+                recording_config_.auto_delete_old = (value == "true");
+            } else if (key == "recording.max_days_to_keep") {
+                recording_config_.max_days_to_keep = std::stoi(value);
+            } else if (key == "recording.queue_max_frames") {
+                recording_config_.queue_max_frames = std::stoi(value);
+            } else if (key == "recording.queue_max_bytes") {
+                recording_config_.queue_max_bytes = static_cast<size_t>(std::stoull(value));
+            } else if (key == "detection.motion") {
+                detection_config_.enable_motion_detection = (value == "true");
+            } else if (key == "detection.motion_sensitivity") {
+                detection_config_.motion_sensitivity = std::stoi(value);
+            } else if (key == "detection.motion_threshold") {
+                detection_config_.motion_threshold = std::stoi(value);
+            } else if (key == "detection.object") {
+                detection_config_.enable_object_detection = (value == "true");
             } else if (key == "stereo.enable") {
                 stereo_config_.enable_stereo = (value == "true");
             } else if (key == "stereo.camera2_device") {
@@ -159,6 +183,13 @@ bool ConfigManager::save_to_file(const std::string& file_path) {
     
     file << "recording.enable=" << (recording_config_.enable_recording ? "true" : "false") << "\n";
     file << "recording.output_directory=" << recording_config_.output_directory << "\n";
+    file << "recording.max_file_size_mb=" << recording_config_.max_file_size_mb << "\n";
+    file << "recording.max_file_duration_sec=" << recording_config_.max_file_duration_sec << "\n";
+    file << "recording.format=" << recording_config_.format << "\n";
+    file << "recording.auto_delete_old=" << (recording_config_.auto_delete_old ? "true" : "false") << "\n";
+    file << "recording.max_days_to_keep=" << recording_config_.max_days_to_keep << "\n";
+    file << "recording.queue_max_frames=" << recording_config_.queue_max_frames << "\n";
+    file << "recording.queue_max_bytes=" << recording_config_.queue_max_bytes << "\n";
     
     file << "detection.motion=" << (detection_config_.enable_motion_detection ? "true" : "false") << "\n";
     file << "detection.object=" << (detection_config_.enable_object_detection ? "true" : "false") << "\n";
@@ -274,13 +305,15 @@ void ConfigManager::load_defaults() {
     // Recording defaults
     recording_config_ = RecordingConfig{
         .enable_recording = false,
-        .output_directory = "/var/recordings",
+        .output_directory = "/var/lib/wbstreamer/recordings",
         .max_file_size_mb = 500,
         .max_file_duration_sec = 300,
-        .format = "mp4",
+        .format = "mpegts",
         .recording_quality = 80,
-        .auto_delete_old = true,
-        .max_days_to_keep = 7
+        .auto_delete_old = false,
+        .max_days_to_keep = 7,
+        .queue_max_frames = 30,
+        .queue_max_bytes = 64u * 1024u * 1024u
     };
 }
 
@@ -336,6 +369,21 @@ void ConfigManager::validate_config() {
         video_config_.bitrate = 100000;
     }
     
+    // Automatic recording retention is not implemented. Never activate the
+    // legacy auto-delete flag implicitly; footage cleanup must be explicit.
+    if (recording_config_.auto_delete_old) {
+        Logger::warn("Recording retention deletion is not implemented; forcing auto_delete_old=false");
+        recording_config_.auto_delete_old = false;
+    }
+    if (recording_config_.queue_max_frames <= 0) {
+        Logger::warn("Invalid recording queue frame limit; using 30");
+        recording_config_.queue_max_frames = 30;
+    }
+    if (recording_config_.queue_max_bytes == 0) {
+        Logger::warn("Invalid recording queue byte limit; using 64 MiB");
+        recording_config_.queue_max_bytes = 64u * 1024u * 1024u;
+    }
+
     // Check hardware encoder availability
     if (video_config_.use_hardware_encoder && !hardware_caps_.has_hardware_encoder) {
         Logger::warn("Hardware encoder not available, falling back to software");

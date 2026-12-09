@@ -101,6 +101,7 @@ add_executable(fpv-streamer
     src/video/encoder.cpp
     src/video/compression.cpp
     src/video/stereo_compositor.cpp
+    src/recording/video_recorder.cpp
     src/detection/detection.cpp
     src/web/web_interface.cpp
     src/config/config_manager.cpp
@@ -242,3 +243,31 @@ add_test(NAME rtp-hevc-packetizer COMMAND fpv-hevc-rtp-packetizer-test)
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 add_test(NAME rtp-transport-impairment-unit
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_rtp_impairment.py)
+
+
+# Synthetic encoded-stream recording tests. No camera or writable system path required.
+add_executable(fpv-video-recorder-test
+    tests/test_video_recorder.cpp
+    src/recording/video_recorder.cpp
+    src/video/encoder.cpp
+    src/utils/logger.cpp
+)
+target_include_directories(fpv-video-recorder-test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${FFMPEG_INCLUDE_DIRS}
+    ${OpenCV_INCLUDE_DIRS}
+)
+target_link_libraries(fpv-video-recorder-test
+    ${FFMPEG_LIBRARIES}
+    swscale
+    ${OpenCV_LIBS}
+    Threads::Threads
+)
+add_test(NAME video-recorder-muxing COMMAND fpv-video-recorder-test)
+
+# Exercise recording through the real Server startup/frame/shutdown path using
+# its deterministic synthetic capture fallback. FFprobe verifies the file.
+add_test(NAME server-recording-e2e
+    COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_server_recording.py
+            $<TARGET_FILE:fpv-streamer>)

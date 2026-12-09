@@ -3,6 +3,7 @@
 #include <iostream>
 #include <chrono>
 #include <sstream>
+#include <utility>
 
 namespace fpv_streamer {
 
@@ -71,7 +72,11 @@ void Server::stop() {
     if (frame_processing_thread_.joinable()) {
         frame_processing_thread_.join();
     }
-    
+
+    // The frame producer is now stopped. Drain queued packets and finalize the
+    // active segment before tearing down the remaining server components.
+    if (video_recorder_) video_recorder_->stop();
+
     // Stop all components
     if (video_capture_) video_capture_->stop();
     if (stream_manager_) stream_manager_->stop();
@@ -118,6 +123,16 @@ std::string Server::get_status() const {
     status << "Motion Detection: " << (config_.get_detection_config().enable_motion_detection ? "Enabled" : "Disabled") << "\n";
     status << "Object Detection: " << (config_.get_detection_config().enable_object_detection ? "Enabled" : "Disabled") << "\n";
     status << "Recording: " << (config_.get_recording_config().enable_recording ? "Enabled" : "Disabled") << "\n";
+    if (video_recorder_) {
+        status << "Recorder Healthy: " << (video_recorder_->is_healthy() ? "Yes" : "No") << "\n";
+        status << "Recorder Frames Written: " << video_recorder_->get_frames_written() << "\n";
+        status << "Recorder Frames Dropped: " << video_recorder_->get_frames_dropped() << "\n";
+        status << "Recorder Bytes Written: " << video_recorder_->get_bytes_written() << "\n";
+        const std::string recorder_error = video_recorder_->get_last_error();
+        if (!recorder_error.empty()) status << "Recorder Error: " << recorder_error << "\n";
+    } else if (config_.get_recording_config().enable_recording) {
+        status << "Recorder: Unavailable (" << recording_start_error_ << ")\n";
+    }
     
     return status.str();
 }
@@ -183,7 +198,26 @@ bool Server::initialize_components() {
         
         // Initialize frame buffer
         frame_buffer_ = std::make_unique<FrameBuffer>(config_.get_video_config());
-        
+
+        // Recording is optional: failure to prepare storage must never prevent
+        // live capture/encoding/streaming from starting.
+        const auto& recording_config = config_.get_recording_config();
+        if (recording_config.enable_recording) {
+            video_recorder_ = std::make_unique<VideoRecorder>(
+                recording_config, config_.get_video_config());
+            if (!video_recorder_->initialize()) {
+                recording_start_error_ = video_recorder_->get_last_error();
+                Logger::error("Recording is enabled but recorder initialization failed: " +
+                              recording_start_error_ + "; continuing without recording");
+                video_recorder_.reset();
+            } else {
+                recording_start_error_.clear();
+            }
+        } else {
+            video_recorder_.reset();
+            recording_start_error_.clear();
+        }
+
         Logger::info("All components initialized successfully");
         return true;
         
@@ -263,11 +297,18 @@ void Server::frame_processing_thread() {
             auto encoded_frame = video_encoder_->encode_frame(*frame);
             if (!encoded_frame || encoded_frame->data.empty()) {
                 Logger::warn("Video encoder produced no output");
-            } else if (stream_manager_ && stream_manager_->is_connected()) {
-                if (stream_manager_->send_frame(*encoded_frame)) {
-                    frames_streamed_.fetch_add(1);
-                } else {
-                    Logger::warn("Failed to transmit encoded frame");
+            } else {
+                if (stream_manager_ && stream_manager_->is_connected()) {
+                    if (stream_manager_->send_frame(*encoded_frame)) {
+                        frames_streamed_.fetch_add(1);
+                    } else {
+                        Logger::warn("Failed to transmit encoded frame");
+                    }
+                }
+                // Enqueue after the synchronous stream send. The recorder owns
+                // the packet from here and performs all disk I/O on its worker.
+                if (video_recorder_) {
+                    video_recorder_->enqueue(std::move(*encoded_frame));
                 }
             }
 
