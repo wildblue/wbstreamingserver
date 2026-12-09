@@ -30,6 +30,8 @@ def main():
                     "video.bitrate=500000",
                     "video.output_encoder=h264",
                     "video.use_hardware_encoder=false",
+                    "detection.motion=false",
+                    "detection.object=false",
                     "web.port=0",
                     "recording.enable=true",
                     f"recording.output_directory={recordings}",
