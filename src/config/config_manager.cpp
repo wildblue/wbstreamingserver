@@ -105,6 +105,14 @@ bool ConfigManager::load_from_file(const std::string& file_path) {
                 recording_config_.queue_max_frames = std::stoi(value);
             } else if (key == "recording.queue_max_bytes") {
                 recording_config_.queue_max_bytes = static_cast<size_t>(std::stoull(value));
+            } else if (key == "detection.motion") {
+                detection_config_.enable_motion_detection = (value == "true");
+            } else if (key == "detection.motion_sensitivity") {
+                detection_config_.motion_sensitivity = std::stoi(value);
+            } else if (key == "detection.motion_threshold") {
+                detection_config_.motion_threshold = std::stoi(value);
+            } else if (key == "detection.object") {
+                detection_config_.enable_object_detection = (value == "true");
             } else if (key == "stereo.enable") {
                 stereo_config_.enable_stereo = (value == "true");
             } else if (key == "stereo.camera2_device") {
