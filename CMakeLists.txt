@@ -264,3 +264,10 @@ target_link_libraries(fpv-video-recorder-test
     Threads::Threads
 )
 add_test(NAME video-recorder-muxing COMMAND fpv-video-recorder-test)
+
+# Exercise recording through the real Server startup/frame/shutdown path using
+# its deterministic synthetic capture fallback. FFprobe verifies the file.
+add_test(NAME server-recording-e2e
+    COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_server_recording.py
+            $<TARGET_FILE:fpv-streamer>)
