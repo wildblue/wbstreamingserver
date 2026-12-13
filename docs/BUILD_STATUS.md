@@ -328,3 +328,20 @@ Validation boundaries: hosted CI does not prove physical camera operation, WFB-N
 - [PR #34](https://github.com/wildblue/wbstreamingserver/pull/34) contains source-grounded recorder design. Both PRs are stale against main and currently report merge conflicts; rebase/port only after review rather than merging their old heads.
 
 This section supersedes earlier snapshots that described packaging as unstarted or recording as design-only. It does not close hardware, WFB-NG, AI/NPU, security or production-readiness gates.
+
+## Engineering evidence refresh — 2026-12-13
+
+### Current mainline
+- Default branch `main`; head `5b8ac6a0d133e6ec6c6cf240cd3c8d1870fa7f2e`.
+- Latest scheduled run [#49001508661](https://github.com/wildblue/wbstreamingserver/actions/runs/49001508661), workflow run 218, exact head match; completed 2026-12-12 17:06 UTC.
+- Both x86_64 and aarch64 completed all substantive steps successfully: configure, compile, CTest, DEB/RPM package build and metadata verification, install/config-preserving upgrade, CLI smoke test, H.264 and H.265 RTP/UDP receiver decode, RTP impairment/sustained receiver test, diagnostics and artifact upload.
+- Eight unexpired artifacts: streamer binaries, package bundles, UDP E2E logs and RTP impairment diagnostics for both architectures. Package artifact digests: x86_64 `e03275bd4f962e514f5066e7a11e81ae90871ba1e1dd0c64e36b7609e1b84017`; aarch64 `187cfd4c3b80a4a51bd97504f55af285cc46acd1bc52d1ea67b83cb4825da35c`.
+- Hosted Ubuntu 24.04 evidence only. Ubuntu RPM tooling does not qualify Fedora/RHEL. No physical camera, WFB-NG/RF, hardware encoder or A733 NPU test is implied.
+
+### Recorder PR #36
+- Current head `0dc52bcaa884f5e8feda5437cac11c47eb3ef0c1`; draft and unmerged.
+- Exact-head run [#48252166691](https://github.com/wildblue/wbstreamingserver/actions/runs/48252166691) completed failure on both architectures. Compile passed; CTest step 7, **Run unit, capture and protocol regression tests**, failed in `server-recording-e2e` with no active MPEG-TS segment. Later package, install, CLI, receiver and artifact steps did not run; artifact endpoint was empty.
+- Run and both job `head_sha` values match the PR head. Checkout log SHA `cbe6f8a0...` is the synthetic pull-request merge commit, not a wrong source head.
+- Mainline CI does not validate the recorder because PR #36 is not merged. Require server-level playable file, FFprobe metadata/timestamp checks and independent decode on both architectures.
+
+Append-only evidence; retain earlier run history.
