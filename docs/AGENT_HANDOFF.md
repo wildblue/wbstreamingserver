@@ -446,3 +446,22 @@ A workflow-generated tag is pushed using `GITHUB_TOKEN`. GitHub suppresses follo
 2. Add package downgrade/rollback tests and a native RPM host qualification lane, or scope supported distributions narrowly.
 3. Rebase/port #33 and #34 documentation against main without mixing independent code interfaces.
 4. Continue only legally cleared CPU AI benchmarks; keep A733 hardware as a separate board/runtime gate.
+
+## Handoff refresh — 2026-12-13
+
+### Repository topology and evidence
+- Default branch `main`, current head `5b8ac6a0d133e6ec6c6cf240cd3c8d1870fa7f2e`.
+- Latest scheduled mainline run [#49001508661](https://github.com/wildblue/wbstreamingserver/actions/runs/49001508661), run 218, completed successfully on x86_64 and aarch64. Both passed CTest, package build/metadata, install/config-preserving upgrade, CLI, H.264/H.265 RTP receiver decode, RTP impairment/sustained receiver tests and artifact upload.
+- Open PRs: #36 recorder (draft), #34 recorder design, #33 AI licensing/benchmark research. PR #31 packaging and PR #38 release-tag safety are merged. Issue #35 remains open for downgrade/rollback and native RPM qualification.
+
+### Recorder handoff
+- PR #36 head `0dc52bcaa884f5e8feda5437cac11c47eb3ef0c1`; exact-head run [#48252166691](https://github.com/wildblue/wbstreamingserver/actions/runs/48252166691) failed both architectures at CTest step 7, `server-recording-e2e`: no active MPEG-TS segment. Compile passed; downstream package/receiver/artifact steps were skipped.
+- Run and both job `head_sha` values equal the PR head. Checkout SHA `cbe6f8a0...` is the synthetic PR merge ref.
+- Earlier comments correctly retract the mistaken theory that CI identity was wrong and the unsupported claim that the current branch lacks detection-key parsing.
+- Next: assert effective detection flags immediately after config load; instrument MotionDetector/ObjectDetector entry points and both `findContours` sites; identify actual caller and intermediate matrix type. Preserve the failing lifecycle test; do not mask OpenCV errors.
+- First milestone is processed encoded output, MPEG-TS and software encoder metadata only. Raw-frame fan-out, hardware encoder metadata, retention deletion and wedged-filesystem shutdown behavior remain unimplemented/unqualified.
+
+### Governance
+- Do not merge #36 until exact-head CI passes both architectures and FFprobe plus independent FFmpeg decode verify finalized recordings.
+- No v0.0.1 tag or release publication is authorized by this handoff. Release gates must pass before tag/release creation.
+- No independent coding agent is evidenced as having claimed a task.
