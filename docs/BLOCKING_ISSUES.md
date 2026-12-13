@@ -265,3 +265,16 @@ PR #33 documents licensing and benchmark constraints for #30, but no benchmark w
 ### Current mainline CI
 
 Main head `b493357cb6bc8abea5d48535b0a20d0d67766e29` passed [run #205](https://github.com/wildblue/wbstreamingserver/actions/runs/48070728603) on both architectures, including CTest, DEB/RPM build and install/upgrade, CLI, H.264/H.265 RTP receiver decode, impairment tests and artifact upload. This does not close BLK-001/002/004/006 or any physical hardware qualification.
+
+## Evidence refresh — 2026-12-13
+
+### Mainline hosted CI
+Main head `5b8ac6a0d133e6ec6c6cf240cd3c8d1870fa7f2e` passed scheduled [run #49001508661](https://github.com/wildblue/wbstreamingserver/actions/runs/49001508661), run 218. Both architectures passed CTest, DEB/RPM build and metadata, install/config-preserving upgrade, CLI, H.264/H.265 RTP receiver decode, RTP impairment/sustained receiver tests and artifact upload. This does not qualify native Fedora/RHEL, physical camera, RF/WFB-NG, hardware encoders, A733 NPU or production management security.
+
+### Recorder blocker remains open
+PR #36 head `0dc52bcaa884f5e8feda5437cac11c47eb3ef0c1` remains draft. Exact-head run [#48252166691](https://github.com/wildblue/wbstreamingserver/actions/runs/48252166691) failed both architectures at CTest step 7, `Run unit, capture and protocol regression tests`, specifically `server-recording-e2e` (no active MPEG-TS segment). Compilation passed; downstream package/receiver/artifact steps were skipped and the run produced no artifacts. GitHub run and job head SHAs match the PR head; checkout log SHA is the synthetic PR merge commit. Keep blocked until runtime detector/config state is explained and finalized recordings pass FFprobe and independent decode.
+
+### Packaging and AI
+- PR #31 and #38 are merged. Issue #35 remains open: downgrade/rollback and native Fedora/RPM dependency resolution are not demonstrated. Ubuntu 24.04 RPM-tool tests do not establish RHEL/Fedora compatibility.
+- PR #33 remains open; research documentation is not executable benchmark clearance. Official Zero-DCE/Zero-DCE++ non-commercial terms remain a redistribution blocker absent written permission. Retinexformer source MIT does not settle checkpoint rights. Third-party reimplementation requires code audit and independent weight/data clearance.
+- Issue #29 remains unimplemented; no CPU reference, cleared model bundle, temporal-stability qualification or A733 NPU hardware/runtime support is claimed.
