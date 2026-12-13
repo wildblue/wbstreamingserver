@@ -115,3 +115,14 @@ The release packaging lane is no longer merely in progress: PR #31 merged into m
 The recording lane has advanced from design to a direct FFmpeg muxer implementation on PR #36, but is not complete. Exact-head run #204 passed direct H.264/H.265 recorder tests on both architectures. Source review found the server never constructs/initializes `video_recorder_`, so the production server path cannot record; explicit recorder shutdown is also missing. Keep recording marked blocked until the server integration and server-level playable-file test pass.
 
 The AI lane remains research only. PR #33 documents source/weight/dataset licensing boundaries; no legally cleared benchmark input exists and no CPU model benchmark or A733 NPU support is claimed. Official Zero-DCE/Zero-DCE++ must not be bundled absent written permission.
+
+## Status checkpoint — 2026-12-13
+
+### CI/release and packaging
+Main `5b8ac6a0d133e6ec6c6cf240cd3c8d1870fa7f2e` passed scheduled [Actions run #49001508661](https://github.com/wildblue/wbstreamingserver/actions/runs/49001508661) on x86_64 and aarch64, including regression tests, DEB/RPM build/metadata, install/upgrade, CLI, H.264/H.265 receiver decode, RTP impairment and artifact upload. PR #31 packaging and PR #38 release-tag safety are merged. Remaining packaging gate: downgrade/rollback and native RPM-host qualification under issue #35. Ubuntu-built RPMs are not RHEL-qualified.
+
+### Recording
+PR #36 remains draft at `0dc52bcaa884f5e8feda5437cac11c47eb3ef0c1`. Exact-head run [#48252166691](https://github.com/wildblue/wbstreamingserver/actions/runs/48252166691) failed both architectures in CTest step 7, `server-recording-e2e`; no active MPEG-TS segment was created. Compilation passed, later package/receiver/artifact steps were skipped. Do not merge until runtime detector path/config state is diagnosed and server-level output is finalized, FFprobe-verified and independently decoded on both architectures. Raw-frame fan-out, retention deletion and hardware encoder metadata qualification remain later milestones.
+
+### AI enhancement
+PR #33 is research documentation only. No executable benchmark input is cleared yet. Issue #29 remains unimplemented; CPU reference, temporal video stability and actual A733 NPU runtime validation are still required. Do not bundle official Zero-DCE/Zero-DCE++ implementations without written permission.
