@@ -210,8 +210,8 @@ jobs:
           docker run --rm -e PACKAGE_VERSION="$PACKAGE_VERSION" -v "$GITHUB_WORKSPACE:/src" -w /src fedora:45 bash -euo pipefail -c '
             dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config ffmpeg-free-devel opencv-devel libv4l-devel json-c-devel rpm-build systemd shadow-utils
             cat /etc/fedora-release > /src/fedora-release.txt
-            rpm -q --qf "%{NAME}-%{VERSION}-%{RELEASE} %{LICENSE}\\n" ffmpeg-free-devel opencv-devel libv4l-devel json-c-devel > /src/fedora-packages.txt
-            rpm -qa --qf "%{NAME}-%{VERSION}-%{RELEASE} %{LICENSE}\\n" | grep -E "^(libavcodec-free|libavformat-free|libavutil-free|libswscale-free)" > /src/fedora-ffmpeg-licenses.txt || true
+            rpm -q --qf "%{NAME}-%{VERSION}-%{RELEASE} %{LICENSE}\n" ffmpeg-free-devel opencv-devel libv4l-devel json-c-devel > /src/fedora-packages.txt
+            rpm -qa --qf "%{NAME}-%{VERSION}-%{RELEASE} %{LICENSE}\n" | grep -E "^(libavcodec-free|libavformat-free|libavutil-free|libswscale-free)" > /src/fedora-ffmpeg-licenses.txt || true
             rpm -qa | grep "^fedora-release" > /src/fedora-release-packages.txt || true
             cmake -S . -B /tmp/wbs-build -G Ninja -DCMAKE_BUILD_TYPE=Release
             cmake --build /tmp/wbs-build --target fpv-streamer --parallel 2
