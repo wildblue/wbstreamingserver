@@ -16,6 +16,11 @@ struct CompressionRegion {
     int priority; // Higher number = higher priority
 };
 
+// Internal image-processing helper exposed for focused regression coverage.
+namespace detail {
+cv::Mat make_contour_mask(const cv::Mat& saliency_map, double threshold);
+}
+
 class CompressionEngine {
 public:
     explicit CompressionEngine(const VideoConfig& config);
