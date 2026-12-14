@@ -387,3 +387,33 @@ The run also passed package build/install/upgrade, CLI, H.264/H.265 RTP receiver
 - Issue #35: package downgrade/rollback and native Fedora/RPM qualification remain untested.
 - Issues #29/#30: AI low-light enhancement remains research-only; no cleared model/weights/dataset, CPU reference benchmark, temporal-stability test or A733 NPU runtime validation is claimed.
 - No v0.0.1 tag or GitHub Release exists.
+
+## 2026-12-14 — package rollback and Fedora 45 qualification (PR #42)
+
+**Main before PR #42:** `748ed6296da3dbf443628ca6fb4638366d555fac`; exact-main [run #49251686567](https://github.com/wildblue/wbstreamingserver/actions/runs/49251686567) passed both architectures.  
+**PR #42 exact head:** `7c59ba73c60111aee5edba1e9dc26dbf641fb1fd`; exact-head [run #49256030543](https://github.com/wildblue/wbstreamingserver/actions/runs/49256030543) passed x86_64, aarch64 and the Fedora 45 native-userland job. The release workflow YAML validation step also passed.
+
+### Package lifecycle
+
+Both Ubuntu architecture jobs passed build, CTest, package metadata inspection, install, next-patch upgrade, explicit rollback to the original version, installed-version assertions, configuration preservation, systemd unit parsing, CLI, H.264/H.265 RTP receiver decode and impairment tests. The test scripts derive base and next-patch versions from package metadata and refuse to run unless `PACKAGE_TEST_DISPOSABLE=1` is set.
+
+Downloaded package bundle artifact digests:
+- x86_64: `sha256:8142b23ea7820d6579f9383f354d9e9188c0bdbc3e63190398bbd814cda13d38`
+- aarch64: `sha256:eca30ff682817a3e3eb42746b792aef599af86ccbdf5fb88f9d76d1ccc22a498`
+
+DEB metadata was inspected for both architectures. Both require glibc >= 2.38, FFmpeg 6 runtime libraries (`libavcodec60`, `libavformat60`, `libavutil58`, `libswscale7`) and OpenCV 4.6 runtime libraries. Ubuntu-generated RPMs remain in CI bundles for package-manager mechanics only; those Ubuntu RPM tests use `--nodeps` and do not qualify RPM dependency resolution.
+
+### Fedora 45 native-userland test
+
+The Fedora job passed build, RPM generation, DNF dependency resolution, install, next-patch upgrade, downgrade with RPM dependency checks enabled, configuration preservation, `systemd-analyze verify`, CLI smoke test and package erase. Exact environment and dependency snapshot:
+- Fedora release 45 (Forty Five), x86_64.
+- `ffmpeg-free-devel` 9.0.3-1.fc45; `opencv-devel` 4.13.0-11.fc45; `libv4l-devel` 1.32.0-4.fc45; `json-c-devel` 0.18-9.fc45.
+- Runtime SONAME requirements include `libavcodec.so.63`, `libavformat.so.63`, `libavutil.so.61`, `libswscale.so.10`, OpenCV `.413` libraries and glibc 2.38.
+
+The Fedora `libavcodec-free` runtime package declares GPL-3.0-or-later ([Fedora Packages](https://packages.fedoraproject.org/pkgs/ffmpeg/libavcodec-free/)). The native RPM is therefore test-only pending combined-binary licensing and runtime codec-feature review. The release workflow publishes Ubuntu 24.04 DEBs plus Fedora build/dependency information only; it does not publish an RPM. aarch64 RPM and RHEL/other RPM distributions remain unqualified. The container is not booted with systemd as PID 1: unit syntax is verified, but service start/stop and daemon reload are not claimed.
+
+### Compatibility finding and first-attempt diagnostics
+
+The first Fedora 45 compile attempt, [run #49253067541](https://github.com/wildblue/wbstreamingserver/actions/runs/49253067541), found that FFmpeg 9 removed `FF_PROFILE_H264_HIGH`; the source now uses `AV_PROFILE_H264_HIGH`. An earlier Fedora job attempt, [run #49252271101](https://github.com/wildblue/wbstreamingserver/actions/runs/49252271101), stopped before compile because it queried a non-installed `fedora-release` RPM name; the workflow now reads `/etc/fedora-release` and records installed release package names.
+
+No release tag or GitHub Release was created.
