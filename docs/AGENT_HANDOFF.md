@@ -465,3 +465,11 @@ A workflow-generated tag is pushed using `GITHUB_TOKEN`. GitHub suppresses follo
 - Do not merge #36 until exact-head CI passes both architectures and FFprobe plus independent FFmpeg decode verify finalized recordings.
 - No v0.0.1 tag or release publication is authorized by this handoff. Release gates must pass before tag/release creation.
 - No independent coding agent is evidenced as having claimed a task.
+
+
+## Handoff update — 2026-12-14
+
+- Main exact SHA: `5b8ac6a0d133e6ec6c6cf240cd3c8d1870fa7f2e`; scheduled [run #220](https://github.com/wildblue/wbstreamingserver/actions/runs/49133236810) passed x86_64/aarch64 and produced eight artifacts. Package bundle SHA-256: x86_64 `116c173e4105a1962e78d0d57766208fcf4a1d2ed7bb26039aabe3696611e0e8`; aarch64 `1d1486bf03f6bad31ad46ed64fb86c97b539b78c137665aea867b714e3af2c45`.
+- Documentation PR #39 head `da0d2b11e8775db582533170b62f101c8f2c3eb9` passed [run #219](https://github.com/wildblue/wbstreamingserver/actions/runs/49080023345). It is four commits ahead of main and changes only the four engineering status/roadmap files.
+- Recorder PR #36 head `0dc52bcaa884f5e8feda5437cac11c47eb3ef0c1` still fails exact-head [run #214](https://github.com/wildblue/wbstreamingserver/actions/runs/48252166691), both architectures, CTest step 7 / `server-recording-e2e`. Do not merge.
+- New finding: test disables motion/object detection but leaves region compression enabled (default true). `src/video/compression.cpp::detect_areas_of_interest()` thresholds a CV_32F saliency map with max=1.0 then passes the CV_32F result to `findContours`; OpenCV requires CV_8UC1. Independent fix/test scope is [Issue #40](https://github.com/wildblue/wbstreamingserver/issues/40). Implement on its own branch/PR; do not fold unrelated compression changes into recorder PR #36.
