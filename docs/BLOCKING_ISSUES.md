@@ -265,3 +265,42 @@ PR #33 documents licensing and benchmark constraints for #30, but no benchmark w
 ### Current mainline CI
 
 Main head `b493357cb6bc8abea5d48535b0a20d0d67766e29` passed [run #205](https://github.com/wildblue/wbstreamingserver/actions/runs/48070728603) on both architectures, including CTest, DEB/RPM build and install/upgrade, CLI, H.264/H.265 RTP receiver decode, impairment tests and artifact upload. This does not close BLK-001/002/004/006 or any physical hardware qualification.
+
+## Evidence refresh — 2026-12-13
+
+### Mainline hosted CI
+Main head `5b8ac6a0d133e6ec6c6cf240cd3c8d1870fa7f2e` passed scheduled [run #49001508661](https://github.com/wildblue/wbstreamingserver/actions/runs/49001508661), run 218. Both architectures passed CTest, DEB/RPM build and metadata, install/config-preserving upgrade, CLI, H.264/H.265 RTP receiver decode, RTP impairment/sustained receiver tests and artifact upload. This does not qualify native Fedora/RHEL, physical camera, RF/WFB-NG, hardware encoders, A733 NPU or production management security.
+
+### Recorder blocker remains open
+PR #36 head `0dc52bcaa884f5e8feda5437cac11c47eb3ef0c1` remains draft. Exact-head run [#48252166691](https://github.com/wildblue/wbstreamingserver/actions/runs/48252166691) failed both architectures at CTest step 7, `Run unit, capture and protocol regression tests`, specifically `server-recording-e2e` (no active MPEG-TS segment). Compilation passed; downstream package/receiver/artifact steps were skipped and the run produced no artifacts. GitHub run and job head SHAs match the PR head; checkout log SHA is the synthetic PR merge commit. Keep blocked until runtime detector/config state is explained and finalized recordings pass FFprobe and independent decode.
+
+### Packaging and AI
+- PR #31 and #38 are merged. Issue #35 remains open: downgrade/rollback and native Fedora/RPM dependency resolution are not demonstrated. Ubuntu 24.04 RPM-tool tests do not establish RHEL/Fedora compatibility.
+- PR #33 remains open; research documentation is not executable benchmark clearance. Official Zero-DCE/Zero-DCE++ non-commercial terms remain a redistribution blocker absent written permission. Retinexformer source MIT does not settle checkpoint rights. Third-party reimplementation requires code audit and independent weight/data clearance.
+- Issue #29 remains unimplemented; no CPU reference, cleared model bundle, temporal-stability qualification or A733 NPU hardware/runtime support is claimed.
+
+
+### BLK-016 — Region-compression saliency mask has invalid OpenCV contour type
+
+**Status: Open / High.** During investigation of recorder PR #36 exact-head [run #214](https://github.com/wildblue/wbstreamingserver/actions/runs/48252166691), source review identified a likely source of the repeated `findContours` CV_8UC1 errors. `CompressionEngine::analyze_frame_regions()` converts saliency inputs to CV_32F; `detect_areas_of_interest()` thresholds with max value 1.0, preserving CV_32F, then passes that matrix to `cv::findContours`, which requires CV_8UC1 for RETR_EXTERNAL. The recorder fixture disables motion/object detection but leaves `video.enable_region_compression` enabled (default true), so this path remains active. Tracked independently in [Issue #40](https://github.com/wildblue/wbstreamingserver/issues/40). Required: produce a binary CV_8UC1 mask, add a regression test with region compression enabled, and pass x86_64/aarch64 CTest. This diagnosis is source-grounded and consistent with the log, but awaits the dedicated fix and validation. PR #36 remains blocked; no recorder functionality claim is made.
+
+
+## Verification update — 2026-12-14 (post recorder milestone)
+
+### BLK-016 — Region-compression saliency mask type — CLOSED
+
+PR #41 merged as `75b041a3ea99c6c0a36b6631a8730afb22dbc66c`. Exact PR-head [run #49245090333](https://github.com/wildblue/wbstreamingserver/actions/runs/49245090333) passed x86_64 and aarch64, including the saliency-mask type/value regression and adaptive compression path. Post-merge main [run #49247109360](https://github.com/wildblue/wbstreamingserver/actions/runs/49247109360) also passed both architectures. Issue #40 is closed. This closes the CV_32F-to-findContours defect only; it does not close other compression or hardware qualification blockers.
+
+### BLK-015 / Issue #32 — Recording — PARTIALLY IMPLEMENTED, STILL OPEN
+
+PR #36 merged as `3de312c3a5a1808f258463d4b66ccb42b34f9ef9`. Exact PR-head `532e05fa80223959a33927288fff81ac7826a68b` passed [run #49248685610](https://github.com/wildblue/wbstreamingserver/actions/runs/49248685610) on x86_64 and aarch64. Both jobs passed all eight CTests, including direct H.264/H.265 MPEG-TS mux/decode, invalid first-packet DTS/PTS rejection, and server lifecycle recording with FFprobe frame counting plus independent FFmpeg decode. Package install/upgrade, CLI, RTP decode and impairment steps also passed. Post-merge main exact-head [run #49249350451](https://github.com/wildblue/wbstreamingserver/actions/runs/49249350451) passed both architectures.
+
+The merged milestone records the processed/encoded software H.264/H.265 stream into MPEG-TS with a bounded asynchronous queue and clean shutdown finalization. **Issue #32 remains open** because its full acceptance criteria are not yet met:
+- raw-frame snapshot and independent raw/processed recording fan-out;
+- time/size segment-rotation tests and broader packet duration/monotonic-timestamp verification;
+- queue saturation/backpressure and proof that slow storage never stalls live streaming;
+- disk-full, permission loss, write/mux failure, partial-file recovery and wedged-filesystem tests;
+- service-user directory permissions, storage quota/retention policy and longer soak/fault-injection qualification;
+- hardware encoder packet metadata and target-board validation.
+
+Automatic retention deletion remains disabled. The E2E test uses the deterministic synthetic sample-image fallback; it is not physical-camera or target-board evidence. Do not claim full recording completion.

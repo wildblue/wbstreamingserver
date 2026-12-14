@@ -328,3 +328,62 @@ Validation boundaries: hosted CI does not prove physical camera operation, WFB-N
 - [PR #34](https://github.com/wildblue/wbstreamingserver/pull/34) contains source-grounded recorder design. Both PRs are stale against main and currently report merge conflicts; rebase/port only after review rather than merging their old heads.
 
 This section supersedes earlier snapshots that described packaging as unstarted or recording as design-only. It does not close hardware, WFB-NG, AI/NPU, security or production-readiness gates.
+
+## Engineering evidence refresh — 2026-12-13
+
+### Current mainline
+- Default branch `main`; head `5b8ac6a0d133e6ec6c6cf240cd3c8d1870fa7f2e`.
+- Latest scheduled run [#49001508661](https://github.com/wildblue/wbstreamingserver/actions/runs/49001508661), workflow run 218, exact head match; completed 2026-12-12 17:06 UTC.
+- Both x86_64 and aarch64 completed all substantive steps successfully: configure, compile, CTest, DEB/RPM package build and metadata verification, install/config-preserving upgrade, CLI smoke test, H.264 and H.265 RTP/UDP receiver decode, RTP impairment/sustained receiver test, diagnostics and artifact upload.
+- Eight unexpired artifacts: streamer binaries, package bundles, UDP E2E logs and RTP impairment diagnostics for both architectures. Package artifact digests: x86_64 `e03275bd4f962e514f5066e7a11e81ae90871ba1e1dd0c64e36b7609e1b84017`; aarch64 `187cfd4c3b80a4a51bd97504f55af285cc46acd1bc52d1ea67b83cb4825da35c`.
+- Hosted Ubuntu 24.04 evidence only. Ubuntu RPM tooling does not qualify Fedora/RHEL. No physical camera, WFB-NG/RF, hardware encoder or A733 NPU test is implied.
+
+### Recorder PR #36
+- Current head `0dc52bcaa884f5e8feda5437cac11c47eb3ef0c1`; draft and unmerged.
+- Exact-head run [#48252166691](https://github.com/wildblue/wbstreamingserver/actions/runs/48252166691) completed failure on both architectures. Compile passed; CTest step 7, **Run unit, capture and protocol regression tests**, failed in `server-recording-e2e` with no active MPEG-TS segment. Later package, install, CLI, receiver and artifact steps did not run; artifact endpoint was empty.
+- Run and both job `head_sha` values match the PR head. Checkout log SHA `cbe6f8a0...` is the synthetic pull-request merge commit, not a wrong source head.
+- Mainline CI does not validate the recorder because PR #36 is not merged. Require server-level playable file, FFprobe metadata/timestamp checks and independent decode on both architectures.
+
+Append-only evidence; retain earlier run history.
+
+
+## 2026-12-14 — recorder CI root-cause investigation
+
+Main remains at `5b8ac6a0d133e6ec6c6cf240cd3c8d1870fa7f2e`; scheduled [run #220](https://github.com/wildblue/wbstreamingserver/actions/runs/49133236810) passed both x86_64 and aarch64. The run's artifact metadata identifies that exact main SHA and contains eight artifacts (binaries, DEB/RPM package bundles, RTP/UDP logs and impairment diagnostics). Package bundle digests: x86_64 `sha256:116c173e4105a1962e78d0d57766208fcf4a1d2ed7bb26039aabe3696611e0e8`; aarch64 `sha256:1d1486bf03f6bad31ad46ed64fb86c97b539b78c137665aea867b714e3af2c45`. PR #39 exact head `da0d2b11e8775db582533170b62f101c8f2c3eb9` passed [run #219](https://github.com/wildblue/wbstreamingserver/actions/runs/49080023345) on both architectures.
+
+Recorder PR #36 remains blocked at head `0dc52bcaa884f5e8feda5437cac11c47eb3ef0c1`; exact-head [run #214](https://github.com/wildblue/wbstreamingserver/actions/runs/48252166691) failed both architectures at CTest step 7, `Run unit, capture and protocol regression tests`, test `server-recording-e2e`. Source/log investigation now identifies a likely independent root cause in `src/video/compression.cpp`: the saliency threshold output remains CV_32F before `findContours`, which requires CV_8UC1. Tracked separately as [Issue #40](https://github.com/wildblue/wbstreamingserver/issues/40). No recorder success is claimed.
+
+
+## 2026-12-14 — merged compression fix and recorder milestone
+
+### Mainline exact-head validation
+
+**Main head:** `3de312c3a5a1808f258463d4b66ccb42b34f9ef9`  
+**Exact-main [Actions run #49249350451](https://github.com/wildblue/wbstreamingserver/actions/runs/49249350451):** completed successfully on x86_64 and aarch64. Both jobs passed configure, compile, all eight CTests, DEB/RPM package build and metadata inspection, package install/config-preserving upgrade, CLI smoke test, H.264/H.265 RTP receiver decode, RTP impairment/sustained receiver tests, and artifact upload.
+
+Eight unexpired artifacts were uploaded. Package bundle SHA-256:
+- x86_64: `b70040a8c91625e8e9e8980b80e01ce3a95109b64f574f44f87e51209c6fd5e0`
+- aarch64: `b3a70a2620f59f119df808c04c6c295f067734dc4269cb46470e42b569d4407a`
+
+Downloaded package metadata was inspected: DEB architectures are amd64 and arm64 respectively. Both package sets require glibc >= 2.38, FFmpeg 6 and OpenCV 4.6 runtime libraries. These are Ubuntu 24.04 runner artifacts; native Fedora/RHEL dependency resolution is not established.
+
+### Compression saliency fix
+
+PR #41 merged as `75b041a3ea99c6c0a36b6631a8730afb22dbc66c`; Issue #40 is closed. Exact PR-head [run #49245090333](https://github.com/wildblue/wbstreamingserver/actions/runs/49245090333) and post-merge main [run #49247109360](https://github.com/wildblue/wbstreamingserver/actions/runs/49247109360) passed both architectures. The regression asserts a CV_8UC1 contour mask and exercises adaptive compression with synthetic frames.
+
+### Recorder milestone
+
+PR #36 merged as `3de312c3a5a1808f258463d4b66ccb42b34f9ef9`. Exact PR head `532e05fa80223959a33927288fff81ac7826a68b` passed [run #49248685610](https://github.com/wildblue/wbstreamingserver/actions/runs/49248685610) on both architectures. All eight CTests passed, including:
+- direct software H.264/H.265 MPEG-TS muxing and independent decode;
+- rejection of invalid first-packet DTS/PTS;
+- server recording lifecycle with FFprobe codec/dimensions/frame count and independent FFmpeg decode of finalized output.
+
+The run also passed package build/install/upgrade, CLI, H.264/H.265 RTP receiver decode and impairment tests. Package artifact SHA-256: x86_64 `31b5ee33703c0018ca8ad4f2da2d67933c564a4ee01e6e0424f5dfe85016e86b`; aarch64 `afd521345a3af7ab1923a6e695e3c9ae9eb604e213ba46f3f488c00753cf4246`.
+
+**Recording remains partial.** Issue #32 is open: raw-frame fan-out, rotation qualification, queue/backpressure fault injection, disk-full/write-failure recovery, service permissions and longer soak tests remain. Hardware encoder metadata is not qualified. The server E2E uses synthetic sample-image fallback, not a physical camera or target board. Automatic retention deletion remains disabled.
+
+### Other open gates
+
+- Issue #35: package downgrade/rollback and native Fedora/RPM qualification remain untested.
+- Issues #29/#30: AI low-light enhancement remains research-only; no cleared model/weights/dataset, CPU reference benchmark, temporal-stability test or A733 NPU runtime validation is claimed.
+- No v0.0.1 tag or GitHub Release exists.
