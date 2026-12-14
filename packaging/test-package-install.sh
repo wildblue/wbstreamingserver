@@ -52,26 +52,26 @@ verify_installed_unit() {
 
 echo "Testing DEB clean install, upgrade, rollback and config preservation"
 "${SUDO[@]}" dpkg -i "$DEB_PATH"
-assert_deb_version "0.0.1"
+assert_deb_version "$BASE_VERSION"
 verify_installed_unit
 printf '%s\n' "$SENTINEL" | "${SUDO[@]}" tee -a /etc/wbstreamingserver.conf >/dev/null
 
-echo "Building v0.0.2 DEB/RPM packages for upgrade and rollback tests"
-PACKAGE_VERSION=0.0.2 PACKAGE_ARCH="$ARCH" BUILD_DIR="$BUILD_DIR" OUTPUT_DIR="$UPGRADE_DIR" \
+echo "Building v$UPGRADE_VERSION DEB/RPM packages for upgrade and rollback tests"
+PACKAGE_VERSION="$UPGRADE_VERSION" PACKAGE_ARCH="$ARCH" BUILD_DIR="$BUILD_DIR" OUTPUT_DIR="$UPGRADE_DIR" \
   bash "$ROOT_DIR/packaging/build-linux-packages.sh"
 shopt -s nullglob
-upgrade_debs=("$UPGRADE_DIR"/wbstreamingserver_0.0.2_*.deb)
-upgrade_rpms=("$UPGRADE_DIR"/wbstreamingserver-0.0.2-1.*.rpm)
+upgrade_debs=("$UPGRADE_DIR"/wbstreamingserver_"$UPGRADE_VERSION"_*.deb)
+upgrade_rpms=("$UPGRADE_DIR"/wbstreamingserver-"$UPGRADE_VERSION"-1.*.rpm)
 [[ ${#upgrade_debs[@]} -eq 1 && ${#upgrade_rpms[@]} -eq 1 ]] || {
-  echo "Expected exactly one v0.0.2 DEB and RPM package" >&2
+  echo "Expected exactly one v$UPGRADE_VERSION DEB and RPM package" >&2
   exit 1
 }
 
 "${SUDO[@]}" dpkg -i "${upgrade_debs[0]}"
-assert_deb_version "0.0.2"
+assert_deb_version "$UPGRADE_VERSION"
 grep -Fq "$SENTINEL" /etc/wbstreamingserver.conf
 "${SUDO[@]}" dpkg -i --force-downgrade "$DEB_PATH"
-assert_deb_version "0.0.1"
+assert_deb_version "$BASE_VERSION"
 grep -Fq "$SENTINEL" /etc/wbstreamingserver.conf
 "${SUDO[@]}" dpkg -r wbstreamingserver
 grep -Fq "$SENTINEL" /etc/wbstreamingserver.conf
@@ -83,14 +83,14 @@ fi
 
 echo "Testing RPM clean install, upgrade and rollback mechanics on Ubuntu (dependency resolution is not qualified here)"
 "${SUDO[@]}" rpm -Uvh --nodeps "$RPM_PATH"
-assert_rpm_version "0.0.1"
+assert_rpm_version "$BASE_VERSION"
 verify_installed_unit
 printf '%s\n' "$SENTINEL" | "${SUDO[@]}" tee -a /etc/wbstreamingserver.conf >/dev/null
 "${SUDO[@]}" rpm -Uvh --nodeps "${upgrade_rpms[0]}"
-assert_rpm_version "0.0.2"
+assert_rpm_version "$UPGRADE_VERSION"
 grep -Fq "$SENTINEL" /etc/wbstreamingserver.conf
 "${SUDO[@]}" rpm -Uvh --oldpackage --nodeps "$RPM_PATH"
-assert_rpm_version "0.0.1"
+assert_rpm_version "$BASE_VERSION"
 grep -Fq "$SENTINEL" /etc/wbstreamingserver.conf
 "${SUDO[@]}" rpm -e wbstreamingserver
 if [[ -f /etc/wbstreamingserver.conf ]]; then
@@ -106,4 +106,4 @@ if getent passwd wbstreamer >/dev/null || getent group wbstreamer >/dev/null; th
   exit 1
 fi
 
-echo "PASS: DEB and RPM v0.0.1 install, v0.0.2 upgrade, v0.0.1 rollback, config preservation and systemd unit parsing."
+echo "PASS: DEB and RPM v0.0.1 install, v$UPGRADE_VERSION upgrade, v$BASE_VERSION rollback, config preservation and systemd unit parsing."
