@@ -205,6 +205,8 @@ set_target_properties(fpv-streamer PROPERTIES
 
 install(TARGETS fpv-streamer fpv-test-runner DESTINATION bin)
 
+enable_testing()
+
 # Adaptive saliency mask type and compression pipeline regression tests.
 add_executable(fpv-video-compression-test
     tests/test_video_compression.cpp
@@ -216,7 +218,6 @@ target_link_libraries(fpv-video-compression-test ${OpenCV_LIBS} Threads::Threads
 add_test(NAME video-compression-saliency-mask COMMAND fpv-video-compression-test)
 
 # Focused, dependency-light RTP/H.264 packetizer unit tests.
-enable_testing()
 
 # Web management security and HTTP request regression tests.
 add_executable(fpv-web-security-test
