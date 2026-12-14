@@ -115,6 +115,59 @@ cleanup:
     return success;
 }
 
+bool test_reject_invalid_first_packet_timestamps(const std::filesystem::path& output_root) {
+    VideoConfig video;
+    video.width = 320;
+    video.height = 240;
+    video.fps = 30;
+    video.use_hardware_encoder = false;
+    video.output_encoder = "h264";
+
+    RecordingConfig recording;
+    recording.enable_recording = true;
+    recording.output_directory = (output_root / "invalid-timestamps").string();
+    recording.format = "mpegts";
+    recording.max_file_size_mb = 0;
+    recording.max_file_duration_sec = 0;
+
+    VideoRecorder recorder(recording, video);
+    if (!recorder.initialize()) {
+        std::cerr << "Cannot initialize invalid-timestamp recorder: "
+                  << recorder.get_last_error() << "\\n";
+        return false;
+    }
+
+    EncodedFrame packet;
+    packet.data = {0, 0, 0, 1, 0x65};
+    packet.codec_id = AV_CODEC_ID_H264;
+    packet.timestamp = 9000;
+    packet.pts_90k = 9000;
+    packet.dts_90k = 6000;
+    packet.duration_90k = 3000;
+    packet.is_keyframe = true;
+    if (!recorder.enqueue(std::move(packet))) {
+        std::cerr << "Recorder rejected invalid timestamp fixture before worker validation\\n";
+        recorder.stop();
+        return false;
+    }
+
+    recorder.stop();
+    if (recorder.is_healthy() ||
+        recorder.get_last_error().find("timestamps") == std::string::npos) {
+        std::cerr << "Recorder did not reject invalid first-packet DTS/PTS\\n";
+        return false;
+    }
+    for (const auto& entry : std::filesystem::directory_iterator(recording.output_directory)) {
+        if (entry.path().extension() == ".ts" || entry.path().extension() == ".partial") {
+            std::cerr << "Invalid timestamp packet created an output segment: "
+                      << entry.path() << "\\n";
+            return false;
+        }
+    }
+    std::cout << "PASS recorder rejects invalid first-packet timestamps\\n";
+    return true;
+}
+
 bool run_codec(const std::string& name, AVCodecID codec_id,
                const std::filesystem::path& output_root) {
     constexpr int width = 320;
@@ -238,8 +291,9 @@ int main() {
         return 1;
     }
 
+    const bool timestamps_ok = test_reject_invalid_first_packet_timestamps(root);
     const bool h264_ok = run_codec("h264", AV_CODEC_ID_H264, root);
     const bool h265_ok = run_codec("h265", AV_CODEC_ID_HEVC, root);
     std::filesystem::remove_all(root, error);
-    return h264_ok && h265_ok ? 0 : 1;
+    return timestamps_ok && h264_ok && h265_ok ? 0 : 1;
 }
