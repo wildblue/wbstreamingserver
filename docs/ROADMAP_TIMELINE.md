@@ -157,3 +157,9 @@ PR #36 merged as `3de312c3a5a1808f258463d4b66ccb42b34f9ef9`. The software encode
 ### Packaging and AI
 
 Issue #35 remains open for downgrade/rollback and native Fedora/RPM dependency resolution. Issues #29/#30 remain research/blocked: no cleared model/weight/data package, CPU reference benchmark, temporal video-stability results or A733 NPU runtime validation. No release tag or GitHub Release is authorized or created.
+
+## Package qualification checkpoint — 2026-12-14
+
+PR #42 exact head `7c59ba73c60111aee5edba1e9dc26dbf641fb1fd` passed [run #49256030543](https://github.com/wildblue/wbstreamingserver/actions/runs/49256030543) on x86_64, aarch64 and Fedora 45 native userland. Ubuntu DEB install/upgrade/rollback and configuration-preservation tests pass on both architectures. Fedora 45 DNF dependency resolution and RPM install/upgrade/downgrade/config/erase tests pass; the build uses FFmpeg 9 and OpenCV 4.13. The source now uses `AV_PROFILE_H264_HIGH` for FFmpeg 9 compatibility.
+
+**Issue #35 remains open.** Fedora's `libavcodec-free` runtime is GPL-3.0-or-later, so the Fedora RPM is not distributed pending combined-binary licensing and runtime codec review. The release workflow publishes Ubuntu 24.04 DEBs plus Fedora build/dependency information only. aarch64 RPM and RHEL/other RPM distributions remain unqualified. The container unit test verifies systemd syntax but not service activation. No release tag or GitHub Release was created.
