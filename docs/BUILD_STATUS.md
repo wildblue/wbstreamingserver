@@ -345,3 +345,10 @@ This section supersedes earlier snapshots that described packaging as unstarted 
 - Mainline CI does not validate the recorder because PR #36 is not merged. Require server-level playable file, FFprobe metadata/timestamp checks and independent decode on both architectures.
 
 Append-only evidence; retain earlier run history.
+
+
+## 2026-12-14 — recorder CI root-cause investigation
+
+Main remains at `5b8ac6a0d133e6ec6c6cf240cd3c8d1870fa7f2e`; scheduled [run #220](https://github.com/wildblue/wbstreamingserver/actions/runs/49133236810) passed both x86_64 and aarch64. The run's artifact metadata identifies that exact main SHA and contains eight artifacts (binaries, DEB/RPM package bundles, RTP/UDP logs and impairment diagnostics). Package bundle digests: x86_64 `sha256:116c173e4105a1962e78d0d57766208fcf4a1d2ed7bb26039aabe3696611e0e8`; aarch64 `sha256:1d1486bf03f6bad31ad46ed64fb86c97b539b78c137665aea867b714e3af2c45`. PR #39 exact head `da0d2b11e8775db582533170b62f101c8f2c3eb9` passed [run #219](https://github.com/wildblue/wbstreamingserver/actions/runs/49080023345) on both architectures.
+
+Recorder PR #36 remains blocked at head `0dc52bcaa884f5e8feda5437cac11c47eb3ef0c1`; exact-head [run #214](https://github.com/wildblue/wbstreamingserver/actions/runs/48252166691) failed both architectures at CTest step 7, `Run unit, capture and protocol regression tests`, test `server-recording-e2e`. Source/log investigation now identifies a likely independent root cause in `src/video/compression.cpp`: the saliency threshold output remains CV_32F before `findContours`, which requires CV_8UC1. Tracked separately as [Issue #40](https://github.com/wildblue/wbstreamingserver/issues/40). No recorder success is claimed.
