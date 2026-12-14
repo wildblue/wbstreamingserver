@@ -12,6 +12,9 @@ if [[ "${PACKAGE_TEST_DISPOSABLE:-0}" != "1" || "$EUID" -ne 0 ]]; then
   exit 2
 fi
 [[ -f "$RPM_PATH" ]] || { echo "RPM package does not exist: $RPM_PATH" >&2; exit 2; }
+BASE_VERSION="$(rpm -qp --qf '%{VERSION}' "$RPM_PATH")"
+IFS='.' read -r VERSION_MAJOR VERSION_MINOR VERSION_PATCH <<< "$BASE_VERSION"
+UPGRADE_VERSION="${UPGRADE_PACKAGE_VERSION:-$VERSION_MAJOR.$VERSION_MINOR.$((VERSION_PATCH + 1))}"
 
 cleanup() {
   dnf -y remove wbstreamingserver >/dev/null 2>&1 || rpm -e wbstreamingserver >/dev/null 2>&1 || true
@@ -44,25 +47,25 @@ echo "Fedora release: $(cat /etc/fedora-release)"
 rpm -qp --requires "$RPM_PATH"
 echo "Installing v0.0.1 through DNF with dependency resolution enabled"
 dnf -y install --nogpgcheck "$RPM_PATH"
-assert_version "0.0.1"
+assert_version "$BASE_VERSION"
 verify_unit
 printf '%s
 ' "$SENTINEL" >> /etc/wbstreamingserver.conf
 
-echo "Building native Fedora v0.0.2 RPM"
-PACKAGE_VERSION=0.0.2 PACKAGE_ARCH=amd64 BUILD_DEB=0 BUILD_DIR="$BUILD_DIR" OUTPUT_DIR="$UPGRADE_DIR"   bash "$ROOT_DIR/packaging/build-linux-packages.sh"
+echo "Building native Fedora v$UPGRADE_VERSION RPM"
+PACKAGE_VERSION="$UPGRADE_VERSION" PACKAGE_ARCH=amd64 BUILD_DEB=0 BUILD_DIR="$BUILD_DIR" OUTPUT_DIR="$UPGRADE_DIR"   bash "$ROOT_DIR/packaging/build-linux-packages.sh"
 shopt -s nullglob
-upgrade_rpms=("$UPGRADE_DIR"/wbstreamingserver-0.0.2-1.*.rpm)
-[[ ${#upgrade_rpms[@]} -eq 1 ]] || { echo "Expected one v0.0.2 RPM" >&2; exit 1; }
+upgrade_rpms=("$UPGRADE_DIR"/wbstreamingserver-"$UPGRADE_VERSION"-1.*.rpm)
+[[ ${#upgrade_rpms[@]} -eq 1 ]] || { echo "Expected one v$UPGRADE_VERSION RPM" >&2; exit 1; }
 
-echo "Upgrading to v0.0.2 through DNF with dependency resolution enabled"
+echo "Upgrading to v$UPGRADE_VERSION through DNF with dependency resolution enabled"
 dnf -y install --nogpgcheck "${upgrade_rpms[0]}"
-assert_version "0.0.2"
+assert_version "$UPGRADE_VERSION"
 grep -Fq "$SENTINEL" /etc/wbstreamingserver.conf
 
-echo "Downgrading to v0.0.1 with RPM dependency checks still enabled"
+echo "Downgrading to v$BASE_VERSION with RPM dependency checks still enabled"
 rpm -Uvh --nosignature --oldpackage "$RPM_PATH"
-assert_version "0.0.1"
+assert_version "$BASE_VERSION"
 grep -Fq "$SENTINEL" /etc/wbstreamingserver.conf
 
 echo "Removing package and checking config/account semantics"
