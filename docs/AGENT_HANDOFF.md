@@ -485,3 +485,12 @@ A workflow-generated tag is pushed using `GITHUB_TOKEN`. GitHub suppresses follo
 - **AI:** Issues #29/#30 remain research/blocked; no cleared model/weight/dataset bundle, CPU reference benchmark, temporal-stability evidence, or A733 NPU runtime qualification is claimed.
 - PR #39 is the current documentation lane and must be rebased/tested against `3de312c3a5a1808f258463d4b66ccb42b34f9ef9`. PRs #33/#34 remain separate documentation workstreams and need refresh against current main; PR #34's previous statement that no recorder exists is now historical.
 - No release tag or GitHub Release was created. No external coding agent is evidenced as having claimed a task.
+
+## Handoff update — 2026-12-14 (package rollback / Fedora qualification)
+
+- Main before PR #42: `748ed6296da3dbf443628ca6fb4638366d555fac`; exact-main [run #49251686567](https://github.com/wildblue/wbstreamingserver/actions/runs/49251686567) passed both architectures. PRs #39, #34 and #33 are merged documentation updates.
+- PR #42 head `7c59ba73c60111aee5edba1e9dc26dbf641fb1fd` passed exact-head [run #49256030543](https://github.com/wildblue/wbstreamingserver/actions/runs/49256030543) on x86_64/aarch64 and Fedora 45. It remains a draft pending final review/merge.
+- Package tests now derive versions from package metadata and prove install → next-patch upgrade → rollback, config retention, systemd unit syntax and package erase in explicitly disposable environments.
+- Fedora 45 x86_64 DNF dependency resolution and package lifecycle pass. The Fedora RPM is not distributed because Fedora `libavcodec-free` is GPL-3.0-or-later and the combined-binary licence/runtime codec feature set is not cleared. Release workflow publishes DEBs and Fedora build-info text only; no RPM. aarch64 RPM and RHEL remain unqualified.
+- FFmpeg 9 removed `FF_PROFILE_H264_HIGH`; PR #42 replaces it with `AV_PROFILE_H264_HIGH`. The first Fedora run exposed this compile error; exact latest run passes.
+- No release tag or GitHub Release exists. Keep v0.0.1 experimental. Issue #35 remains open for RPM distribution clearance; Issue #32 remains partial; Issues #29/#30 remain research/blocked.
