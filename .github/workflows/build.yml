@@ -40,6 +40,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Validate release workflow YAML
+        run: ruby -e 'require "yaml"; YAML.load_file(".github/workflows/release-packages.yml")'
 
       - name: Install build dependencies
         run: |
