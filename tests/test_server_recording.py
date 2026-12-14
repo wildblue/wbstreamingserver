@@ -95,8 +95,9 @@ def main():
                 "error",
                 "-select_streams",
                 "v:0",
+                "-count_frames",
                 "-show_entries",
-                "stream=codec_name,width,height",
+                "stream=codec_name,width,height,nb_read_frames",
                 "-of",
                 "default=noprint_wrappers=1",
                 str(finalized[0]),
@@ -112,7 +113,41 @@ def main():
         metadata = probe.stdout
         if "codec_name=h264" not in metadata or "width=320" not in metadata or "height=240" not in metadata:
             raise RuntimeError(f"unexpected recording stream metadata: {metadata!r}")
-        print(f"PASS server recording lifecycle: {finalized[0].stat().st_size} bytes; {metadata.strip()}")
+        frame_count = 0
+        for line in metadata.splitlines():
+            if line.startswith("nb_read_frames="):
+                frame_count = int(line.split("=", 1)[1])
+                break
+        if frame_count < 1:
+            raise RuntimeError(f"FFprobe found no decoded video frames: {metadata!r}")
+
+        # Independently decode the finalized server-produced file, not just
+        # its stream headers. This catches truncated or malformed packet data.
+        decode = subprocess.run(
+            [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-i",
+                str(finalized[0]),
+                "-map",
+                "0:v:0",
+                "-f",
+                "null",
+                "-",
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        if decode.returncode != 0:
+            print(decode.stderr, file=sys.stderr)
+            raise RuntimeError("FFmpeg could not independently decode the server recording")
+        print(
+            f"PASS server recording lifecycle: {finalized[0].stat().st_size} bytes; "
+            f"{frame_count} frames; independent FFmpeg decode passed; {metadata.strip()}"
+        )
     return 0
 
 
