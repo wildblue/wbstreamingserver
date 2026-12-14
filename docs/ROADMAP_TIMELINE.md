@@ -126,3 +126,11 @@ PR #36 remains draft at `0dc52bcaa884f5e8feda5437cac11c47eb3ef0c1`. Exact-head r
 
 ### AI enhancement
 PR #33 is research documentation only. No executable benchmark input is cleared yet. Issue #29 remains unimplemented; CPU reference, temporal video stability and actual A733 NPU runtime validation are still required. Do not bundle official Zero-DCE/Zero-DCE++ implementations without written permission.
+
+
+## 2026-12-14 investigation update
+
+- Main remains at `5b8ac6a0d133e6ec6c6cf240cd3c8d1870fa7f2e`; scheduled [run #220](https://github.com/wildblue/wbstreamingserver/actions/runs/49133236810) passed x86_64/aarch64 with package, upgrade, CLI, RTP decode and impairment checks. Eight artifacts were uploaded.
+- Documentation PR #39 exact head `da0d2b11e8775db582533170b62f101c8f2c3eb9` passed [run #219](https://github.com/wildblue/wbstreamingserver/actions/runs/49080023345). It remains open pending merge review.
+- Recorder PR #36 remains blocked by [run #214](https://github.com/wildblue/wbstreamingserver/actions/runs/48252166691), failing `server-recording-e2e` on both architectures.
+- New independent compression defect [Issue #40](https://github.com/wildblue/wbstreamingserver/issues/40): saliency threshold result is CV_32F but passed to `findContours`, which requires CV_8UC1. Fix and test on a separate branch/PR before treating recorder integration as validated.
