@@ -6,6 +6,8 @@ BUILD_DIR="${BUILD_DIR:-$ROOT_DIR/build}"
 OUTPUT_DIR="${OUTPUT_DIR:-$ROOT_DIR/dist}"
 VERSION="${PACKAGE_VERSION:?Set PACKAGE_VERSION without the leading v}"
 ARCH="${PACKAGE_ARCH:?Set PACKAGE_ARCH to amd64 or arm64}"
+BUILD_DEB="${BUILD_DEB:-1}"
+[[ "$BUILD_DEB" == "0" || "$BUILD_DEB" == "1" ]] || { echo "BUILD_DEB must be 0 or 1" >&2; exit 2; }
 PACKAGE="wbstreamingserver"
 BIN="$BUILD_DIR/fpv-streamer"
 
@@ -31,6 +33,7 @@ install -m 0644 "$ROOT_DIR/packaging/wbstreamingserver.conf" "$ROOT/etc/wbstream
 install -m 0644 "$ROOT_DIR/LICENSE" "$ROOT/usr/share/doc/$PACKAGE/copyright"
 install -m 0644 "$ROOT_DIR/README.md" "$ROOT/usr/share/doc/$PACKAGE/README.md"
 
+if [[ "$BUILD_DEB" == "1" ]]; then
 DEBIAN="$ROOT/DEBIAN"
 mkdir -p "$DEBIAN"
 mkdir -p "$WORK/debian"
@@ -101,6 +104,7 @@ EOF
 chmod 0755 "$DEBIAN/preinst" "$DEBIAN/postinst" "$DEBIAN/prerm" "$DEBIAN/postrm"
 dpkg-deb --build --root-owner-group "$ROOT" "$OUTPUT_DIR/${PACKAGE}_${VERSION}_${DEB_ARCH}.deb"
 
+fi
 RPM_TOP="$WORK/rpmbuild"
 mkdir -p "$RPM_TOP"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
 cat > "$RPM_TOP/SPECS/$PACKAGE.spec" <<'EOF'
@@ -129,6 +133,10 @@ if command -v systemctl >/dev/null 2>&1; then systemctl daemon-reload || :; fi
 %preun
 if [ "$1" -eq 0 ] && command -v systemctl >/dev/null 2>&1; then systemctl stop fpv-streamer.service || :; fi
 %postun
+if [ "$1" -eq 0 ]; then
+  if getent passwd wbstreamer >/dev/null; then userdel wbstreamer || :; fi
+  if getent group wbstreamer >/dev/null; then groupdel wbstreamer || :; fi
+fi
 if command -v systemctl >/dev/null 2>&1; then systemctl daemon-reload || :; fi
 %files
 %config(noreplace) /etc/wbstreamingserver.conf
