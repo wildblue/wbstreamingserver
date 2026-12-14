@@ -84,7 +84,7 @@ jobs:
             echo "- Source commit: $EVENT_SHA"
             echo "- Source is contained in origin/main."
             if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-              echo "- Tag creation is deferred until both architecture builds and tests pass."
+              echo "- Tag creation is deferred until both architecture builds and native Fedora 45 RPM tests pass."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -172,29 +172,82 @@ jobs:
           rpm -qp --requires "${rpms[0]}"
           sha256sum dist/* > dist/SHA256SUMS
 
-      - name: Test package install, upgrade and configuration preservation
+      - name: Test package install, upgrade, rollback and configuration preservation
         env:
           PACKAGE_ARCH: ${{ matrix.arch }}
           BUILD_DIR: build
+          PACKAGE_TEST_DISPOSABLE: "1"
         run: sudo -E bash packaging/test-package-install.sh dist/*.deb dist/*.rpm
 
-      - name: Upload architecture packages
+      - name: Prepare Debian release assets
+        run: |
+          mkdir -p release-deb
+          cp dist/*.deb release-deb/
+
+      - name: Upload architecture DEB packages
         uses: actions/upload-artifact@v4
         with:
           name: wbstreamingserver-linux-${{ matrix.arch }}
-          path: dist/*
+          path: release-deb/*.deb
+          if-no-files-found: error
+          retention-days: 30
+
+  fedora45-rpm:
+    name: Build native Fedora 45 RPM (x86_64)
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.source_sha }}
+      - name: Build, dependency-resolve and test Fedora 45 RPM
+        env:
+          PACKAGE_VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -Eeuo pipefail
+          docker run --rm -e PACKAGE_VERSION="$PACKAGE_VERSION" -v "$GITHUB_WORKSPACE:/src" -w /src fedora:45 bash -euo pipefail -c '
+            dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config ffmpeg-free-devel opencv-devel libv4l-devel json-c-devel rpm-build systemd shadow-utils
+            cat /etc/fedora-release > /src/fedora-release.txt
+            rpm -q ffmpeg-free-devel opencv-devel libv4l-devel json-c-devel > /src/fedora-packages.txt
+            rpm -qa | grep "^fedora-release" > /src/fedora-release-packages.txt || true
+            cmake -S . -B /tmp/wbs-build -G Ninja -DCMAKE_BUILD_TYPE=Release
+            cmake --build /tmp/wbs-build --target fpv-streamer --parallel 2
+            PACKAGE_VERSION="$PACKAGE_VERSION" PACKAGE_ARCH=amd64 BUILD_DEB=0 BUILD_DIR=/tmp/wbs-build OUTPUT_DIR=/tmp/wbs-dist bash packaging/build-linux-packages.sh
+            PACKAGE_TEST_DISPOSABLE=1 BUILD_DIR=/tmp/wbs-build bash packaging/test-rpm-lifecycle.sh /tmp/wbs-dist/*.rpm
+            mkdir -p /src/release-fedora
+            cp /tmp/wbs-dist/*.rpm /src/release-fedora/
+            {
+              printf "Fedora release: "; cat /src/fedora-release.txt
+              echo
+              echo "Repository build packages:"
+              cat /src/fedora-packages.txt
+              echo
+              echo "Fedora release packages:"
+              cat /src/fedora-release-packages.txt
+              echo
+              echo "RPM runtime requirements:"
+              rpm -qp --requires /tmp/wbs-dist/*.rpm
+            } > /src/release-fedora/FEDORA45-BUILD-INFO.txt
+          '
+      - name: Upload Fedora 45 native RPM
+        uses: actions/upload-artifact@v4
+        with:
+          name: wbstreamingserver-fedora45-rpm-x86_64
+          path: release-fedora/*
           if-no-files-found: error
           retention-days: 30
 
   publish:
     name: Publish GitHub Release
-    needs: [prepare, build]
+    needs: [prepare, build, fedora45-rpm]
     runs-on: ubuntu-24.04
     steps:
       - name: Download all architecture packages
         uses: actions/download-artifact@v4
         with:
-          pattern: wbstreamingserver-linux-*
+          pattern: wbstreamingserver-*
           path: release-assets
           merge-multiple: true
 
@@ -202,7 +255,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           cd release-assets
-          sha256sum *.deb *.rpm > SHA256SUMS
+          sha256sum *.deb *.rpm FEDORA45-BUILD-INFO.txt > SHA256SUMS
           ls -lh
 
       - name: Publish or update release
@@ -218,16 +271,20 @@ jobs:
 
           Built from the \`main\` branch at the tagged commit. Both native architecture builds ran the full CMake/CTest suite before packaging.
 
-          | Architecture | Debian / Ubuntu | RPM package (distro qualification pending) |
+          | Architecture | Debian / Ubuntu | RPM |
           |---|---|---|
-          | x86_64 | \`amd64\` .deb | \`x86_64\` .rpm |
-          | ARM 64-bit | \`arm64\` .deb | \`aarch64\` .rpm |
+          | x86_64 | \`amd64\` .deb — Ubuntu 24.04 | \`x86_64\` .rpm — native Fedora 45 |
+          | ARM 64-bit | \`arm64\` .deb — Ubuntu 24.04 ARM runner | Not published; aarch64 RPM remains unqualified |
 
           The service is installed but is not automatically enabled or started. Review release notes and dependencies before installing on a production system.
 
           **Pre-release warning:** this initial v0.0.1 package set is experimental while physical camera, RF/WFB-NG, hardware encoder and management-security gates remain open.
 
-          **RPM caveat:** RPM metadata and install/upgrade mechanics are checked with RPM tooling on Ubuntu 24.04; installation on Fedora/RHEL and their dependency names/versions are not yet qualified. Do not assume compatibility with every RPM-based distribution.\n\n          **Scope:** Linux userspace packages only. Hardware camera, NPU and board-specific encoder support must be qualified separately. See project documentation for current support and limitations.
+          **Fedora RPM qualification:** the x86_64 RPM is built in Fedora 45 and installed through DNF with dependency checks enabled. Exact Fedora release, repository package versions and RPM SONAME requirements are attached in \`FEDORA45-BUILD-INFO.txt\`. The Ubuntu-generated RPMs are used only for package-manager mechanics tests and are not included in this release. The aarch64 RPM is not published because it has not been tested on a native compatible RPM distribution.
+
+          **Unsupported:** RHEL and other Fedora/RPM releases are not qualified. The Fedora 45 RPM requires FFmpeg 9 SONAMEs, OpenCV 4.13 SONAMEs and glibc 2.38; do not assume compatibility with RHEL 9 or other RPM distributions.
+
+          **Scope:** Linux userspace packages only. Hardware camera, NPU and board-specific encoder support must be qualified separately. See project documentation for current support and limitations.
           EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber
