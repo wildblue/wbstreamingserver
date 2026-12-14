@@ -41,3 +41,7 @@ Older reports in this folder predate the current verification policy. They are r
 - [Visual feature timeline and roadmap](ROADMAP_TIMELINE.md)
 - [Linux packages and v0.0.1 release process](RELEASING.md)
 - [Low-light AI/NPU work item](https://github.com/wildblue/wbstreamingserver/issues/29)
+
+## Recording design
+
+- [Recording pipeline design](RECORDING_PIPELINE_DESIGN.md) — implemented encoded-output MVP, bounded FFmpeg muxer, verified behavior and remaining raw/processed, storage-failure and hardware work (Issue #32).
