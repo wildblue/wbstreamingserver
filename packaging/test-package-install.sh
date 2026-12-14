@@ -15,6 +15,14 @@ if [[ "${PACKAGE_TEST_DISPOSABLE:-0}" != "1" ]]; then
 fi
 if (( EUID == 0 )); then SUDO=(); else SUDO=(sudo); fi
 [[ -f "$DEB_PATH" && -f "$RPM_PATH" ]] || { echo "Both DEB and RPM paths must exist" >&2; exit 2; }
+BASE_VERSION="$(dpkg-deb -f "$DEB_PATH" Version)"
+RPM_BASE_VERSION="$(rpm -qp --qf '%{VERSION}' "$RPM_PATH")"
+[[ "$BASE_VERSION" == "$RPM_BASE_VERSION" ]] || {
+  echo "DEB/RPM package versions differ: $BASE_VERSION vs $RPM_BASE_VERSION" >&2
+  exit 1
+}
+IFS='.' read -r VERSION_MAJOR VERSION_MINOR VERSION_PATCH <<< "$BASE_VERSION"
+UPGRADE_VERSION="${UPGRADE_PACKAGE_VERSION:-$VERSION_MAJOR.$VERSION_MINOR.$((VERSION_PATCH + 1))}"
 
 cleanup() {
   "${SUDO[@]}" dpkg -P wbstreamingserver >/dev/null 2>&1 || true
