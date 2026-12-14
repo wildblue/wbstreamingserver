@@ -723,7 +723,13 @@ std::unique_ptr<EncodedFrame> SoftwareEncoder::convert_and_encode(const VideoFra
         encoded_frame->data.resize(packet_->size);
         memcpy(encoded_frame->data.data(), packet_->data, packet_->size);
         const int64_t packet_pts = packet_->pts != AV_NOPTS_VALUE ? packet_->pts : frame_->pts;
-        encoded_frame->timestamp = static_cast<uint64_t>(av_rescale_q(packet_pts, codec_ctx_->time_base, AVRational{1, 90000}));
+        const int64_t packet_dts = packet_->dts != AV_NOPTS_VALUE ? packet_->dts : packet_pts;
+        const int64_t packet_duration = packet_->duration > 0 ? packet_->duration : 1;
+        encoded_frame->codec_id = codec_ctx_->codec_id;
+        encoded_frame->pts_90k = av_rescale_q(packet_pts, codec_ctx_->time_base, AVRational{1, 90000});
+        encoded_frame->dts_90k = av_rescale_q(packet_dts, codec_ctx_->time_base, AVRational{1, 90000});
+        encoded_frame->duration_90k = av_rescale_q(packet_duration, codec_ctx_->time_base, AVRational{1, 90000});
+        encoded_frame->timestamp = static_cast<uint64_t>(encoded_frame->pts_90k);
         encoded_frame->sequence = frame.sequence;
         encoded_frame->is_keyframe = (packet_->flags & AV_PKT_FLAG_KEY) != 0;
         encoded_frame->original_size = frame.data.size();
