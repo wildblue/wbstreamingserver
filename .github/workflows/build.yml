@@ -172,24 +172,16 @@ jobs:
       - name: Build, resolve dependencies and test RPM inside Fedora 45
         run: |
           set -Eeuo pipefail
-          mkdir -p dist-fedora
           docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src fedora:45 bash -euo pipefail -c '
             dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config ffmpeg-free-devel opencv-devel libv4l-devel json-c-devel rpm-build systemd shadow-utils
             cat /etc/fedora-release > /src/fedora-release.txt
-            rpm -q fedora-release ffmpeg-free-devel opencv-devel libv4l-devel json-c-devel
+            rpm -q ffmpeg-free-devel opencv-devel libv4l-devel json-c-devel > /src/fedora-packages.txt
+            rpm -qa | grep "^fedora-release" > /src/fedora-release-packages.txt || true
             cmake -S . -B /tmp/wbs-build -G Ninja -DCMAKE_BUILD_TYPE=Release
             cmake --build /tmp/wbs-build --target fpv-streamer --parallel 2
             PACKAGE_VERSION=0.0.1 PACKAGE_ARCH=amd64 BUILD_DEB=0 BUILD_DIR=/tmp/wbs-build OUTPUT_DIR=/tmp/wbs-dist bash packaging/build-linux-packages.sh
             rpm -qp --info /tmp/wbs-dist/*.rpm
-            rpm -qp --requires /tmp/wbs-dist/*.rpm
+            rpm -qp --requires /tmp/wbs-dist/*.rpm | tee /src/fedora-rpm-requires.txt
             PACKAGE_TEST_DISPOSABLE=1 BUILD_DIR=/tmp/wbs-build bash packaging/test-rpm-lifecycle.sh /tmp/wbs-dist/*.rpm
-            cp /tmp/wbs-dist/*.rpm /src/dist-fedora/
           '
-          cat fedora-release.txt >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload Fedora 45 native RPM
-        uses: actions/upload-artifact@v4
-        with:
-          name: wbstreamingserver-fedora45-rpm-x86_64
-          path: dist-fedora/*.rpm
-          if-no-files-found: error
-          retention-days: 14
+          cat fedora-release.txt fedora-packages.txt fedora-release-packages.txt fedora-rpm-requires.txt >> "$GITHUB_STEP_SUMMARY"
