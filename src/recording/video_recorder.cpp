@@ -188,7 +188,7 @@ bool VideoRecorder::write_packet(const EncodedFrame& frame) {
                                  ? frame.duration_90k
                                  : std::max<int64_t>(1, kRtpClock / video_config_.fps);
 
-    if (last_pts_ != AV_NOPTS_VALUE && (pts <= last_pts_ || dts != pts)) {
+    if (dts != pts || (last_pts_ != AV_NOPTS_VALUE && pts <= last_pts_)) {
         set_error("Non-monotonic or unsupported encoded packet timestamps");
         return false;
     }
@@ -307,8 +307,12 @@ bool VideoRecorder::close_segment() {
         return true;
     }
 
-    bool success = true;
+    bool success = header_written_;
     if (format_context_->pb && !(format_context_->oformat->flags & AVFMT_NOFILE)) {
+        if (!header_written_) {
+            set_error("Cannot finalize recording segment without a valid muxer header");
+            success = false;
+        }
         const int trailer_result = header_written_ ? av_write_trailer(format_context_) : 0;
         if (trailer_result < 0) {
             set_error("Cannot finalize recording segment: " + ffmpeg_error(trailer_result));
