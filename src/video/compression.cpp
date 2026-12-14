@@ -5,6 +5,15 @@
 
 namespace fpv_streamer {
 
+cv::Mat detail::make_contour_mask(const cv::Mat& saliency_map, double threshold) {
+    cv::Mat thresholded_float;
+    cv::threshold(saliency_map, thresholded_float, threshold, 255.0, cv::THRESH_BINARY);
+    cv::Mat contour_mask;
+    thresholded_float.convertTo(contour_mask, CV_8UC1);
+    return contour_mask;
+}
+
+
 CompressionEngine::CompressionEngine(const VideoConfig& config) 
     : config_(config)
     , enabled_(config.enable_region_compression)
@@ -270,8 +279,9 @@ std::vector<cv::Rect> CompressionEngine::detect_areas_of_interest(const cv::Mat&
     std::vector<cv::Rect> regions;
     
     // Find areas with high saliency
-    cv::Mat thresholded;
-    double thresh = cv::threshold(saliency_map_, thresholded, 0.7, 1.0, cv::THRESH_BINARY);
+    // findContours requires an 8-bit, single-channel binary image for RETR_EXTERNAL.
+    // saliency_map_ is CV_32F, so threshold to 0/255 then convert explicitly.
+    cv::Mat thresholded = detail::make_contour_mask(saliency_map_, 0.7);
     
     // Find contours
     std::vector<std::vector<cv::Point>> contours;
