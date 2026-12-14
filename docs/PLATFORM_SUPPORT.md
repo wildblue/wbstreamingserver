@@ -27,7 +27,7 @@
 
 The Fedora job uses a disposable Fedora 45 x86_64 userland. The recorded repository build packages are FFmpeg-free 9.0.3-1.fc45, OpenCV 4.13.0-11.fc45, libv4l 1.32.0-4.fc45 and json-c 0.18-9.fc45. The native RPM requires FFmpeg 9 SONAMEs (`libavcodec.so.63`, `libavformat.so.63`, `libavutil.so.61`, `libswscale.so.10`), OpenCV 4.13 SONAMEs and glibc 2.38. It is not interchangeable with the Ubuntu-generated RPM.
 
-The Fedora `ffmpeg-free-devel` build is GPL-3.0-or-later. The native package is therefore a **test-only result** until the combined-binary licensing and runtime codec feature set are reviewed. The release workflow publishes no RPM binary; it records the Fedora build/dependency evidence only. Do not distribute an RPM based on this test build without explicit licence clearance.
+Fedora's `libavcodec-free` runtime package and `ffmpeg-free-devel` package declare GPL-3.0-or-later ([Fedora Packages: libavcodec-free](https://packages.fedoraproject.org/pkgs/ffmpeg/libavcodec-free/); [ffmpeg-free-devel](https://packages.fedoraproject.org/pkgs/ffmpeg/ffmpeg-free-devel/)). The native package is therefore a **test-only result** until the combined-binary licensing and runtime codec feature set are reviewed. The release workflow publishes no RPM binary; it records the Fedora build/dependency evidence only. Do not distribute an RPM based on this test build without explicit licence clearance.
 
 The Fedora tests verify package dependency resolution, CLI startup, systemd unit syntax, version transitions, config retention and package erase. The container is not booted with systemd as PID 1, so service activation, daemon reload and real service lifecycle are not qualified. The Fedora job does not run H.264/H.265 functional encoder tests.
 
