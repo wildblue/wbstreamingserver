@@ -16,9 +16,9 @@
 
 | Artifact / target | Status | Evidence and limits |
 |---|---|---|
-| Ubuntu 24.04 x86_64 DEB | CI install/upgrade/rollback tested | Build, CTests, package metadata, install, upgrade, downgrade, config preservation and systemd unit parsing pass in [run #49253784215](https://github.com/wildblue/wbstreamingserver/actions/runs/49253784215). |
+| Ubuntu 24.04 x86_64 DEB | CI install/upgrade/rollback tested | Build, CTests, package metadata, install, upgrade, downgrade, config preservation and systemd unit parsing pass in [run #49256030543](https://github.com/wildblue/wbstreamingserver/actions/runs/49256030543). |
 | Ubuntu 24.04 aarch64 DEB | CI install/upgrade/rollback tested | Same workflow on hosted aarch64; not a native end-user board test. |
-| Fedora 45 x86_64 RPM | Native Fedora userland build and DNF lifecycle test pass; **not shipped** | [Run #49253784215](https://github.com/wildblue/wbstreamingserver/actions/runs/49253784215) builds in Fedora 45, resolves dependencies with DNF, and tests install/upgrade/downgrade, config retention, systemd unit parsing and erase. |
+| Fedora 45 x86_64 RPM | Native Fedora userland build and DNF lifecycle test pass; **not shipped** | [Run #49256030543](https://github.com/wildblue/wbstreamingserver/actions/runs/49256030543) builds in Fedora 45, resolves dependencies with DNF, and tests install/upgrade/downgrade, config retention, systemd unit parsing and erase. |
 | Ubuntu-generated RPMs | Mechanics-only; **not shipped** | RPM tooling tests on Ubuntu use `--nodeps`; they are not dependency-resolution evidence and their FFmpeg 6/OpenCV 4.6 SONAMEs do not match Fedora 45. |
 | aarch64 RPM | Unqualified; not shipped | No native aarch64 RPM distribution environment has passed dependency/install tests. |
 | RHEL 9 / other RPM distributions | Unqualified / unsupported | Do not infer compatibility from Fedora 45. RHEL 9's glibc 2.34 is below the current package baseline (glibc 2.38). |
