@@ -217,7 +217,6 @@ jobs:
             PACKAGE_VERSION="$PACKAGE_VERSION" PACKAGE_ARCH=amd64 BUILD_DEB=0 BUILD_DIR=/tmp/wbs-build OUTPUT_DIR=/tmp/wbs-dist bash packaging/build-linux-packages.sh
             PACKAGE_TEST_DISPOSABLE=1 BUILD_DIR=/tmp/wbs-build bash packaging/test-rpm-lifecycle.sh /tmp/wbs-dist/*.rpm
             mkdir -p /src/release-fedora
-            cp /tmp/wbs-dist/*.rpm /src/release-fedora/
             {
               printf "Fedora release: "; cat /src/fedora-release.txt
               echo
@@ -234,8 +233,8 @@ jobs:
       - name: Upload Fedora 45 native RPM
         uses: actions/upload-artifact@v4
         with:
-          name: wbstreamingserver-fedora45-rpm-x86_64
-          path: release-fedora/*
+          name: wbstreamingserver-fedora45-build-info
+          path: release-fedora/FEDORA45-BUILD-INFO.txt
           if-no-files-found: error
           retention-days: 30
 
@@ -255,7 +254,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           cd release-assets
-          sha256sum *.deb *.rpm FEDORA45-BUILD-INFO.txt > SHA256SUMS
+          sha256sum *.deb FEDORA45-BUILD-INFO.txt > SHA256SUMS
           ls -lh
 
       - name: Publish or update release
@@ -273,14 +272,14 @@ jobs:
 
           | Architecture | Debian / Ubuntu | RPM |
           |---|---|---|
-          | x86_64 | \`amd64\` .deb — Ubuntu 24.04 | \`x86_64\` .rpm — native Fedora 45 |
-          | ARM 64-bit | \`arm64\` .deb — Ubuntu 24.04 ARM runner | Not published; aarch64 RPM remains unqualified |
+          | x86_64 | \`amd64\` .deb — Ubuntu 24.04 | Not shipped; Fedora 45 lifecycle test passed, binary release blocked pending licensing/runtime review |
+          | ARM 64-bit | \`arm64\` .deb — Ubuntu 24.04 ARM runner | Not shipped; aarch64 RPM remains unqualified |
 
           The service is installed but is not automatically enabled or started. Review release notes and dependencies before installing on a production system.
 
-          **Pre-release warning:** this initial v0.0.1 package set is experimental while physical camera, RF/WFB-NG, hardware encoder and management-security gates remain open.
+          **Pre-release warning:** this package set is experimental while physical camera, RF/WFB-NG, hardware encoder and management-security gates remain open.
 
-          **Fedora RPM qualification:** the x86_64 RPM is built in Fedora 45 and installed through DNF with dependency checks enabled. Exact Fedora release, repository package versions and RPM SONAME requirements are attached in \`FEDORA45-BUILD-INFO.txt\`. The Ubuntu-generated RPMs are used only for package-manager mechanics tests and are not included in this release. The aarch64 RPM is not published because it has not been tested on a native compatible RPM distribution.
+          **Fedora RPM qualification:** the x86_64 native Fedora 45 package build, DNF dependency resolution, install, upgrade, downgrade, config preservation, systemd unit parsing and erase tests pass. The exact Fedora release, repository package versions/licences and RPM SONAME requirements are attached in \`FEDORA45-BUILD-INFO.txt\`. The test uses Fedora's \`ffmpeg-free-devel\` build, which is GPL-3.0-or-later; do not distribute the resulting RPM until the combined-binary licensing and runtime codec feature set are reviewed. The Ubuntu-generated RPMs are used only for package-manager mechanics tests and are not included in this release.
 
           **Unsupported:** RHEL and other Fedora/RPM releases are not qualified. The Fedora 45 RPM requires FFmpeg 9 SONAMEs, OpenCV 4.13 SONAMEs and glibc 2.38; do not assume compatibility with RHEL 9 or other RPM distributions.
 
