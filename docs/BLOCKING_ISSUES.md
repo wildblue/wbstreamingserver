@@ -304,3 +304,13 @@ The merged milestone records the processed/encoded software H.264/H.265 stream i
 - hardware encoder packet metadata and target-board validation.
 
 Automatic retention deletion remains disabled. The E2E test uses the deterministic synthetic sample-image fallback; it is not physical-camera or target-board evidence. Do not claim full recording completion.
+
+### BLK-017 — RPM distribution licensing and target scope — PARTIALLY QUALIFIED / OPEN
+
+**Related:** Issue #35, PR #42. Exact PR head `7c59ba73c60111aee5edba1e9dc26dbf641fb1fd` passed [run #49256030543](https://github.com/wildblue/wbstreamingserver/actions/runs/49256030543).
+
+The package lifecycle acceptance tests now pass on Ubuntu 24.04 x86_64/aarch64: install, next-patch upgrade, rollback, version assertions, configuration preservation, systemd unit parsing and package removal. A Fedora 45 x86_64 native-userland RPM build also passes DNF dependency resolution, install, upgrade, downgrade with dependency checks enabled, configuration preservation, systemd unit parsing and erase.
+
+**Distribution remains blocked:** Fedora's `libavcodec-free` runtime package declares GPL-3.0-or-later. Do not distribute the Fedora-linked binary until the combined-binary licence and runtime codec feature set are reviewed. The release workflow therefore publishes DEB packages only and attaches Fedora dependency/build information, not an RPM. Ubuntu-generated RPMs are mechanics-only and are not published.
+
+aarch64 RPM and RHEL/other RPM distributions remain explicitly unqualified. The Fedora container is not booted with systemd as PID 1, so only unit syntax and package scriptlet tolerance are tested; real service activation is not qualified. Keep Issue #35 open until the Fedora binary distribution path is cleared or a non-GPL runtime build is validated, and keep the v0.0.1 release experimental.
