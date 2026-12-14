@@ -1,6 +1,6 @@
 # Platform support and hardware encoder qualification
 
-**Status date:** 2026-12-07  
+**Status date:** 2026-12-14  
 **Policy:** only claim support backed by tests on the named runtime/board. Hosted aarch64 CI is not board qualification.
 
 ## Verified baseline
@@ -9,6 +9,27 @@
 - Synthetic hosted tests currently prove the sample-source → FFmpeg software H.264 encode → UDP/RTP transport → FFmpeg receiver decode path.
 - V4L2 single-planar pixel conversion has synthetic tests; physical capture is not yet validated.
 - Every hardware encoder backend in the current product code remains disabled: HardwareEncoder::initialize() returns false and the application falls back to FFmpeg software encoding. Device/library detection is not proof of an encoder backend.
+
+## Package and distribution support
+
+**Package qualification checkpoint:** 2026-12-14. The evidence below is hosted CI in disposable Ubuntu/Fedora userlands, not bare-metal service or hardware qualification.
+
+| Artifact / target | Status | Evidence and limits |
+|---|---|---|
+| Ubuntu 24.04 x86_64 DEB | CI install/upgrade/rollback tested | Build, CTests, package metadata, install, upgrade, downgrade, config preservation and systemd unit parsing pass in [run #49253784215](https://github.com/wildblue/wbstreamingserver/actions/runs/49253784215). |
+| Ubuntu 24.04 aarch64 DEB | CI install/upgrade/rollback tested | Same workflow on hosted aarch64; not a native end-user board test. |
+| Fedora 45 x86_64 RPM | Native Fedora userland build and DNF lifecycle test pass; **not shipped** | [Run #49253784215](https://github.com/wildblue/wbstreamingserver/actions/runs/49253784215) builds in Fedora 45, resolves dependencies with DNF, and tests install/upgrade/downgrade, config retention, systemd unit parsing and erase. |
+| Ubuntu-generated RPMs | Mechanics-only; **not shipped** | RPM tooling tests on Ubuntu use `--nodeps`; they are not dependency-resolution evidence and their FFmpeg 6/OpenCV 4.6 SONAMEs do not match Fedora 45. |
+| aarch64 RPM | Unqualified; not shipped | No native aarch64 RPM distribution environment has passed dependency/install tests. |
+| RHEL 9 / other RPM distributions | Unqualified / unsupported | Do not infer compatibility from Fedora 45. RHEL 9's glibc 2.34 is below the current package baseline (glibc 2.38). |
+
+### Fedora 45 test environment and boundaries
+
+The Fedora job uses a disposable Fedora 45 x86_64 userland. The recorded repository build packages are FFmpeg-free 9.0.3-1.fc45, OpenCV 4.13.0-11.fc45, libv4l 1.32.0-4.fc45 and json-c 0.18-9.fc45. The native RPM requires FFmpeg 9 SONAMEs (`libavcodec.so.63`, `libavformat.so.63`, `libavutil.so.61`, `libswscale.so.10`), OpenCV 4.13 SONAMEs and glibc 2.38. It is not interchangeable with the Ubuntu-generated RPM.
+
+The Fedora `ffmpeg-free-devel` build is GPL-3.0-or-later. The native package is therefore a **test-only result** until the combined-binary licensing and runtime codec feature set are reviewed. The release workflow publishes no RPM binary; it records the Fedora build/dependency evidence only. Do not distribute an RPM based on this test build without explicit licence clearance.
+
+The Fedora tests verify package dependency resolution, CLI startup, systemd unit syntax, version transitions, config retention and package erase. The container is not booted with systemd as PID 1, so service activation, daemon reload and real service lifecycle are not qualified. The Fedora job does not run H.264/H.265 functional encoder tests.
 
 ## Allwinner A733 / VE2 investigation
 
