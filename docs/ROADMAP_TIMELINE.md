@@ -115,3 +115,45 @@ The release packaging lane is no longer merely in progress: PR #31 merged into m
 The recording lane has advanced from design to a direct FFmpeg muxer implementation on PR #36, but is not complete. Exact-head run #204 passed direct H.264/H.265 recorder tests on both architectures. Source review found the server never constructs/initializes `video_recorder_`, so the production server path cannot record; explicit recorder shutdown is also missing. Keep recording marked blocked until the server integration and server-level playable-file test pass.
 
 The AI lane remains research only. PR #33 documents source/weight/dataset licensing boundaries; no legally cleared benchmark input exists and no CPU model benchmark or A733 NPU support is claimed. Official Zero-DCE/Zero-DCE++ must not be bundled absent written permission.
+
+## Status checkpoint — 2026-12-13
+
+### CI/release and packaging
+Main `5b8ac6a0d133e6ec6c6cf240cd3c8d1870fa7f2e` passed scheduled [Actions run #49001508661](https://github.com/wildblue/wbstreamingserver/actions/runs/49001508661) on x86_64 and aarch64, including regression tests, DEB/RPM build/metadata, install/upgrade, CLI, H.264/H.265 receiver decode, RTP impairment and artifact upload. PR #31 packaging and PR #38 release-tag safety are merged. Remaining packaging gate: downgrade/rollback and native RPM-host qualification under issue #35. Ubuntu-built RPMs are not RHEL-qualified.
+
+### Recording
+PR #36 remains draft at `0dc52bcaa884f5e8feda5437cac11c47eb3ef0c1`. Exact-head run [#48252166691](https://github.com/wildblue/wbstreamingserver/actions/runs/48252166691) failed both architectures in CTest step 7, `server-recording-e2e`; no active MPEG-TS segment was created. Compilation passed, later package/receiver/artifact steps were skipped. Do not merge until runtime detector path/config state is diagnosed and server-level output is finalized, FFprobe-verified and independently decoded on both architectures. Raw-frame fan-out, retention deletion and hardware encoder metadata qualification remain later milestones.
+
+### AI enhancement
+PR #33 is research documentation only. No executable benchmark input is cleared yet. Issue #29 remains unimplemented; CPU reference, temporal video stability and actual A733 NPU runtime validation are still required. Do not bundle official Zero-DCE/Zero-DCE++ implementations without written permission.
+
+
+## 2026-12-14 investigation update
+
+- Main remains at `5b8ac6a0d133e6ec6c6cf240cd3c8d1870fa7f2e`; scheduled [run #220](https://github.com/wildblue/wbstreamingserver/actions/runs/49133236810) passed x86_64/aarch64 with package, upgrade, CLI, RTP decode and impairment checks. Eight artifacts were uploaded.
+- Documentation PR #39 exact head `da0d2b11e8775db582533170b62f101c8f2c3eb9` passed [run #219](https://github.com/wildblue/wbstreamingserver/actions/runs/49080023345). It remains open pending merge review.
+- Recorder PR #36 remains blocked by [run #214](https://github.com/wildblue/wbstreamingserver/actions/runs/48252166691), failing `server-recording-e2e` on both architectures.
+- New independent compression defect [Issue #40](https://github.com/wildblue/wbstreamingserver/issues/40): saliency threshold result is CV_32F but passed to `findContours`, which requires CV_8UC1. Fix and test on a separate branch/PR before treating recorder integration as validated.
+
+
+## Status checkpoint — 2026-12-14 (post recorder milestone)
+
+### Mainline and compression
+
+Main is `3de312c3a5a1808f258463d4b66ccb42b34f9ef9`. PR #41 fixed the saliency contour mask conversion and merged as `75b041a3ea99c6c0a36b6631a8730afb22dbc66c`; Issue #40 is closed. Exact PR and post-merge main CI passed both x86_64 and aarch64.
+
+### Recording milestone 1
+
+PR #36 merged as `3de312c3a5a1808f258463d4b66ccb42b34f9ef9`. The software encoded-output path now has a bounded asynchronous MPEG-TS recorder for H.264/H.265, server startup/shutdown wiring, explicit codec/timing metadata, and tests for direct mux/decode plus the normal server lifecycle. Exact-head [run #49248685610](https://github.com/wildblue/wbstreamingserver/actions/runs/49248685610) and exact-main [run #49249350451](https://github.com/wildblue/wbstreamingserver/actions/runs/49249350451) passed both architectures.
+
+**Issue #32 remains open.** Next recording work should be split into small independent tasks:
+1. Preserve raw capture frames and implement explicit raw versus processed recording selection with a separate recording encoder path.
+2. Add segment rotation tests for duration and size, keyframe boundaries and packet timing.
+3. Stress bounded queue capacity/backpressure and prove live streaming remains independent under slow storage.
+4. Inject disk-full, permission, write and muxer failures; verify recoverable partial-file behavior and clear status.
+5. Verify service-user directory permissions, recording disabled by default, storage quotas and retention policy (automatic deletion remains disabled).
+6. Run longer soak and target-board validation; qualify hardware encoder packet metadata separately.
+
+### Packaging and AI
+
+Issue #35 remains open for downgrade/rollback and native Fedora/RPM dependency resolution. Issues #29/#30 remain research/blocked: no cleared model/weight/data package, CPU reference benchmark, temporal video-stability results or A733 NPU runtime validation. No release tag or GitHub Release is authorized or created.

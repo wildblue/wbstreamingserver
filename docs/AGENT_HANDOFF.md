@@ -446,3 +446,42 @@ A workflow-generated tag is pushed using `GITHUB_TOKEN`. GitHub suppresses follo
 2. Add package downgrade/rollback tests and a native RPM host qualification lane, or scope supported distributions narrowly.
 3. Rebase/port #33 and #34 documentation against main without mixing independent code interfaces.
 4. Continue only legally cleared CPU AI benchmarks; keep A733 hardware as a separate board/runtime gate.
+
+## Handoff refresh — 2026-12-13
+
+### Repository topology and evidence
+- Default branch `main`, current head `5b8ac6a0d133e6ec6c6cf240cd3c8d1870fa7f2e`.
+- Latest scheduled mainline run [#49001508661](https://github.com/wildblue/wbstreamingserver/actions/runs/49001508661), run 218, completed successfully on x86_64 and aarch64. Both passed CTest, package build/metadata, install/config-preserving upgrade, CLI, H.264/H.265 RTP receiver decode, RTP impairment/sustained receiver tests and artifact upload.
+- Open PRs: #36 recorder (draft), #34 recorder design, #33 AI licensing/benchmark research. PR #31 packaging and PR #38 release-tag safety are merged. Issue #35 remains open for downgrade/rollback and native RPM qualification.
+
+### Recorder handoff
+- PR #36 head `0dc52bcaa884f5e8feda5437cac11c47eb3ef0c1`; exact-head run [#48252166691](https://github.com/wildblue/wbstreamingserver/actions/runs/48252166691) failed both architectures at CTest step 7, `server-recording-e2e`: no active MPEG-TS segment. Compile passed; downstream package/receiver/artifact steps were skipped.
+- Run and both job `head_sha` values equal the PR head. Checkout SHA `cbe6f8a0...` is the synthetic PR merge ref.
+- Earlier comments correctly retract the mistaken theory that CI identity was wrong and the unsupported claim that the current branch lacks detection-key parsing.
+- Next: assert effective detection flags immediately after config load; instrument MotionDetector/ObjectDetector entry points and both `findContours` sites; identify actual caller and intermediate matrix type. Preserve the failing lifecycle test; do not mask OpenCV errors.
+- First milestone is processed encoded output, MPEG-TS and software encoder metadata only. Raw-frame fan-out, hardware encoder metadata, retention deletion and wedged-filesystem shutdown behavior remain unimplemented/unqualified.
+
+### Governance
+- Do not merge #36 until exact-head CI passes both architectures and FFprobe plus independent FFmpeg decode verify finalized recordings.
+- No v0.0.1 tag or release publication is authorized by this handoff. Release gates must pass before tag/release creation.
+- No independent coding agent is evidenced as having claimed a task.
+
+
+## Handoff update — 2026-12-14
+
+- Main exact SHA: `5b8ac6a0d133e6ec6c6cf240cd3c8d1870fa7f2e`; scheduled [run #220](https://github.com/wildblue/wbstreamingserver/actions/runs/49133236810) passed x86_64/aarch64 and produced eight artifacts. Package bundle SHA-256: x86_64 `116c173e4105a1962e78d0d57766208fcf4a1d2ed7bb26039aabe3696611e0e8`; aarch64 `1d1486bf03f6bad31ad46ed64fb86c97b539b78c137665aea867b714e3af2c45`.
+- Documentation PR #39 head `da0d2b11e8775db582533170b62f101c8f2c3eb9` passed [run #219](https://github.com/wildblue/wbstreamingserver/actions/runs/49080023345). It is four commits ahead of main and changes only the four engineering status/roadmap files.
+- Recorder PR #36 head `0dc52bcaa884f5e8feda5437cac11c47eb3ef0c1` still fails exact-head [run #214](https://github.com/wildblue/wbstreamingserver/actions/runs/48252166691), both architectures, CTest step 7 / `server-recording-e2e`. Do not merge.
+- New finding: test disables motion/object detection but leaves region compression enabled (default true). `src/video/compression.cpp::detect_areas_of_interest()` thresholds a CV_32F saliency map with max=1.0 then passes the CV_32F result to `findContours`; OpenCV requires CV_8UC1. Independent fix/test scope is [Issue #40](https://github.com/wildblue/wbstreamingserver/issues/40). Implement on its own branch/PR; do not fold unrelated compression changes into recorder PR #36.
+
+
+## Handoff update — 2026-12-14 (post recorder milestone)
+
+- **Current main:** `3de312c3a5a1808f258463d4b66ccb42b34f9ef9`. The saliency-mask defect PR #41 merged as `75b041a3ea99c6c0a36b6631a8730afb22dbc66c`; Issue #40 is closed. Exact PR-head [run #49245090333](https://github.com/wildblue/wbstreamingserver/actions/runs/49245090333) passed both architectures, and post-merge main [run #49247109360](https://github.com/wildblue/wbstreamingserver/actions/runs/49247109360) passed the full matrix.
+- **Recorder milestone:** PR #36 merged as `3de312c3a5a1808f258463d4b66ccb42b34f9ef9`. Exact PR head `532e05fa80223959a33927288fff81ac7826a68b` passed [run #49248685610](https://github.com/wildblue/wbstreamingserver/actions/runs/49248685610) on x86_64/aarch64. Both jobs passed all eight CTests, including H.264/H.265 recorder mux/decode, invalid first-packet timestamp rejection, and the server lifecycle test with FFprobe frame counting plus independent FFmpeg decode.
+- **Exact post-merge main CI:** [run #49249350451](https://github.com/wildblue/wbstreamingserver/actions/runs/49249350451) passed on both architectures at `3de312c3a5a1808f258463d4b66ccb42b34f9ef9`; package, install/upgrade, CLI, H.264/H.265 RTP decode, impairment and artifact steps all passed.
+- **Recording is a first milestone, not complete:** Issue #32 remains open. Current implementation records processed/encoded software H.264/H.265 to MPEG-TS. Raw-frame fan-out, independent raw/processed selection, rotation qualification, queue saturation/backpressure tests, disk-full/write-failure handling, storage permissions/service behavior, and longer soak/fault injection remain outstanding. Hardware encoder packet metadata is not qualified. The server E2E uses synthetic sample-image fallback, not a physical camera or target board.
+- **Packaging:** Issue #35 remains open for downgrade/rollback and native RPM distribution qualification. Ubuntu 24.04 RPM-tool tests do not establish Fedora/RHEL compatibility.
+- **AI:** Issues #29/#30 remain research/blocked; no cleared model/weight/dataset bundle, CPU reference benchmark, temporal-stability evidence, or A733 NPU runtime qualification is claimed.
+- PR #39 is the current documentation lane and must be rebased/tested against `3de312c3a5a1808f258463d4b66ccb42b34f9ef9`. PRs #33/#34 remain separate documentation workstreams and need refresh against current main; PR #34's previous statement that no recorder exists is now historical.
+- No release tag or GitHub Release was created. No external coding agent is evidenced as having claimed a task.
