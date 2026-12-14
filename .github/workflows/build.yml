@@ -82,10 +82,11 @@ jobs:
           rpm -qp --info dist/*.rpm
           rpm -qp --requires dist/*.rpm
 
-      - name: Test DEB/RPM install and configuration-preserving upgrade
+      - name: Test DEB/RPM install, upgrade, rollback and configuration preservation
         env:
           PACKAGE_ARCH: ${{ matrix.package_arch }}
           BUILD_DIR: build
+          PACKAGE_TEST_DISPOSABLE: "1"
         run: sudo -E bash packaging/test-package-install.sh dist/*.deb dist/*.rpm
 
       - name: Upload package smoke-test artifacts
@@ -160,3 +161,35 @@ jobs:
             echo ""
             echo "The hardware-specific encoder paths still require validation on their target boards."
           } >> "$GITHUB_STEP_SUMMARY"
+  rpm-fedora45:
+    name: Native RPM qualification (Fedora 45 x86_64)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Build, resolve dependencies and test RPM inside Fedora 45
+        run: |
+          set -Eeuo pipefail
+          mkdir -p dist-fedora
+          docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src fedora:45 bash -euo pipefail -c '
+            dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config ffmpeg-free-devel opencv-devel libv4l-devel json-c-devel rpm-build systemd shadow-utils
+            cat /etc/fedora-release > /src/fedora-release.txt
+            rpm -q fedora-release ffmpeg-free-devel opencv-devel libv4l-devel json-c-devel
+            cmake -S . -B /tmp/wbs-build -G Ninja -DCMAKE_BUILD_TYPE=Release
+            cmake --build /tmp/wbs-build --target fpv-streamer --parallel 2
+            PACKAGE_VERSION=0.0.1 PACKAGE_ARCH=amd64 BUILD_DEB=0 BUILD_DIR=/tmp/wbs-build OUTPUT_DIR=/tmp/wbs-dist bash packaging/build-linux-packages.sh
+            rpm -qp --info /tmp/wbs-dist/*.rpm
+            rpm -qp --requires /tmp/wbs-dist/*.rpm
+            PACKAGE_TEST_DISPOSABLE=1 BUILD_DIR=/tmp/wbs-build bash packaging/test-rpm-lifecycle.sh /tmp/wbs-dist/*.rpm
+            cp /tmp/wbs-dist/*.rpm /src/dist-fedora/
+          '
+          cat fedora-release.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload Fedora 45 native RPM
+        uses: actions/upload-artifact@v4
+        with:
+          name: wbstreamingserver-fedora45-rpm-x86_64
+          path: dist-fedora/*.rpm
+          if-no-files-found: error
+          retention-days: 14
