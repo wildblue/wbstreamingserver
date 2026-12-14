@@ -133,7 +133,7 @@ bool test_reject_invalid_first_packet_timestamps(const std::filesystem::path& ou
     VideoRecorder recorder(recording, video);
     if (!recorder.initialize()) {
         std::cerr << "Cannot initialize invalid-timestamp recorder: "
-                  << recorder.get_last_error() << "\\n";
+                  << recorder.get_last_error() << "\n";
         return false;
     }
 
@@ -146,7 +146,7 @@ bool test_reject_invalid_first_packet_timestamps(const std::filesystem::path& ou
     packet.duration_90k = 3000;
     packet.is_keyframe = true;
     if (!recorder.enqueue(std::move(packet))) {
-        std::cerr << "Recorder rejected invalid timestamp fixture before worker validation\\n";
+        std::cerr << "Recorder rejected invalid timestamp fixture before worker validation\n";
         recorder.stop();
         return false;
     }
@@ -154,17 +154,17 @@ bool test_reject_invalid_first_packet_timestamps(const std::filesystem::path& ou
     recorder.stop();
     if (recorder.is_healthy() ||
         recorder.get_last_error().find("timestamps") == std::string::npos) {
-        std::cerr << "Recorder did not reject invalid first-packet DTS/PTS\\n";
+        std::cerr << "Recorder did not reject invalid first-packet DTS/PTS\n";
         return false;
     }
     for (const auto& entry : std::filesystem::directory_iterator(recording.output_directory)) {
         if (entry.path().extension() == ".ts" || entry.path().extension() == ".partial") {
             std::cerr << "Invalid timestamp packet created an output segment: "
-                      << entry.path() << "\\n";
+                      << entry.path() << "\n";
             return false;
         }
     }
-    std::cout << "PASS recorder rejects invalid first-packet timestamps\\n";
+    std::cout << "PASS recorder rejects invalid first-packet timestamps\n";
     return true;
 }
 
