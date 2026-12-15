@@ -1,6 +1,6 @@
 # Frame pipeline and raw/processed fan-out design
 
-**Status:** Initial raw and processed frame fan-out interfaces and a generic consumer worker are implemented and under combined exact-head validation in PR #68. The broader design remains a roadmap beyond these first runtime seams.
+**Status:** Initial raw and processed frame fan-out interfaces and a generic consumer worker are implemented. The broader design remains a roadmap beyond these first runtime seams; validation status is tracked in the active pull request and CI.
 
 **Related work:** Issue #32 (recording), Issue #29 (low-light enhancement), and the project requirement that slow storage or expensive enhancement must not stall the live video path.
 
