@@ -258,3 +258,10 @@ The benchmark drains consumer queues synchronously after each publish. It intent
 The sample-image fallback marks its generated `steady_clock` timestamp as monotonic and its capture source as unknown. Real V4L2 frames map `v4l2_buffer.flags` without guessing when the driver reports an unknown timestamp kind. Unit tests cover monotonic/SOE, copied/EOF and unknown-kind/EOF cases.
 
 This preserves provenance; it does not convert timestamps into a shared clock, calibrate camera clocks, or prove synchronization between multiple devices. Consumers must not compare timestamps across different or unknown clock domains without an explicit conversion.
+
+
+## Stereo source timing retention
+
+`StereoFrame` now retains the original left/right capture timestamp values, timestamp kinds/sources and per-camera sequence numbers independently from its composite timestamp. The composite processing timestamp is generated after both source frames are captured and converted, and is marked as `steady_clock`/Monotonic; single-camera mode clears the absent right-source fields.
+
+This is provenance retention only. `DualCameraManager::capture_stereo_frames()` still captures camera1 then camera2 sequentially; `frame_sync_worker()` still stores sequential latest frames without timestamp/sequence matching. `sync_latency_ms_` measures the pair-capture operation duration, not inter-camera skew. No frame-pairing policy, synchronization guarantee or skew threshold is implemented. The new unit test verifies that left/right source timing survives copying into `StereoFrame` and that single-camera mode clears absent right metadata.
