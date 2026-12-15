@@ -272,3 +272,10 @@ This is provenance retention only. `DualCameraManager::capture_stereo_frames()` 
 `StereoFramePairValidator` validates one candidate left/right pair using an explicit caller-supplied maximum skew in microseconds. It compares timestamps only when both kinds are `Monotonic` and both sources identify the same known capture point (SOE/SOE or EOF/EOF). Unknown or Copied kinds, unknown sources and mismatched sources are rejected without calculating skew. Comparable candidates report absolute skew and which side is later; candidates within the configured limit are accepted for a later pairing stage, while over-limit candidates are rejected.
 
 This is a pure candidate validator, not a frame-pairing queue or synchronizer. It does not acquire frames, buffer/retry stale frames, compare device sequence numbers, or change `DualCameraManager`. The caller must choose the skew threshold explicitly; no arbitrary default is imposed. Hardware clock behavior and actual inter-camera skew still require measurement.
+
+
+## Bounded stereo candidate pairer
+
+Issue #85 introduces a standalone `StereoFramePairer` that accepts ownership of timestamped left/right `VideoFrame` candidates. Each side has an explicit bounded queue capacity. When a comparable pair exceeds the configured skew, the older candidate is discarded and the newer candidate is retried against the next frame. Unknown/copied timestamp kinds, unknown capture points and mismatched capture points are not compared; the candidate pair is rejected and counted.
+
+The component uses the pure `StereoFramePairValidator` contract and exposes pair/drop/incomparable counters. It does not copy pixel buffers, acquire camera frames, change `DualCameraManager`, calibrate camera clocks or guarantee synchronized exposure. Wiring it into live capture remains a separate integration work package after this isolated component is accepted.
