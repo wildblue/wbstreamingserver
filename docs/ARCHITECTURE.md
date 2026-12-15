@@ -99,7 +99,7 @@ Acceptance must include paired raw/enhanced clips, reference-image quality score
 
 ## Opt-in timestamp-based stereo capture
 
-Timestamp pairing is an explicit opt-in path in `DualCameraManager`. The legacy sequential path remains the default and is used whenever `stereo.timestamp_pairing=false`. Enabling timestamp pairing requires both `stereo.enable=true` and an explicitly configured `stereo.max_pair_skew_us`; there is deliberately no inferred skew default. `stereo.pair_queue_capacity` bounds pending candidates per camera. The existing `video.frame_sync_timeout_ms` is a separate consumer wait limit and does not alter timestamp eligibility.
+Timestamp pairing is an explicit opt-in path in `DualCameraManager`. The legacy sequential path remains the default and is used whenever `stereo.timestamp_pairing=false`. Enabling timestamp pairing requires both `stereo.enable=true` and an explicitly configured `stereo.max_pair_skew_us`; there is deliberately no inferred skew default. `stereo.pair_queue_capacity` bounds pending candidates per camera. The independent `stereo.pair_wait_timeout_ms` is the consumer wait limit and does not alter timestamp eligibility.
 
 `VideoCaptureFrameSource` adapts the existing non-blocking V4L2 dequeue operation to `IVideoFrameSource`. The timestamp-pairing path refuses sample-image fallback because file-backed sample generation does not satisfy the live non-blocking camera-source contract. If a pair cannot be produced before the consumer timeout, the call reports no frame; it never falls back to sequential pairing. Timestamp metadata that is unknown, copied, or from incompatible capture points remains ineligible under the existing pairer/validator policy.
 
