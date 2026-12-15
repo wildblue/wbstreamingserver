@@ -35,6 +35,13 @@ public:
         FrameQueueOverflowPolicy overflow_policy = FrameQueueOverflowPolicy::DropOldest);
     FrameFanoutStats raw_frame_fanout_stats() const { return raw_frame_fanout_.stats(); }
 
+    // Register a processed-frame consumer. These snapshots are published after
+    // the configured transform chain and before encoding.
+    std::shared_ptr<BoundedFrameQueue> subscribe_processed_frames(
+        size_t max_frames, size_t max_bytes,
+        FrameQueueOverflowPolicy overflow_policy = FrameQueueOverflowPolicy::DropOldest);
+    FrameFanoutStats processed_frame_fanout_stats() const { return processed_frame_fanout_.stats(); }
+
     // Status methods
     bool is_running() const { return running_.load(); }
     std::string get_status() const;
@@ -76,6 +83,7 @@ private:
     // Frame ownership and raw-frame fan-out
     std::unique_ptr<FrameBuffer> frame_buffer_;
     FrameFanout raw_frame_fanout_;
+    FrameFanout processed_frame_fanout_;
 
     // Performance tracking
     std::unique_ptr<Timer> processing_timer_;
