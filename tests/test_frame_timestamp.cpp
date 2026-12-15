@@ -17,8 +17,8 @@ int main() {
         V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC |
         V4L2_BUF_FLAG_TSTAMP_SRC_SOE |
         V4L2_BUF_FLAG_KEYFRAME);
-    if (!check(monotonic_soe.clock_domain == FrameTimestampKind::Monotonic,
-               "monotonic V4L2 clock flag is preserved") ||
+    if (!check(monotonic_soe.kind == FrameTimestampKind::Monotonic,
+               "monotonic V4L2 timestamp kind is preserved") ||
         !check(monotonic_soe.source == FrameTimestampSource::StartOfExposure,
                "start-of-exposure timestamp source is preserved")) {
         return EXIT_FAILURE;
@@ -26,8 +26,8 @@ int main() {
 
     const auto copied_eof = frame_timestamp_metadata_from_v4l2_flags(
         V4L2_BUF_FLAG_TIMESTAMP_COPY | V4L2_BUF_FLAG_TSTAMP_SRC_EOF);
-    if (!check(copied_eof.clock_domain == FrameTimestampClockDomain::Copied,
-               "copied timestamp clock flag is preserved") ||
+    if (!check(copied_eof.kind == FrameTimestampKind::Copied,
+               "copied timestamp kind is preserved") ||
         !check(copied_eof.source == FrameTimestampSource::EndOfFrame,
                "end-of-frame timestamp source is preserved")) {
         return EXIT_FAILURE;
@@ -35,10 +35,10 @@ int main() {
 
     const auto unknown = frame_timestamp_metadata_from_v4l2_flags(
         V4L2_BUF_FLAG_TIMESTAMP_UNKNOWN | V4L2_BUF_FLAG_TSTAMP_SRC_EOF);
-    if (!check(unknown.clock_domain == FrameTimestampClockDomain::Unknown,
+    if (!check(unknown.kind == FrameTimestampKind::Unknown,
                "unknown timestamp kind is not guessed") ||
         !check(unknown.source == FrameTimestampSource::EndOfFrame,
-               "known source is retained even when clock domain is unknown")) {
+               "known source is retained even when timestamp kind is unknown")) {
         return EXIT_FAILURE;
     }
 
