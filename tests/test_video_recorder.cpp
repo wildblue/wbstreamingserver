@@ -34,6 +34,10 @@ struct FakeMuxerState {
     std::string last_error;
     std::filesystem::path final_path;
     std::filesystem::path partial_path;
+    std::vector<std::filesystem::path> final_paths;
+    std::vector<std::filesystem::path> partial_paths;
+    std::vector<int64_t> segment_first_pts;
+    size_t open_calls = 0;
 };
 
 class FakeRecordingMuxer final : public IRecordingMuxer {
@@ -42,11 +46,15 @@ public:
         : state_(std::move(state)) {}
 
     bool open_segment(const std::filesystem::path& final_path, const RecordingMuxerConfig&,
-                      int64_t) override {
+                      int64_t first_pts) override {
         std::lock_guard<std::mutex> lock(state_->mutex);
         state_->final_path = final_path;
         state_->partial_path = final_path;
         state_->partial_path += ".partial";
+        state_->final_paths.push_back(state_->final_path);
+        state_->partial_paths.push_back(state_->partial_path);
+        state_->segment_first_pts.push_back(first_pts);
+        ++state_->open_calls;
         std::ofstream output(state_->partial_path, std::ios::binary);
         output << "test partial";
         if (!output) {
@@ -97,17 +105,22 @@ private:
     std::shared_ptr<FakeMuxerState> state_;
 };
 
-EncodedFrame make_test_packet(uint32_t sequence) {
+EncodedFrame make_packet_at(uint32_t sequence, int64_t pts, bool keyframe) {
     EncodedFrame frame;
     frame.data = {static_cast<uint8_t>(sequence + 1)};
     frame.codec_id = AV_CODEC_ID_H264;
-    frame.timestamp = static_cast<uint64_t>(sequence) * 3000;
-    frame.pts_90k = static_cast<int64_t>(sequence) * 3000;
-    frame.dts_90k = frame.pts_90k;
+    frame.timestamp = static_cast<uint64_t>(pts);
+    frame.pts_90k = pts;
+    frame.dts_90k = pts;
     frame.duration_90k = 3000;
     frame.sequence = sequence;
-    frame.is_keyframe = sequence == 0;
+    frame.is_keyframe = keyframe;
     return frame;
+}
+
+EncodedFrame make_test_packet(uint32_t sequence) {
+    return make_packet_at(sequence, static_cast<int64_t>(sequence) * 3000,
+                          sequence == 0);
 }
 
 bool wait_for_first_write(const std::shared_ptr<FakeMuxerState>& state) {
@@ -183,6 +196,111 @@ bool test_slow_muxer_queue_backpressure(const std::filesystem::path& output_root
     }
 
     std::cout << "PASS recorder queue remains bounded while muxer is blocked\n";
+    return true;
+}
+
+bool test_duration_rotation_preserves_timestamp_progression(
+    const std::filesystem::path& output_root) {
+    VideoConfig video;
+    video.width = 320;
+    video.height = 240;
+    video.fps = 30;
+    video.output_encoder = "h264";
+
+    RecordingConfig recording;
+    recording.enable_recording = true;
+    recording.output_directory = (output_root / "duration-rotation").string();
+    recording.format = "mpegts";
+    recording.max_file_size_mb = 0;
+    recording.max_file_duration_sec = 1;
+    recording.queue_max_frames = 8;
+    recording.queue_max_bytes = 64;
+
+    auto state = std::make_shared<FakeMuxerState>();
+    VideoRecorder recorder(recording, video, std::make_unique<FakeRecordingMuxer>(state));
+    if (!recorder.initialize() ||
+        !recorder.enqueue(make_packet_at(0, 0, true)) ||
+        !recorder.enqueue(make_packet_at(1, 45000, false)) ||
+        !recorder.enqueue(make_packet_at(2, 90000, true))) {
+        recorder.stop();
+        std::cerr << "Could not enqueue duration-rotation fixtures\n";
+        return false;
+    }
+    recorder.stop();
+
+    bool segments_finalized = false;
+    bool timestamps_correct = false;
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        segments_finalized = state->open_calls == 2 && state->close_calls == 2 &&
+                             state->final_paths.size() == 2 &&
+                             std::filesystem::exists(state->final_paths[0]) &&
+                             std::filesystem::exists(state->final_paths[1]) &&
+                             !std::filesystem::exists(state->partial_paths[0]) &&
+                             !std::filesystem::exists(state->partial_paths[1]);
+        timestamps_correct = state->segment_first_pts.size() == 2 &&
+                             state->segment_first_pts[0] == 0 &&
+                             state->segment_first_pts[1] == 90000;
+    }
+    if (!recorder.is_healthy() || recorder.get_frames_written() != 3 ||
+        recorder.get_frames_dropped() != 0 || !segments_finalized || !timestamps_correct) {
+        std::cerr << "Duration rotation mismatch: written=" << recorder.get_frames_written()
+                  << " dropped=" << recorder.get_frames_dropped()
+                  << " healthy=" << recorder.is_healthy() << "\n";
+        return false;
+    }
+
+    std::cout << "PASS recorder rotates on duration at a keyframe with monotonic timestamps\n";
+    return true;
+}
+
+bool test_non_monotonic_packet_aborts_active_segment(const std::filesystem::path& output_root) {
+    VideoConfig video;
+    video.width = 320;
+    video.height = 240;
+    video.fps = 30;
+    video.output_encoder = "h264";
+
+    RecordingConfig recording;
+    recording.enable_recording = true;
+    recording.output_directory = (output_root / "non-monotonic").string();
+    recording.format = "mpegts";
+    recording.max_file_size_mb = 0;
+    recording.max_file_duration_sec = 0;
+    recording.queue_max_frames = 4;
+    recording.queue_max_bytes = 16;
+
+    auto state = std::make_shared<FakeMuxerState>();
+    VideoRecorder recorder(recording, video, std::make_unique<FakeRecordingMuxer>(state));
+    if (!recorder.initialize() ||
+        !recorder.enqueue(make_packet_at(0, 0, true)) ||
+        !recorder.enqueue(make_packet_at(1, 3000, false)) ||
+        !recorder.enqueue(make_packet_at(2, 3000, false))) {
+        recorder.stop();
+        std::cerr << "Could not enqueue non-monotonic timestamp fixtures\n";
+        return false;
+    }
+    recorder.stop();
+
+    bool partial_preserved = false;
+    bool finalized_file_exists = false;
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        partial_preserved = !state->partial_paths.empty() &&
+                            std::filesystem::exists(state->partial_paths.back());
+        finalized_file_exists = !state->final_paths.empty() &&
+                                std::filesystem::exists(state->final_paths.back());
+    }
+    if (recorder.is_healthy() || recorder.get_frames_written() != 2 ||
+        !partial_preserved || finalized_file_exists ||
+        recorder.get_last_error().find("timestamps") == std::string::npos) {
+        std::cerr << "Non-monotonic timestamps were not rejected safely: written="
+                  << recorder.get_frames_written() << " healthy=" << recorder.is_healthy()
+                  << " error=" << recorder.get_last_error() << "\n";
+        return false;
+    }
+
+    std::cout << "PASS recorder aborts segment on non-monotonic packet timestamps\n";
     return true;
 }
 
@@ -597,12 +715,14 @@ int main() {
 
     const bool timestamps_ok = test_reject_invalid_first_packet_timestamps(root);
     const bool backpressure_ok = test_slow_muxer_queue_backpressure(root);
+    const bool rotation_ok = test_duration_rotation_preserves_timestamp_progression(root);
+    const bool monotonic_ok = test_non_monotonic_packet_aborts_active_segment(root);
     const bool muxer_failure_ok = test_muxer_failure_aborts_partial_segment(root);
     const bool input_boundaries_ok = test_reject_invalid_packets_and_oversize(root);
     const bool h264_ok = run_codec("h264", AV_CODEC_ID_H264, root);
     const bool h265_ok = run_codec("h265", AV_CODEC_ID_HEVC, root);
     std::filesystem::remove_all(root, error);
-    return timestamps_ok && input_boundaries_ok && backpressure_ok && muxer_failure_ok &&
+    return timestamps_ok && input_boundaries_ok && backpressure_ok && rotation_ok && monotonic_ok && muxer_failure_ok &&
                    h264_ok && h265_ok
                ? 0
                : 1;
