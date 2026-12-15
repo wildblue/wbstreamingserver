@@ -4,7 +4,7 @@ Repository: https://github.com/wildblue/wbstreamingserver
 Default branch: `main`  
 PR #70 merge: `51a36b78e0fb360c00f1c15ae6f1483a2535de97`  
 Fetch the live `main` SHA at session start; subsequent memory-document commits may advance it.  
-Latest exact-head feature validation: [Actions run #49579129492](https://github.com/wildblue/wbstreamingserver/actions/runs/49579129492), head `b174efde053a1cc1c455b0b8e5cacdd3a7a13081`, passed x86_64, aarch64 and Fedora 45. Post-merge mainline checks were restarted after memory-document commits. Their exact run IDs/status are intentionally not pinned here; fetch live Actions state at session start. PR-head validation remains the acceptance evidence for the merged feature.
+Latest exact-head feature validation: [PR #76 run #49584779414](https://github.com/wildblue/wbstreamingserver/actions/runs/49584779414), head `51ea0ef24fe48cc9a8381f7dc6ac7c78ee1e2362`, passed x86_64, aarch64 and Fedora 45. Post-merge main run #49585864010 was in progress at this checkpoint. Post-merge mainline checks were restarted after memory-document commits. Their exact run IDs/status are intentionally not pinned here; fetch live Actions state at session start. PR-head validation remains the acceptance evidence for the merged feature.
 
 ## Recent relevant merges
 - PR #58 → `a185058d14a3866da7cae67193825e94d2f5b0e0`: immutable owned FrameSnapshot adapter.
@@ -14,6 +14,8 @@ Latest exact-head feature validation: [Actions run #49579129492](https://github.
 - PR #63 → `3d76f0e3da76b9b69530c6144c9cbec7f0bef3bb`: initial user-directed LTM archive mechanism.
 - PR #64 → `f1fc581447ea56cc1b40bed917f951733d39e852`: moved user history to standalone top-level `USER_HISTORY.md`, outside `.memory/`.
 - PR #70 → `51a36b78e0fb360c00f1c15ae6f1483a2535de97`: integrated raw/processed frame fan-out and generic consumer worker; exact-head run #49579129492 passed.
+- PR #72 → `51b2e275f40babc676261514c95e7d2bffd3832a`: added fan-out microbenchmark with correctly separated publish-only and full-loop throughput; exact-head run #49581790892 passed.
+- PR #76 → `5337e64f092de019bdb99d3f4aca2fbe2b9e563b`: preserved V4L2 timestamp kind/source through VideoFrame and FrameSnapshot; exact-head run #49584779414 passed.
 
 ## Current frame-pipeline implementation
 Issue [#32](https://github.com/wildblue/wbstreamingserver/issues/32) remains open, but the first runtime fan-out and worker seams are now implemented:
@@ -38,7 +40,8 @@ PR #70 head `b174efde053a1cc1c455b0b8e5cacdd3a7a13081`, [run #49579129492](https
 - Snapshot copying and short queue mutex operations still occur on the frame-processing thread when subscribers are active. Measure on target hardware/resolutions/FPS before production sinks.
 - No zero-copy/DMA-BUF claim; capture ownership is copied because driver-buffer retention is not reference-counted.
 - No physical camera/board qualification, WFB-NG/RF interoperability, hardware encoder validation or A733 NPU deployment is established. Proven network path remains ordinary RTP/UDP.
-- Raw/processed recorder sinks, AI sink integration, capture timestamp clock-domain metadata, storage fault injection, long soak and crash-recovery work remain open.
+- Raw/processed recorder sinks, AI sink integration, per-camera stereo timestamp retention/pairing, storage fault injection, long soak and crash-recovery work remain open.
+- `DualCameraManager::capture_stereo_frames()` currently captures camera1 then camera2 sequentially and does not pair by timestamp/sequence. `frame_sync_worker()` also captures sequentially and stores the latest pair without matching. `sync_latency_ms_` measures operation duration, not inter-camera skew. Next stereo task: preserve each camera's timestamp/kind/source/sequence in `StereoFrame`, then add explicit pairing policy and skew metrics.
 - Issue #29/#30 low-light AI work remains research-only; model/weights licensing and A733 runtime are not qualified.
 - Issue #35 distro/release work remains open. Fedora 45 x86_64 RPM testing is scoped; aarch64 RPM and RHEL remain unqualified. No release tag or GitHub Release exists.
 - Management listener remains localhost-only pending security work.
