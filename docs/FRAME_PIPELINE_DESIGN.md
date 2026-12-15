@@ -220,7 +220,7 @@ PR #65 adds the raw capture-boundary seam; stacked PR #66 adds the processed bra
 - Server shutdown closes current consumer queues after the producer thread exits. Queues retain close-and-drain behavior, waking waiting workers; a later server restart can register fresh queues.
 - Snapshot and delivery failures are contained inside the optional fan-out path and do not propagate through the frame-processing loop.
 
-This adds raw and processed frame branches only. It does not add a recorder/AI consumer, consumer worker thread, persistent storage path, zero-copy buffer retention, or hardware performance qualification. When subscribers are active, snapshot copying and short queue-lock operations still occur on the frame-processing thread. Measure the impact with representative resolutions, frame rates and consumer counts before enabling production sinks.
+This adds raw and processed frame branches plus a generic consumer-worker primitive. It does not add a recorder/AI sink implementation, automatic worker registration, persistent storage path, zero-copy buffer retention, or hardware performance qualification. When subscribers are active, snapshot copying and short queue-lock operations still occur on the frame-processing thread. Measure the impact with representative resolutions, frame rates and consumer counts before enabling production sinks.
 
 
 
