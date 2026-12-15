@@ -1,6 +1,6 @@
 # Frame pipeline and raw/processed fan-out design
 
-**Status:** Design proposal only. No new frame interfaces or pipeline behavior are implemented by this document.
+**Status:** Initial raw and processed frame fan-out interfaces and a generic consumer worker are implemented and under combined exact-head validation in PR #68. The broader design remains a roadmap beyond these first runtime seams.
 
 **Related work:** Issue #32 (recording), Issue #29 (low-light enhancement), and the project requirement that slow storage or expensive enhancement must not stall the live video path.
 
@@ -203,4 +203,36 @@ This design follows the user's requested *Object-Oriented Analysis and Design fr
 
 ## Current limitation
 
-The current server still passes a mutable `VideoFrame&` through processing stages and records only encoded packets. This document proposes the next architecture; it does not claim raw/processed fan-out, immutable frame storage, zero-copy or crash-safe frame recording is implemented.
+The current processing chain still passes a mutable `VideoFrame&` through its stages and records only encoded packets. The initial raw/processed fan-out interfaces and immutable per-branch snapshots are now implemented in PRs #65 and #66; this does not imply zero-copy buffer retention, disk recording, or crash-safe frame recording.
+
+
+## Implemented frame fan-out status (PRs #65 and #66)
+
+PR #65 adds the raw capture-boundary seam; stacked PR #66 adds the processed branch:
+
+- `Server::subscribe_raw_frames(max_frames, max_bytes, overflow_policy)` registers an independent raw consumer queue.
+- `Server::subscribe_processed_frames(max_frames, max_bytes, overflow_policy)` registers an independent processed consumer queue.
+- After `VideoCapture::capture_frame()` returns its owned frame, the server publishes the raw snapshot before lens correction, motion detection, object detection and compression.
+- After the configured transform chain, the server publishes a separate processed snapshot before encoding.
+- Each branch creates at most one immutable pixel copy per source frame and shares it across that branch's active consumer queues. No subscribers on a branch means no snapshot copy for that branch.
+- Raw and processed branches preserve the same source sequence and capture timestamp but retain independent pixel contents, queues, budgets and drop metrics.
+- Each consumer owns and drains its own `BoundedFrameQueue`; queue count/byte limits, overflow policy and drop metrics are independent.
+- Server shutdown closes current consumer queues after the producer thread exits. Queues retain close-and-drain behavior, waking waiting workers; a later server restart can register fresh queues.
+- Snapshot and delivery failures are contained inside the optional fan-out path and do not propagate through the frame-processing loop.
+
+This adds raw and processed frame branches only. It does not add a recorder/AI consumer, consumer worker thread, persistent storage path, zero-copy buffer retention, or hardware performance qualification. When subscribers are active, snapshot copying and short queue-lock operations still occur on the frame-processing thread. Measure the impact with representative resolutions, frame rates and consumer counts before enabling production sinks.
+
+
+
+## Consumer worker seam
+
+`FrameConsumerWorker` is a sink-agnostic adapter over one `BoundedFrameQueue`:
+
+- A consumer supplies a frame callback and may supply an error observer; neither callback knows about capture, the server loop, or another sink.
+- The worker owns a queue reference and one thread. The producer only enqueues into its bounded queue; it never invokes the sink callback.
+- `stop()` closes the queue, wakes the worker, drains already accepted frames in FIFO order, and joins the thread.
+- A sink exception is counted against that frame and does not terminate later processing. An optional error observer receives the failed source sequence and the original `std::exception_ptr`; errors from the observer are also contained.
+- A worker is one-shot. Restart creates a new queue and worker, making queue lifecycle and subscription ownership explicit.
+- The callback must return in bounded time. The worker cannot forcibly cancel arbitrary C++ sink code; a blocking disk/device sink will still delay orderly shutdown.
+
+This is a generic execution seam, not a recorder or AI implementation. Sink-specific retries, persistence guarantees, cancellation, and hardware accelerator scheduling remain the responsibility of later adapters.
