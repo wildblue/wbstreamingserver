@@ -43,7 +43,7 @@ struct StereoFrame {
     cv::Mat right_frame;
     cv::Mat composite_frame;  // Combined stereo frame
 
-    // Composite timestamp is generated after capture and uses steady_clock.
+    // Composite processing timestamp is generated after both source frames are captured and converted; it uses steady_clock and is not an exposure timestamp.
     uint64_t timestamp = 0;
     FrameTimestampMetadata timestamp_metadata;
 
