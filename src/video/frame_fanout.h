@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <stdexcept>
 #include <vector>
 
 #include "video/frame_queue.h"
@@ -108,21 +109,15 @@ public:
     // Closes every live consumer queue. Accepted frames remain drainable.
     // A closed fan-out cannot be reopened or accept new subscribers.
     void close() {
-        std::vector<ConsumerQueue> queues;
-        {
-            std::lock_guard<std::mutex> lock(mutex_);
-            if (closed_) return;
-            closed_ = true;
-            for (const auto& weak_queue : consumers_) {
-                if (auto queue = weak_queue.lock()) {
-                    queues.push_back(std::move(queue));
-                }
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (closed_) return;
+        closed_ = true;
+        for (const auto& weak_queue : consumers_) {
+            if (const auto queue = weak_queue.lock()) {
+                queue->close();
             }
-            consumers_.clear();
         }
-        for (const auto& queue : queues) {
-            queue->close();
-        }
+        consumers_.clear();
     }
 
 private:
