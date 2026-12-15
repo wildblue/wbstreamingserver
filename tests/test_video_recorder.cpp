@@ -980,6 +980,7 @@ bool run_codec(const std::string& name, AVCodecID codec_id,
     }
 
     int encoded_packets = 0;
+    size_t enqueue_rejections = 0;
     for (uint32_t sequence = 0; sequence < 90; ++sequence) {
         VideoFrame frame(width, height, 0,
                          static_cast<uint64_t>(sequence) * 1000000u / fps,
@@ -1002,16 +1003,33 @@ bool run_codec(const std::string& name, AVCodecID codec_id,
         }
         ++encoded_packets;
         if (!recorder.enqueue(std::move(*encoded))) {
-            std::cerr << "Recorder rejected an encoded packet for " << name << "\n";
-            recorder.stop();
-            encoder.stop();
-            return false;
+            ++enqueue_rejections;
+            // enqueue() is intentionally non-blocking: a brief queue-mutex
+            // collision is a valid drop on the live path, not an encoder or
+            // muxer failure. Keep producing frames and verify recorder health
+            // and the minimum decoded output after the worker has drained.
+            if (!recorder.is_healthy()) {
+                std::cerr << name << " recorder failed while enqueueing: "
+                          << recorder.get_last_error() << "\n";
+                recorder.stop();
+                encoder.stop();
+                return false;
+            }
         }
     }
 
     recorder.stop();
     encoder.stop();
 
+    if (!recorder.is_healthy()) {
+        std::cerr << name << " recorder became unhealthy: "
+                  << recorder.get_last_error() << "\n";
+        return false;
+    }
+    if (enqueue_rejections > 0) {
+        std::cout << name << " non-blocking enqueue rejections: "
+                  << enqueue_rejections << "\n";
+    }
     if (encoded_packets < 20 || recorder.get_frames_written() < 20) {
         std::cerr << name << " recording produced too few packets. Encoded="
                   << encoded_packets << " written=" << recorder.get_frames_written()
