@@ -204,3 +204,17 @@ This design follows the user's requested *Object-Oriented Analysis and Design fr
 ## Current limitation
 
 The current server still passes a mutable `VideoFrame&` through processing stages and records only encoded packets. This document proposes the next architecture; it does not claim raw/processed fan-out, immutable frame storage, zero-copy or crash-safe frame recording is implemented.
+
+
+## Consumer worker seam
+
+`FrameConsumerWorker` is a sink-agnostic adapter over one `BoundedFrameQueue`:
+
+- A consumer supplies a frame callback and may supply an error observer; neither callback knows about capture, the server loop, or another sink.
+- The worker owns a queue reference and one thread. The producer only enqueues into its bounded queue; it never invokes the sink callback.
+- `stop()` closes the queue, wakes the worker, drains already accepted frames in FIFO order, and joins the thread.
+- A sink exception is counted against that frame and does not terminate later processing. An optional error observer receives the failed source sequence and the original `std::exception_ptr`; errors from the observer are also contained.
+- A worker is one-shot. Restart creates a new queue and worker, making queue lifecycle and subscription ownership explicit.
+- The callback must return in bounded time. The worker cannot forcibly cancel arbitrary C++ sink code; a blocking disk/device sink will still delay orderly shutdown.
+
+This is a generic execution seam, not a recorder or AI implementation. Sink-specific retries, persistence guarantees, cancellation, and hardware accelerator scheduling remain the responsibility of later adapters.
