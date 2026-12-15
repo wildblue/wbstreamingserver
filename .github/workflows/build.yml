@@ -45,6 +45,9 @@ jobs:
 
       - name: Install build dependencies
         run: |
+          # Ignore the runner image's unrelated Microsoft package feed; it can return 403
+          # and is not required for any wbStreamingServer build dependency.
+          sudo grep -rlZ 'packages.microsoft.com' /etc/apt/sources.list.d 2>/dev/null | sudo xargs -0 -r rm -f
           sudo timeout 10m apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=90 -o Acquire::https::Timeout=90 update
           sudo timeout 45m apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=90 -o Acquire::https::Timeout=90 install -y --no-install-recommends \
             build-essential cmake ninja-build pkg-config ccache ffmpeg \
