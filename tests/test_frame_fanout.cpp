@@ -69,6 +69,27 @@ bool test_slow_consumer_is_isolated() {
                  "fast consumer retains its independent FIFO history");
 }
 
+bool test_close_consumers_allows_resubscribe() {
+    FrameFanout fanout;
+    auto first = fanout.subscribe(2, 8, FrameQueueOverflowPolicy::DropNewest);
+    fanout.publish(make_frame(15, 15));
+    fanout.close_consumers();
+
+    if (!check(first->stats().closed, "producer shutdown closes existing consumer queue") ||
+        !check(fanout.stats().active_consumers == 0, "shutdown clears active subscriptions")) {
+        return false;
+    }
+
+    auto restarted = fanout.subscribe(2, 8, FrameQueueOverflowPolicy::DropNewest);
+    if (!check(fanout.publish(make_frame(16, 16)) == 1,
+               "fan-out accepts a new subscription after producer restart")) {
+        return false;
+    }
+    const auto frame = restarted->try_pop();
+    return check(frame && frame->sequence == 16,
+                 "new consumer receives frames after restart");
+}
+
 bool test_closed_consumer_and_fanout_shutdown() {
     FrameFanout fanout;
     auto queue = fanout.subscribe(2, 8, FrameQueueOverflowPolicy::DropNewest);
@@ -100,6 +121,7 @@ bool test_closed_consumer_and_fanout_shutdown() {
 int main() {
     if (!test_shared_snapshot_and_no_consumer_copy() ||
         !test_slow_consumer_is_isolated() ||
+        !test_close_consumers_allows_resubscribe() ||
         !test_closed_consumer_and_fanout_shutdown()) {
         return EXIT_FAILURE;
     }
