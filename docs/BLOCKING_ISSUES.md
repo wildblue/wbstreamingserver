@@ -319,3 +319,10 @@ aarch64 RPM and RHEL/other RPM distributions remain explicitly unqualified. The 
 ### BLK-017 evidence refresh — 2026-12-15
 
 The final PR #42 head is `8d2b4f3dea065067b22ac5aef5191b0b81f26244`; exact-head [run #49257302111](https://github.com/wildblue/wbstreamingserver/actions/runs/49257302111) passed x86_64, aarch64 and Fedora 45 x86_64. Downloaded package bundles 16735967112 and 16736622361 were inspected: the DEBs identify amd64/arm64 and version 0.0.1, and include the expected executable/config/systemd/docs paths. Ubuntu-generated RPMs remain mechanics-only; Fedora-native RPM remains test-only pending GPL-linked binary/runtime codec review. This refresh supersedes the intermediate PR-head/run reference in the preceding BLK-017 section. Issue #35 stays open for distribution clearance and any future additional RPM qualification; no release was published.
+
+
+### BLK-017 evidence refresh — 2026-12-15 (current PR #42 head)
+
+Current PR #42 head f2e1318c69c25071179a88b5923aef2fb488dfa5 passed exact-head [Actions run #49489443965](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965). x86_64 job #152352208905, aarch64 job #152352208399 and Fedora 45 x86_64 job #152353313679 all completed successfully with every step green. Package artifacts 16855116726 (x86_64) and 16854574203 (aarch64) were uploaded.
+
+The run confirms DEB/RPM build and metadata checks, Ubuntu disposable package lifecycle tests, synthetic H.264/H.265 RTP receiver decode, RTP impairment/sustained receiver tests, and Fedora-native DNF dependency/lifecycle tests. Fedora service activation remains untested (container lacks systemd PID 1). Fedora RPM distribution remains blocked pending combined-binary licensing/runtime codec review; Ubuntu RPMs are mechanics-only; aarch64 RPM and RHEL remain unqualified. Issue #35 therefore remains open for distribution clearance and any additional target qualification. No release was published.
