@@ -69,6 +69,7 @@ class PacketSequenceMonitor:
             "forwarded_datagrams": 0,
             "sequence_gaps": 0,
             "out_of_order_datagrams": 0,
+            "recovered_late_datagrams": 0,
             "duplicate_datagrams_observed": 0,
             "timestamp_transitions": 0,
             "access_units": 0,
@@ -112,8 +113,10 @@ class PacketSequenceMonitor:
             elif delta >= 0x8000:
                 self.metrics["out_of_order_datagrams"] += 1
                 recovered_timestamp = self.pending_missing.pop(seq, None)
-                if recovered_timestamp is not None and recovered_timestamp not in self.pending_missing.values():
-                    self.damaged_timestamps.discard(recovered_timestamp)
+                if recovered_timestamp is not None:
+                    self.metrics["recovered_late_datagrams"] += 1
+                    if recovered_timestamp not in self.pending_missing.values():
+                        self.damaged_timestamps.discard(recovered_timestamp)
         else:
             self.expected = (seq + 1) & 0xFFFF
         self.metrics["sequence_gaps"] = len(self.pending_missing)
