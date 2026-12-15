@@ -73,4 +73,3 @@ The current canonical development method is documented in:
 - PR #84 merged as `805b63a8b745bbe71e3ed3e81d619dbd9f604b74`: recorder segment-open and finalization failure tests. Exact-head run #49602279534 passed x86_64, aarch64 and Fedora 45. Issue #32 remains open for its remaining storage/raw-processed/lifecycle/hardware scope.
 - PR #86 merged as `0e7f9d185b99c0d62dc9fdb373c17e228fdc06c2`: bounded standalone stereo candidate pairer. Exact-head run #49603528724 passed x86_64, aarch64 and Fedora 45. The component is not yet wired into DualCameraManager.
 
-The internal project starter `wildblue/LongTermMemory` was updated via PR #4, merged as `236248b1ada2fe99f6c0920c1351316e4b0e4c3c`. It is explicitly an internal project starter, not a global memory store; downstream projects own their own continuity records.

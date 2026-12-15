@@ -53,7 +53,6 @@ Continue independent work while CI runs. A running or failed workflow blocks onl
 
 ### Active work
 - PR #86 / Issue #85: standalone bounded timestamp stereo candidate pairer. Merged as `0e7f9d185b99c0d62dc9fdb373c17e228fdc06c2`; exact-head run #49603528724 passed x86_64, aarch64 and Fedora 45. Issue #85 is closed. Live capture integration remains separate.
-- PR #5 in the internal project starter is a generic documentation follow-up and has merged; it is separate from this product repository.
 
 ### Next safe actions
 1. Inspect the remaining Fedora 45 step for PR #86 and verify the exact head.
