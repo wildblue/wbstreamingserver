@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
@@ -26,7 +27,7 @@ public:
                               int64_t first_pts) = 0;
     virtual bool write_packet(const EncodedFrame& frame, int64_t pts,
                               int64_t dts, int64_t duration) = 0;
-    virtual bool close_segment() = 0;
+    virtual bool close_segment(bool finalize) = 0;
     virtual std::string get_last_error() const = 0;
 };
 
