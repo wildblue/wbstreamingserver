@@ -240,8 +240,8 @@ This is a generic execution seam, not a recorder or AI implementation. Sink-spec
 
 ## Capture timestamp provenance
 
-`VideoFrame::timestamp` remains a microsecond value. The accompanying `FrameTimestampMetadata` preserves the V4L2-advertised clock domain (`Unknown`, `Monotonic` or `Copied`) and timestamp source (`Unknown`, `EndOfFrame` or `StartOfExposure`). `FrameSnapshot` copies this metadata alongside the original timestamp value.
+`VideoFrame::timestamp` remains a microsecond value. The accompanying `FrameTimestampMetadata` preserves the V4L2 timestamp kind (`Unknown`, `Monotonic` or `Copied`) and timestamp source (`Unknown`, `EndOfFrame` or `StartOfExposure`). `Copied` means the driver copied a timestamp from the corresponding output buffer; it does not identify that timestamp's clock domain. `FrameSnapshot` copies this metadata alongside the original timestamp value.
 
-The sample-image fallback marks its generated `steady_clock` timestamp as monotonic and its capture source as unknown. Real V4L2 frames map `v4l2_buffer.flags` without guessing when the driver reports an unknown timestamp kind domain. Unit tests cover monotonic/SOE, copied/EOF and unknown-timestamp-kind cases.
+The sample-image fallback marks its generated `steady_clock` timestamp as monotonic and its capture source as unknown. Real V4L2 frames map `v4l2_buffer.flags` without guessing when the driver reports an unknown timestamp kind. Unit tests cover monotonic/SOE, copied/EOF and unknown-kind/EOF cases.
 
-This preserves provenance; it does not convert timestamps into a shared clock, calibrate camera clocks, or prove synchronization between multiple devices. Consumers must not compare timestamps across timestamp kinds without an explicit conversion.
+This preserves provenance; it does not convert timestamps into a shared clock, calibrate camera clocks, or prove synchronization between multiple devices. Consumers must not compare timestamps across different or unknown clock domains without an explicit conversion.
