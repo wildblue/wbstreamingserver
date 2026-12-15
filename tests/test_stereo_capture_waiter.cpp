@@ -11,7 +11,7 @@ using namespace fpv_streamer;
 
 namespace {
 bool check(bool condition, const char* message) {
-    if (!condition) std::cerr << "FAIL: " << message << "\\n";
+    if (!condition) std::cerr << "FAIL: " << message << "\n";
     return condition;
 }
 
@@ -90,6 +90,6 @@ int main() {
             !check(left.calls() == 1 && right.calls() == 1,
                    "both sources finish the current poll before cancellation returns")) return EXIT_FAILURE;
     }
-    std::cout << "Stereo capture waiter tests passed\\n";
+    std::cout << "Stereo capture waiter tests passed\n";
     return EXIT_SUCCESS;
 }
