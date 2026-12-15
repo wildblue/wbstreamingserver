@@ -137,6 +137,12 @@ bool ConfigManager::load_from_file(const std::string& file_path) {
                 stereo_config_.color_correction_strength = std::stoi(value);
             } else if (key == "stereo.save_settings") {
                 stereo_config_.save_user_settings = (value == "true");
+            } else if (key == "stereo.timestamp_pairing") {
+                stereo_config_.enable_timestamp_pairing = (value == "true");
+            } else if (key == "stereo.max_pair_skew_us") {
+                stereo_config_.max_pair_skew_us = static_cast<std::uint64_t>(std::stoull(value));
+            } else if (key == "stereo.pair_queue_capacity") {
+                stereo_config_.pair_queue_capacity = static_cast<std::size_t>(std::stoull(value));
             }
         }
         
@@ -207,6 +213,11 @@ bool ConfigManager::save_to_file(const std::string& file_path) {
     file << "stereo.color_correction=" << (stereo_config_.enable_color_correction ? "true" : "false") << "\n";
     file << "stereo.color_strength=" << stereo_config_.color_correction_strength << "\n";
     file << "stereo.save_settings=" << (stereo_config_.save_user_settings ? "true" : "false") << "\n";
+    file << "stereo.timestamp_pairing=" << (stereo_config_.enable_timestamp_pairing ? "true" : "false") << "\n";
+    if (stereo_config_.max_pair_skew_us.has_value()) {
+        file << "stereo.max_pair_skew_us=" << *stereo_config_.max_pair_skew_us << "\n";
+    }
+    file << "stereo.pair_queue_capacity=" << stereo_config_.pair_queue_capacity << "\n";
     
     Logger::info("Config saved to: " + file_path);
     return true;

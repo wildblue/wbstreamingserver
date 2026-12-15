@@ -82,3 +82,8 @@ Split a task or define a contract subtask when:
 ## Completion report
 
 Report the behavior implemented, contract changed, branch/PR/head SHA, exact tests and results, hardware limits, merged commit and next independent task. Avoid vague “feature complete” claims.
+
+
+## Stereo capture integration work package
+
+The coordinator core is delivered separately from live capture integration. The integration branch is stacked on the coordinator PR and owns the `VideoCapture` adapter, opt-in `DualCameraManager` wiring and configuration keys. Its compatibility contract is strict: pairing stays disabled by default; enabling it requires `stereo.enable=true` and an explicit `stereo.max_pair_skew_us`; queue capacity and consumer wait timeout remain independent; missing/incomparable pairs time out as no frame and never fall back to sequential capture. Sample-image fallback is not accepted as a live non-blocking source. The legacy sequential path and its existing synchronization worker remain selected when pairing is disabled. Hosted CI validates software behavior only; physical camera timestamp provenance and skew require a separate named-hardware qualification record.

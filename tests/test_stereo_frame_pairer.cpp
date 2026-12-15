@@ -1,6 +1,5 @@
 #include "video/stereo_frame_pairer.h"
 
-#include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <memory>
@@ -14,10 +13,10 @@ bool check(bool condition, const char* message) {
 }
 
 std::unique_ptr<VideoFrame> make_frame(
-    std::uint64_t timestamp, std::uint32_t sequence,
+    uint64_t timestamp, uint32_t sequence,
     FrameTimestampKind kind = FrameTimestampKind::Monotonic,
     FrameTimestampSource source = FrameTimestampSource::StartOfExposure) {
-    auto frame = std::make_unique<VideoFrame>(2, 2, 0,
+    auto frame = std::make_unique<VideoFrame>(2, 2, V4L2_PIX_FMT_YUV420,
                                                timestamp, sequence);
     frame->timestamp_metadata.kind = kind;
     frame->timestamp_metadata.source = source;

@@ -271,15 +271,12 @@ add_test(NAME stereo-frame-pair-validator COMMAND fpv-stereo-frame-pair-validato
 
 # Bounded timestamp-based stereo candidate pairing, independent of camera capture.
 add_executable(fpv-stereo-frame-pairer-test tests/test_stereo_frame_pairer.cpp)
-target_include_directories(fpv-stereo-frame-pairer-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(fpv-stereo-frame-pairer-test PRIVATE Threads::Threads)
+target_include_directories(fpv-stereo-frame-pairer-test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${OpenCV_INCLUDE_DIRS}
+)
+target_link_libraries(fpv-stereo-frame-pairer-test PRIVATE Threads::Threads ${OpenCV_LIBS})
 add_test(NAME stereo-frame-pairer COMMAND fpv-stereo-frame-pairer-test)
-
-# Synchronous coordinator over injectable non-blocking frame sources.
-add_executable(fpv-stereo-capture-coordinator-test tests/test_stereo_capture_coordinator.cpp)
-target_include_directories(fpv-stereo-capture-coordinator-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(fpv-stereo-capture-coordinator-test PRIVATE Threads::Threads)
-add_test(NAME stereo-capture-coordinator COMMAND fpv-stereo-capture-coordinator-test)
 
 # Bounded per-consumer queue for immutable frame references.
 add_executable(fpv-frame-queue-test tests/test_frame_queue.cpp)

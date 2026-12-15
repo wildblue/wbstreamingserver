@@ -95,3 +95,12 @@ encoder -> RTP/UDP stream
 This is a target architecture, not current functionality. Keep the raw path available so enhancement artifacts never destroy source evidence. The model backend must be optional and capability-detected; a missing or incompatible NPU runtime must fall back to CPU or bypass without preventing capture/streaming. Avoid copying proprietary NPU runtime binaries into the repository without explicit redistribution rights.
 
 Acceptance must include paired raw/enhanced clips, reference-image quality scores where available, no-reference quality metrics, temporal flicker tests, end-to-end latency/FPS, memory and CPU/NPU utilization on a named A733 board. Hosted CI can test the CPU reference and mocked backend only.
+
+
+## Opt-in timestamp-based stereo capture
+
+Timestamp pairing is an explicit opt-in path in `DualCameraManager`. The legacy sequential path remains the default and is used whenever `stereo.timestamp_pairing=false`. Enabling timestamp pairing requires both `stereo.enable=true` and an explicitly configured `stereo.max_pair_skew_us`; there is deliberately no inferred skew default. `stereo.pair_queue_capacity` bounds pending candidates per camera. The existing `video.frame_sync_timeout_ms` is a separate consumer wait limit and does not alter timestamp eligibility.
+
+`VideoCaptureFrameSource` adapts the existing non-blocking V4L2 dequeue operation to `IVideoFrameSource`. The timestamp-pairing path refuses sample-image fallback because file-backed sample generation does not satisfy the live non-blocking camera-source contract. If a pair cannot be produced before the consumer timeout, the call reports no frame; it never falls back to sequential pairing. Timestamp metadata that is unknown, copied, or from incompatible capture points remains ineligible under the existing pairer/validator policy.
+
+The coordinator owns neither camera devices nor a worker thread. `DualCameraManager` owns the camera adapters and coordinator, destroys them before the camera instances, and serializes capture calls against shutdown. The existing legacy frame-sync worker is not started in timestamp-pairing mode, avoiding two consumers racing to dequeue from the same camera. Pair selection and pixel conversion remain separate. A returned stereo frame retains the original per-camera timestamps, metadata and sequences. This software pairing policy does not synchronize sensor exposure; named-device hardware qualification is still required.
