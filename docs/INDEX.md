@@ -9,6 +9,8 @@ This is the authoritative documentation hub for wildblue FPV Streamer.
 | Audience | Read |
 |---|---|
 | New AI agent / developer | [Agent handoff](AGENT_HANDOFF.md) and [multi-agent coordination](AGENT_COORDINATION.md) |
+| Object-oriented design and stable contracts | [Design principles](DESIGN_PRINCIPLES.md) |
+| Parallel implementation and independent validation | [Feature work packages](FEATURE_WORK_PACKAGES.md) and [work package template](FEATURE_WORK_PACKAGE_TEMPLATE.md) |
 | Human user / tester | [User guide](USER_GUIDE.md) |
 | Project facts and feature claims | [Facts, gaps and claims](FACTS_AND_GAPS.md) |
 | System design | [Architecture](ARCHITECTURE.md) |
