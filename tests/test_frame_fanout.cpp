@@ -165,6 +165,7 @@ bool test_closed_consumer_and_fanout_shutdown() {
 
 int main() {
     if (!test_shared_snapshot_and_no_consumer_copy() ||
+        !test_raw_and_processed_branches_are_independent() ||
         !test_slow_consumer_is_isolated() ||
         !test_close_consumers_allows_resubscribe() ||
         !test_closed_consumer_and_fanout_shutdown()) {
