@@ -175,3 +175,18 @@ The final PR #42 head `8d2b4f3dea065067b22ac5aef5191b0b81f26244` passed exact-he
 PR #42 current head f2e1318c69c25071179a88b5923aef2fb488dfa5 passed exact-head [Actions run #49489443965](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965). x86_64 job #152352208905, aarch64 job #152352208399 and Fedora 45 x86_64 job #152353313679 all passed every step. Package bundles 16855116726 (x86_64) and 16854574203 (aarch64) were uploaded.
 
 This completes CI test work for PR #42's package rollback/Fedora qualification change, subject to final review and exact-main validation after merge. Fedora RPM remains test-only pending GPL/runtime codec review; Ubuntu-generated RPMs remain mechanics-only; aarch64 RPM and RHEL remain unqualified. Issue #35 remains open for distribution clearance. No release tag or GitHub Release was created.
+
+## Status checkpoint — 2026-12-15 (package qualification and recorder input validation)
+
+### Package rollback / Fedora test qualification
+PR #42 merged to main as `9fff8d2131a98d53c4de59e885a9de499658b3cc`. Final exact-head [run #49518223483](https://github.com/wildblue/wbstreamingserver/actions/runs/49518223483) and exact-main [run #49520078994](https://github.com/wildblue/wbstreamingserver/actions/runs/49520078994) passed x86_64, aarch64 and Fedora 45 x86_64. Issue #35 remains open because Fedora RPM distribution still needs GPL/runtime codec clearance; aarch64 RPM and RHEL are not qualified.
+
+### Recorder test milestone
+PR #43 merged as `d9e404847a2810b7d800d1c5935e25fe155b4f23`. Exact PR head `bdcf47845b0074df52866b4a5fe553537abac892` passed [run #49520266004](https://github.com/wildblue/wbstreamingserver/actions/runs/49520266004) across x86_64, aarch64 and Fedora 45 x86_64. Added tests cover wrong-codec, oversized and empty packet rejection, dropped-frame accounting and no output segment for rejected-only input. Exact-main [run #49521452589](https://github.com/wildblue/wbstreamingserver/actions/runs/49521452589) was still running when this checkpoint was written.
+
+Issue #32 remains open. Next milestones: deterministic queue/backpressure and slow-storage isolation tests; mux/write/disk-full fault injection; segment rotation and timestamp continuity; partial-file recovery; raw/processed frame fan-out; and hardware encoder metadata qualification. No physical camera or target-board evidence is implied by hosted CI.
+
+### AI enhancement
+Issues #29/#30 remain research/blocked. Do not bundle Zero-DCE/Zero-DCE++ without written permission. Retinexformer source licence does not by itself clear checkpoint weights. CPU reference benchmarking requires separately cleared source, weights and input data; A733 NPU support requires runtime tests on the actual board.
+
+No release tag or GitHub Release was created.
