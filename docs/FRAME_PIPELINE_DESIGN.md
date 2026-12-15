@@ -236,3 +236,16 @@ This adds raw and processed frame branches plus a generic consumer-worker primit
 - The callback must return in bounded time. The worker cannot forcibly cancel arbitrary C++ sink code; a blocking disk/device sink will still delay orderly shutdown.
 
 This is a generic execution seam, not a recorder or AI implementation. Sink-specific retries, persistence guarantees, cancellation, and hardware accelerator scheduling remain the responsibility of later adapters.
+
+
+## Fan-out microbenchmark
+
+`tools/benchmark_frame_fanout.cpp` provides a repeatable producer-side diagnostic for no subscribers, one consumer and two consumers at 640x480, 1280x720, 1920x1080 and 3200x1200. It reports mean/p50/p95/p99 publish latency, publish-only frames/s, full synchronous loop frames/s (including queue drain), publish-only copied MiB/s, snapshot-copy count and accepted deliveries.
+
+Run after building `fpv-frame-fanout-benchmark`:
+
+```sh
+build/fpv-frame-fanout-benchmark 100
+```
+
+The benchmark drains consumer queues synchronously after each publish. It intentionally excludes worker scheduling, capture, transforms, encoder, disk, network and contention; it is a producer-side microbenchmark, not end-to-end latency or target-hardware qualification. CI runs a small diagnostic sample on x86_64 and aarch64 and uploads the CSV-like output as an artifact. Do not compare hosted-runner numbers as if they were physical-board measurements.
