@@ -57,7 +57,7 @@ public:
             result = avio_open(&format_context_->pb, partial_path_.c_str(), AVIO_FLAG_WRITE);
             if (result < 0) {
                 set_error("Cannot open recording segment: " + ffmpeg_error(result));
-                close_segment();
+                close_segment(false);
                 return false;
             }
         }
