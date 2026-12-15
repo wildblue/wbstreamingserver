@@ -26,9 +26,9 @@ PR #70 merged as `51a36b78e0fb360c00f1c15ae6f1483a2535de97`. Exact PR head `b174
 ## Next steps
 1. Verify post-merge main run #49580116090 and update the issue ticker/memory if it passes.
 2. Build a reproducible fan-out microbenchmark for no-subscriber, one-consumer and multi-consumer paths at representative frame sizes; report p50/p95/p99 and copy/throughput cost, without presenting hosted CI as target-hardware performance.
-3. Inspect the current `VideoFrame` timestamp source/clock domain and pixel-layout contract before freezing future `FrameRef` metadata. Current capture converts V4L2 frames to owned YUV420 and requeues the driver buffer before returning; do not infer a universal timestamp clock domain.
+3. Implement the stereo timing follow-up: preserve each camera's timestamp value, timestamp kind/source and sequence in `StereoFrame`. The current `DualCameraManager::capture_stereo_frames()` and `frame_sync_worker()` capture sequentially and do not match by timestamp/sequence; `sync_latency_ms_` is not inter-camera skew. Add an explicit pairing policy and skew metrics in a separate task.
 4. Design the first concrete sink as a separate task (recording or AI) only after its format, ownership, failure and queue policy are explicit. Existing `VideoRecorder` remains an encoded H.264/H.265 MPEG-TS packet sink; do not route raw frames through it.
-5. Keep slow storage/inference away from capture and live encoding. Benchmark and stress-test before enabling real sinks.
+5. Keep slow storage/inference away from capture and live encoding. Use the merged fan-out benchmark as a baseline only; measure on target hardware before enabling real sinks.
 6. Update Issue #32 and persistent engineering memory with exact commits and evidence.
 
 ## Discussions limitation
