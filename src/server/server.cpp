@@ -141,6 +141,12 @@ double Server::get_fps() const {
     return performance_stats_.current_fps;
 }
 
+std::shared_ptr<BoundedFrameQueue> Server::subscribe_raw_frames(
+    size_t max_frames, size_t max_bytes,
+    FrameQueueOverflowPolicy overflow_policy) {
+    return raw_frame_fanout_.subscribe(max_frames, max_bytes, overflow_policy);
+}
+
 bool Server::initialize_components() {
     std::lock_guard<std::mutex> lock(component_mutex_);
     
@@ -275,6 +281,12 @@ void Server::frame_processing_thread() {
             }
 
             processing_timer_->start();
+
+            // Capture has returned an owned frame after the V4L2 buffer was
+            // requeued. Publish its immutable raw snapshot before any legacy
+            // processor mutates the working VideoFrame. No subscribers means
+            // this path performs no pixel copy.
+            raw_frame_fanout_.publish(*frame);
 
             if (lens_corrector_ && config_.get_detection_config().enable_lens_correction) {
                 lens_corrector_->process_frame(*frame);
