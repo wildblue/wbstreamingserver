@@ -121,7 +121,7 @@ public:
             return true;
         }
 
-        bool success = header_written_ && finalize;
+        bool success = true;
         if (format_context_->pb && !(format_context_->oformat->flags & AVFMT_NOFILE)) {
             if (finalize && !header_written_) {
                 set_error("Cannot finalize recording segment without a valid muxer header");
@@ -144,7 +144,7 @@ public:
         stream_ = nullptr;
         header_written_ = false;
 
-        if (success && !partial_path_.empty() && std::filesystem::exists(partial_path_)) {
+        if (success && finalize && !partial_path_.empty() && std::filesystem::exists(partial_path_)) {
             std::error_code error;
             std::filesystem::rename(partial_path_, final_path_, error);
             if (error) {
