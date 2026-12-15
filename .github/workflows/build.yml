@@ -67,7 +67,7 @@ jobs:
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       - name: Compile streamer
-        run: cmake --build build --target fpv-streamer fpv-video-compression-test fpv-video-recorder-test fpv-rtp-packetizer-test fpv-hevc-rtp-packetizer-test fpv-web-security-test fpv-pixel-converter-test fpv-frame-snapshot-test fpv-frame-queue-test --parallel 2
+        run: cmake --build build --target fpv-streamer fpv-video-compression-test fpv-video-recorder-test fpv-rtp-packetizer-test fpv-hevc-rtp-packetizer-test fpv-web-security-test fpv-pixel-converter-test fpv-frame-snapshot-test fpv-frame-queue-test fpv-frame-fanout-test --parallel 2
 
       - name: Run unit, capture and protocol regression tests
         run: ctest --test-dir build --output-on-failure
