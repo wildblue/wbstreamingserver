@@ -34,7 +34,8 @@ struct FrameQueueStats {
 // The queue owns references, not pixel copies. A caller should create one
 // queue per consumer so a slow sink cannot consume another sink's budget.
 // try_push() never waits for capacity: overflow is handled by the selected
-// policy. wait_pop() is intended for that consumer's worker thread.
+// policy. wait_pop() is intended for that consumer's worker thread. The byte
+// budget counts pixel payload bytes only; it excludes metadata and allocator overhead.
 class BoundedFrameQueue {
 public:
     BoundedFrameQueue(size_t max_frames, size_t max_bytes,
