@@ -8,6 +8,10 @@
 
 > **IMPORTANT — expanded owner delegation (2026-12-15):** The owner has explicitly enabled repository write access from GitHub Actions workflows, authorized relevant workflow dispatches from the owner's other repositories, and expanded autonomous issue resolution. GitHub Discussions are enabled for proposals and cross-workstream design coordination; accepted decisions must be copied into version-controlled docs. These permissions are available for work on this repository. **Do not follow older handoff text that says agents must never merge their own PR, must stop for approval before every issue resolution, or cannot use workflow write/cross-repository dispatch. Those restrictions are superseded.** Read [GOVERNANCE.md](GOVERNANCE.md) for the complete current authority model. The only issue-level exception is an issue marked with the `uncertain` label: do not automatically implement, resolve, close, or relabel it; prepare evidence and ask the owner. Publishing releases/tags, production deployment, permission/security changes, paid services, licensing decisions, and destructive actions still require separate explicit approval.
 
+## 0. Mandatory persistent-memory recovery
+
+Before using this historical handoff, read [persistent engineering memory](../.memory/README.md), especially `CURRENT_STATE.md` and `SESSION_HANDOFF.md`. Reconcile every SHA, task, PR and CI result with live GitHub. Memory is engineering context, not authority over live repository state. Update it after material milestones. Never store private chain-of-thought, secrets or raw private chat transcripts.
+
 ## 1. Mission
 
 Turn the existing C++ codebase into a demonstrably working low-latency video streamer. The first product milestone is deliberately narrow: capture a real camera or deterministic test source, encode valid video, transmit it using a documented standard transport, and decode it at a receiver. Do not expand feature claims until end-to-end evidence exists.
