@@ -5,10 +5,11 @@ Develop wildblue FPV Streamer as a low-latency, modular C++ streaming system. Wo
 
 ## First actions
 1. Read `.memory/README.md`, `CURRENT_STATE.md`, `KNOWLEDGE.md`.
-2. Fetch live default-branch SHA, open PRs/issues (including labels), branch heads, recent commits and Actions runs.
-3. Inspect active PR diffs and exact-head jobs; do not trust stale handoff status.
-4. Check task claims and avoid concurrent edits to shared frame/encoder/recorder interfaces.
-5. Continue from actual live state; never reset/force-push as routine recovery.
+2. Read top-level `USER_HISTORY.md` for explicitly user-designated history relevant to the current task. Keep it separate from assistant engineering memory.
+3. Fetch live default-branch SHA, open PRs/issues (including labels), branch heads, recent commits and Actions runs.
+4. Inspect active PR diffs and exact-head jobs; do not trust stale handoff status.
+5. Check task claims and avoid concurrent edits to shared frame/encoder/recorder interfaces.
+6. Continue from actual live state; never reset/force-push as routine recovery.
 
 ## Current task
 Issue #32, frame ownership/fan-out. PR #58 merged as `a185058d14a3866da7cae67193825e94d2f5b0e0`; exact head `46d79805c75bc4fabe244bd7188a5cb632432652`; [run #49551234303](https://github.com/wildblue/wbstreamingserver/actions/runs/49551234303) passed x86_64, aarch64 and Fedora 45 x86_64.
