@@ -255,6 +255,8 @@ add_test(NAME rtp-hevc-packetizer COMMAND fpv-hevc-rtp-packetizer-test)
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 add_test(NAME rtp-transport-impairment-unit
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_rtp_impairment.py)
+add_test(NAME lowlight-cpu-benchmark-harness
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_lowlight_benchmark.py)
 
 # Synthetic encoded-stream recording tests. No camera or writable system path required.
 add_executable(fpv-video-recorder-test

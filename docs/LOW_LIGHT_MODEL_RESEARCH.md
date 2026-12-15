@@ -144,3 +144,33 @@ The upstream repository pages were rechecked during this refresh:
 - This is a source-screening snapshot, not legal advice. Recheck exact source commits, licence files, checkpoint file terms and dataset terms before adoption or redistribution.
 
 No candidate is selected, no model weights are bundled, and no dataset is added to the repository.
+
+
+## CPU benchmark harness — 2026-12-15
+
+A framework-independent CPU benchmark runner now exists at `tools/lowlight_benchmark.py`. It deliberately uses only the Python standard library and loads model code through an external adapter. It does not download, bundle or redistribute a model, checkpoint or dataset.
+
+The adapter contract is:
+- `load_model(model_path, device="cpu")` — load user-supplied weights/runtime.
+- `load_cases(input_dir, reference_dir)` — return cases with an `id`, `input`, and optional reference, sequence, timestamp and clip group.
+- `enhance(model, input_data)` — return the enhanced output.
+- Optional `evaluate(case, output)` — return numeric per-case quality metrics such as PSNR/SSIM/colour error when the adapter has suitable reference data.
+- Optional `temporal_metrics(records)` — return numeric sequence-level metrics such as static-region flicker or motion-compensated temporal error.
+
+The runner reports model file size/load time, CPU time, peak process RSS, throughput, per-frame mean/p50/p95/p99/max latency, aggregated adapter quality metrics and adapter temporal metrics. It writes `results.json` and `results.csv`.
+
+Example command (paths and adapter are supplied by the operator):
+
+```sh
+python3 tools/lowlight_benchmark.py \
+  --adapter /path/to/adapter.py \
+  --model /path/to/user-supplied-model \
+  --inputs /path/to/permitted-inputs \
+  --references /path/to/permitted-references \
+  --output /path/to/benchmark-results \
+  --device cpu
+```
+
+The CI test uses only a deterministic synthetic identity adapter and temporary byte fixtures. It validates the adapter contract, CPU selection, latency/resource output, CSV/JSON generation, and metric aggregation. Its exact-match/sequence-continuity values are harness self-tests—not image-quality or temporal-quality claims about any enhancement model.
+
+**Limitations:** the harness does not implement PSNR, SSIM, LPIPS, NIQE, optical-flow warping or video flicker metrics itself. A reviewed adapter must provide the relevant numeric metrics using legally permitted image/video data. It also does not benchmark an A733 NPU, GPU, camera pipeline or live encoder. No candidate model or weights are selected by this work.
