@@ -6,7 +6,7 @@
 namespace fpv_streamer {
 
 // The raw VideoFrame timestamp remains in microseconds. These enums describe
-// the clock/source advertised by the capture API; Unknown is never guessed.
+// the timestamp kind/source advertised by the capture API; Unknown is never guessed.
 enum class FrameTimestampKind : uint8_t {
     Unknown,
     Monotonic,
