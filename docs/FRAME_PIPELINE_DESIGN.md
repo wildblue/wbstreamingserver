@@ -264,7 +264,7 @@ This preserves provenance; it does not convert timestamps into a shared clock, c
 
 `StereoFrame` now retains the original left/right capture timestamp values, timestamp kinds/sources and per-camera sequence numbers independently from its composite timestamp. The composite processing timestamp is generated after both source frames are captured and converted, and is marked as `steady_clock`/Monotonic; single-camera mode clears the absent right-source fields.
 
-This is provenance retention only. `DualCameraManager::capture_stereo_frames()` still captures camera1 then camera2 sequentially; `frame_sync_worker()` still stores sequential latest frames without timestamp/sequence matching. `sync_latency_ms_` measures the pair-capture operation duration, not inter-camera skew. No frame-pairing policy, synchronization guarantee or skew threshold is implemented. The new unit test verifies that left/right source timing survives copying into `StereoFrame` and that single-camera mode clears absent right metadata.
+This is provenance retention only. `DualCameraManager::capture_stereo_frames()` still captures camera1 then camera2 sequentially; `frame_sync_worker()` still stores sequential latest frames without timestamp/sequence matching. `sync_latency_ms_` measures the pair-capture operation duration, not inter-camera skew. No frame-pairing queue, stale-frame retry policy or synchronization guarantee is implemented. The candidate validator added below checks one supplied pair against an explicit skew limit, but it does not select or pair frames. The unit test verifies that left/right source timing survives copying into `StereoFrame` and that single-camera mode clears absent right metadata.
 
 
 ## Stereo timestamp pair validator
