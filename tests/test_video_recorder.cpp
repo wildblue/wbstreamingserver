@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -410,6 +411,60 @@ bool test_non_monotonic_packet_aborts_active_segment(const std::filesystem::path
     }
 
     std::cout << "PASS recorder aborts segment on non-monotonic packet timestamps\n";
+    return true;
+}
+
+bool test_startup_preserves_stale_partial_files(const std::filesystem::path& output_root) {
+    VideoConfig video;
+    video.width = 320;
+    video.height = 240;
+    video.fps = 30;
+    video.output_encoder = "h264";
+
+    RecordingConfig recording;
+    recording.enable_recording = true;
+    recording.output_directory = (output_root / "stale-partial-preservation").string();
+    recording.format = "mpegts";
+    recording.max_file_size_mb = 0;
+    recording.max_file_duration_sec = 0;
+    recording.queue_max_frames = 4;
+    recording.queue_max_bytes = 16;
+
+    std::filesystem::create_directories(recording.output_directory);
+    const auto stale_partial =
+        std::filesystem::path(recording.output_directory) / "interrupted_capture.ts.partial";
+    const auto would_be_final =
+        std::filesystem::path(recording.output_directory) / "interrupted_capture.ts";
+    {
+        std::ofstream output(stale_partial, std::ios::binary);
+        output << "incomplete recording fixture";
+        if (!output) {
+            std::cerr << "Could not create stale partial fixture\n";
+            return false;
+        }
+    }
+
+    auto state = std::make_shared<FakeMuxerState>();
+    VideoRecorder recorder(recording, video, std::make_unique<FakeRecordingMuxer>(state));
+    if (!recorder.initialize()) {
+        recorder.stop();
+        std::cerr << "Recorder could not initialize with an existing partial file\n";
+        return false;
+    }
+    recorder.stop();
+
+    std::string contents;
+    {
+        std::ifstream input(stale_partial, std::ios::binary);
+        contents.assign(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
+    }
+    if (!std::filesystem::exists(stale_partial) || std::filesystem::exists(would_be_final) ||
+        contents != "incomplete recording fixture" || recorder.get_frames_written() != 0) {
+        std::cerr << "Startup changed or promoted an existing partial recording\n";
+        return false;
+    }
+
+    std::cout << "PASS recorder preserves stale partial files without auto-promotion\n";
     return true;
 }
 
@@ -828,12 +883,13 @@ int main() {
     const bool rotation_ok = test_duration_rotation_preserves_timestamp_progression(root);
     const bool size_rotation_ok = test_size_rotation_waits_for_keyframe(root);
     const bool monotonic_ok = test_non_monotonic_packet_aborts_active_segment(root);
+    const bool stale_partial_ok = test_startup_preserves_stale_partial_files(root);
     const bool muxer_failure_ok = test_muxer_failure_aborts_partial_segment(root);
     const bool input_boundaries_ok = test_reject_invalid_packets_and_oversize(root);
     const bool h264_ok = run_codec("h264", AV_CODEC_ID_H264, root);
     const bool h265_ok = run_codec("h265", AV_CODEC_ID_HEVC, root);
     std::filesystem::remove_all(root, error);
-    return timestamps_ok && input_boundaries_ok && backpressure_ok && byte_budget_ok && rotation_ok && size_rotation_ok && monotonic_ok && muxer_failure_ok &&
+    return timestamps_ok && input_boundaries_ok && backpressure_ok && byte_budget_ok && rotation_ok && size_rotation_ok && monotonic_ok && stale_partial_ok && muxer_failure_ok &&
                    h264_ok && h265_ok
                ? 0
                : 1;
