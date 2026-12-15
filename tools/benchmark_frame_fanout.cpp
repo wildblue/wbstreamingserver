@@ -29,8 +29,9 @@ struct BenchmarkResult {
     double p50_us = 0.0;
     double p95_us = 0.0;
     double p99_us = 0.0;
-    double frames_per_second = 0.0;
-    double copied_mib_per_second = 0.0;
+    double publish_frames_per_second = 0.0;
+    double loop_frames_per_second = 0.0;
+    double publish_copy_mib_per_second = 0.0;
     uint64_t snapshot_copies = 0;
     uint64_t accepted_deliveries = 0;
 };
@@ -108,12 +109,15 @@ BenchmarkResult run_case(int width, int height, size_t consumers, size_t iterati
     result.p50_us = percentile(samples, 0.50);
     result.p95_us = percentile(samples, 0.95);
     result.p99_us = percentile(samples, 0.99);
-    result.frames_per_second =
+    const double publish_seconds = sum / 1000000.0;
+    result.publish_frames_per_second =
+        publish_seconds > 0.0 ? static_cast<double>(iterations) / publish_seconds : 0.0;
+    result.loop_frames_per_second =
         elapsed_seconds > 0.0 ? static_cast<double>(iterations) / elapsed_seconds : 0.0;
-    result.copied_mib_per_second =
-        elapsed_seconds > 0.0
+    result.publish_copy_mib_per_second =
+        publish_seconds > 0.0
             ? (static_cast<double>(stats.snapshot_copies) *
-               static_cast<double>(payload_bytes) / (1024.0 * 1024.0)) / elapsed_seconds
+               static_cast<double>(payload_bytes) / (1024.0 * 1024.0)) / publish_seconds
             : 0.0;
     result.snapshot_copies = stats.snapshot_copies;
     result.accepted_deliveries = stats.accepted_deliveries;
@@ -140,8 +144,9 @@ void print(const BenchmarkResult& r) {
               << r.p50_us << ","
               << r.p95_us << ","
               << r.p99_us << ","
-              << r.frames_per_second << ","
-              << r.copied_mib_per_second << ","
+              << r.publish_frames_per_second << ","
+              << r.loop_frames_per_second << ","
+              << r.publish_copy_mib_per_second << ","
               << r.snapshot_copies << ","
               << r.accepted_deliveries << "\n";
 }
