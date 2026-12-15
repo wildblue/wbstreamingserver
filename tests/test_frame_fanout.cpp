@@ -49,6 +49,37 @@ bool test_shared_snapshot_and_no_consumer_copy() {
                  "fan-out statistics count one copy and two deliveries");
 }
 
+bool test_raw_and_processed_branches_are_independent() {
+    FrameFanout raw_branch;
+    FrameFanout processed_branch;
+    auto raw_queue = raw_branch.subscribe(2, 8, FrameQueueOverflowPolicy::DropNewest);
+    auto processed_queue = processed_branch.subscribe(2, 8, FrameQueueOverflowPolicy::DropNewest);
+
+    auto working = make_frame(30, 30);
+    if (!check(raw_branch.publish(working) == 1, "raw branch accepts captured frame")) {
+        return false;
+    }
+
+    // Model an in-place transform on the legacy working VideoFrame.
+    working.data[0] = 77;
+    if (!check(processed_branch.publish(working) == 1,
+               "processed branch accepts transformed frame")) {
+        return false;
+    }
+
+    const auto raw = raw_queue->try_pop();
+    const auto processed = processed_queue->try_pop();
+    return check(raw && processed, "both branches receive their own snapshot") &&
+           check(raw->sequence == processed->sequence &&
+                 raw->capture_timestamp == processed->capture_timestamp,
+                 "raw and processed branches preserve source identity") &&
+           check((*raw->pixels)[0] == 30 && (*processed->pixels)[0] == 77,
+                 "in-place transform cannot alter raw branch pixels") &&
+           check(raw_branch.stats().snapshot_copies == 1 &&
+                 processed_branch.stats().snapshot_copies == 1,
+                 "branches maintain independent snapshot accounting");
+}
+
 bool test_slow_consumer_is_isolated() {
     FrameFanout fanout;
     auto slow = fanout.subscribe(1, 4, FrameQueueOverflowPolicy::DropOldest);
