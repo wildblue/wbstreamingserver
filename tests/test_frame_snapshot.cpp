@@ -32,7 +32,7 @@ int main() {
         !check(snapshot->capture_timestamp == 123456789ULL, "capture timestamp preserved") ||
         !check(snapshot->sequence == 42, "sequence preserved") ||
         !check(snapshot->is_keyframe, "keyframe metadata preserved") ||
-        !check(snapshot->timestamp_metadata.clock_domain == FrameTimestampClockDomain::Monotonic,
+        !check(snapshot->timestamp_metadata.kind == FrameTimestampKind::Monotonic,
                "timestamp timestamp kind preserved") ||
         !check(snapshot->timestamp_metadata.source == FrameTimestampSource::StartOfExposure,
                "timestamp source preserved") ||
