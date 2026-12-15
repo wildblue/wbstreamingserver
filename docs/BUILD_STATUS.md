@@ -417,3 +417,21 @@ The Fedora `libavcodec-free` runtime package declares GPL-3.0-or-later ([Fedora 
 The first Fedora 45 compile attempt, [run #49253067541](https://github.com/wildblue/wbstreamingserver/actions/runs/49253067541), found that FFmpeg 9 removed `FF_PROFILE_H264_HIGH`; the source now uses `AV_PROFILE_H264_HIGH`. An earlier Fedora job attempt, [run #49252271101](https://github.com/wildblue/wbstreamingserver/actions/runs/49252271101), stopped before compile because it queried a non-installed `fedora-release` RPM name; the workflow now reads `/etc/fedora-release` and records installed release package names.
 
 No release tag or GitHub Release was created.
+
+
+## Verification correction — 2026-12-15 (latest PR #42 exact head)
+
+The earlier 2026-12-14 checkpoint above records an intermediate PR head. The final PR #42 head is **`8d2b4f3dea065067b22ac5aef5191b0b81f26244`**, validated by exact-head [Actions run #49257302111](https://github.com/wildblue/wbstreamingserver/actions/runs/49257302111) (event `pull_request`, attempt 1). The run completed successfully on 2026-12-14 09:47 UTC.
+
+All jobs and steps completed successfully:
+- x86_64 job #151542177788: YAML validation, build, CTest, DEB/RPM metadata/build, disposable install/upgrade/rollback/config preservation, CLI, H.264/H.265 RTP receiver decode, impairment/sustained receiver, artifacts.
+- aarch64 job #151542178383: the same full sequence passed.
+- Fedora 45 x86_64 job #151543494539: native build, DNF dependency resolution, install, upgrade, downgrade, config preservation, `systemd-analyze verify`, CLI and erase passed.
+
+Exact-run package bundle artifacts:
+- x86_64 artifact [16735967112](https://github.com/wildblue/wbstreamingserver/actions/runs/49257302111/artifacts/16735967112), 315,831 bytes; contains `wbstreamingserver_0.0.1_amd64.deb` and `wbstreamingserver-0.0.1-1.x86_64.rpm`.
+- aarch64 artifact [16736622361](https://github.com/wildblue/wbstreamingserver/actions/runs/49257302111/artifacts/16736622361), 292,288 bytes; contains `wbstreamingserver_0.0.1_arm64.deb` and `wbstreamingserver-0.0.1-1.aarch64.rpm`.
+
+I downloaded and inspected both bundles. DEB metadata reports amd64 and arm64 respectively, version 0.0.1, with glibc >= 2.38, FFmpeg 6 SONAME packages and OpenCV 4.6 runtime packages. Package file lists contain the executable, config, systemd unit and documentation. Ubuntu-built RPMs are retained only for `--nodeps` package-manager mechanics and are not dependency-qualified or released. Fedora-native RPM requirements in the exact run include FFmpeg 9 SONAMEs, OpenCV 4.13 SONAMEs and glibc 2.38; the GPL-linked Fedora RPM remains test-only.
+
+This exact-head run supersedes the intermediate-head reference above for PR #42 readiness. The run exercises synthetic/sample-image streaming, not a physical camera, WFB-NG/RF or hardware encoder. Fedora container systemd service activation is not qualified. No release tag or GitHub Release was created.
