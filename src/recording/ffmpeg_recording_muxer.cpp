@@ -3,6 +3,7 @@
 #include "utils/utils.h"
 
 #include <cstring>
+#include <system_error>
 
 extern "C" {
 #include <libavformat/avformat.h>
