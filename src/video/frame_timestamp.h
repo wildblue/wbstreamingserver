@@ -7,7 +7,7 @@ namespace fpv_streamer {
 
 // The raw VideoFrame timestamp remains in microseconds. These enums describe
 // the clock/source advertised by the capture API; Unknown is never guessed.
-enum class FrameTimestampClockDomain : uint8_t {
+enum class FrameTimestampKind : uint8_t {
     Unknown,
     Monotonic,
     Copied
@@ -20,7 +20,7 @@ enum class FrameTimestampSource : uint8_t {
 };
 
 struct FrameTimestampMetadata {
-    FrameTimestampClockDomain clock_domain = FrameTimestampClockDomain::Unknown;
+    FrameTimestampKind kind = FrameTimestampClockDomain::Unknown;
     FrameTimestampSource source = FrameTimestampSource::Unknown;
 };
 
@@ -30,7 +30,7 @@ inline FrameTimestampMetadata frame_timestamp_metadata_from_v4l2_flags(
 
     switch (flags & V4L2_BUF_FLAG_TIMESTAMP_MASK) {
         case V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC:
-            metadata.clock_domain = FrameTimestampClockDomain::Monotonic;
+            metadata.kind = FrameTimestampClockDomain::Monotonic;
             break;
         case V4L2_BUF_FLAG_TIMESTAMP_COPY:
             metadata.clock_domain = FrameTimestampClockDomain::Copied;
