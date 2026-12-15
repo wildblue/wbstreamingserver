@@ -449,3 +449,17 @@ All three jobs and every listed step passed:
 Run artifacts (unexpired at inspection): x86_64 package bundle [16855116726](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965/artifacts/16855116726), 315,789 bytes; aarch64 package bundle [16854574203](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965/artifacts/16854574203), 292,277 bytes. Executable artifacts [16855695515](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965/artifacts/16855695515) and [16855131865](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965/artifacts/16855131865) and E2E/impairment diagnostics were also uploaded.
 
 Fedora lifecycle passed, but the container is not booted with systemd as PID 1; service activation is not qualified. Ubuntu-generated RPM install tests use --nodeps only for package-manager mechanics. Fedora-native RPM remains test-only pending GPL/runtime codec review; aarch64 RPM and RHEL remain unqualified. DEBs target Ubuntu 24.04-era userspace and require glibc 2.38 plus the recorded FFmpeg/OpenCV ABI. This supersedes older PR #42 head/run references above. PR #42 remains open/draft pending final review and merge. No release tag or GitHub Release was created.
+
+## Verification refresh — 2026-12-15 (PR #42 merge and recorder input-boundary tests)
+
+### Package rollback / Fedora qualification
+PR [#42](https://github.com/wildblue/wbstreamingserver/pull/42) merged to `main` as `9fff8d2131a98d53c4de59e885a9de499658b3cc`. Final exact-head [run #49518223483](https://github.com/wildblue/wbstreamingserver/actions/runs/49518223483) passed x86_64, aarch64 and Fedora 45 x86_64. The post-merge exact-main [run #49520078994](https://github.com/wildblue/wbstreamingserver/actions/runs/49520078994) also passed all three jobs. This completes CI validation for the package rollback/Fedora test-only qualification change; distribution limitations in the earlier sections remain in force.
+
+### Recorder input rejection
+PR [#43](https://github.com/wildblue/wbstreamingserver/pull/43), exact head `bdcf47845b0074df52866b4a5fe553537abac892`, passed [run #49520266004](https://github.com/wildblue/wbstreamingserver/actions/runs/49520266004) on x86_64, aarch64 and Fedora 45 x86_64. The change adds deterministic public-API tests for wrong-codec, oversized and empty encoded packets, dropped-frame accounting, recorder health after caller-input rejection, and absence of output segments when every input is rejected. The x86_64 job compiled the test and passed all eight CTests, including video-recorder muxing and server-recording E2E.
+
+PR #43 was merged to `main` as `d9e404847a2810b7d800d1c5935e25fe155b4f23`. Exact-main push run [#49521452589](https://github.com/wildblue/wbstreamingserver/actions/runs/49521452589) was still in progress at this documentation update; do not record it as passed until all jobs and steps complete.
+
+Issue #32 remains open. This test adds input-boundary coverage only; it does not qualify queue saturation under a blocked worker, slow/damaged storage, disk-full/write failures, segment rotation, crash recovery, raw/processed frame fan-out, hardware encoder metadata or target-board behavior.
+
+No release tag or GitHub Release was created. Fedora RPM remains test-only pending GPL/runtime codec review; aarch64 RPM and RHEL remain unqualified.
