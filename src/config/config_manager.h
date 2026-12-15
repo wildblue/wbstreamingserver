@@ -5,6 +5,9 @@
 #include <memory>
 #include <vector>
 #include <mutex>
+#include <optional>
+#include <cstdint>
+#include <cstddef>
 
 namespace fpv_streamer {
 
@@ -81,7 +84,12 @@ struct StereoConfig {
     int color_correction_strength = 80; // 1-100
     bool save_user_settings = true; // Save stereo adjustments
     int calibration_points = 9; // Number of calibration points (3x3, 5x5, etc.)
-    bool enable_frame_sync = true; // Enable frame synchronization between cameras
+    bool enable_frame_sync = true; // Legacy synchronization worker; unchanged when timestamp pairing is off
+    // Opt-in timestamp pairing. No skew threshold is assumed when unset.
+    bool enable_timestamp_pairing = false;
+    std::optional<std::uint64_t> max_pair_skew_us;
+    std::size_t pair_queue_capacity = 3;
+    int pair_wait_timeout_ms = 100;
 };
 
 struct DetectionConfig {

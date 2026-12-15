@@ -281,6 +281,16 @@ target_include_directories(fpv-stereo-capture-coordinator-test PRIVATE ${CMAKE_C
 target_link_libraries(fpv-stereo-capture-coordinator-test PRIVATE Threads::Threads)
 add_test(NAME stereo-capture-coordinator COMMAND fpv-stereo-capture-coordinator-test)
 
+# Stereo pairing configuration defaults and key-value file round-trip.
+add_executable(fpv-stereo-pairing-config-test
+    tests/test_stereo_pairing_config.cpp
+    src/config/config_manager.cpp
+    src/utils/logger.cpp
+)
+target_include_directories(fpv-stereo-pairing-config-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(fpv-stereo-pairing-config-test PRIVATE Threads::Threads)
+add_test(NAME stereo-pairing-configuration COMMAND fpv-stereo-pairing-config-test)
+
 # Bounded per-consumer queue for immutable frame references.
 add_executable(fpv-frame-queue-test tests/test_frame_queue.cpp)
 target_include_directories(fpv-frame-queue-test PRIVATE

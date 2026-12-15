@@ -14,6 +14,7 @@
 #include <sys/stat.h>
 #include "config/config_manager.h"
 #include "video/video_frame.h"
+#include "video/stereo_capture_coordinator.h"
 
 namespace fpv_streamer {
 
@@ -231,6 +232,10 @@ public:
     uint64_t get_frames_captured() const { return frames_captured_.load(); }
     uint64_t get_frames_dropped() const { return frames_dropped_.load(); }
     double get_sync_latency_ms() const { return sync_latency_ms_.load(); }
+    StereoFramePairerStats get_stereo_pairing_stats() const {
+        std::lock_guard<std::mutex> capture_lock(capture_call_mutex_);
+        return stereo_coordinator_ ? stereo_coordinator_->stats() : StereoFramePairerStats{};
+    }
     
     // Frame synchronization
     bool enable_frame_sync() const { return stereo_config_.enable_frame_sync; }
@@ -244,6 +249,10 @@ private:
     // Camera instances
     std::unique_ptr<VideoCapture> camera1_;
     std::unique_ptr<VideoCapture> camera2_;
+    // Adapters and coordinator are destroyed before the cameras they reference.
+    std::unique_ptr<IVideoFrameSource> camera1_source_;
+    std::unique_ptr<IVideoFrameSource> camera2_source_;
+    std::unique_ptr<StereoCaptureCoordinator> stereo_coordinator_;
     
     // Configuration
     VideoConfig config1_;
@@ -261,6 +270,7 @@ private:
     
     // Frame synchronization
     std::mutex frame_mutex_;
+    mutable std::mutex capture_call_mutex_;
     std::condition_variable frame_condition_;
     std::atomic<int> sync_timeout_ms_{100};
     
