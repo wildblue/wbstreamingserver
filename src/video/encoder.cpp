@@ -545,7 +545,7 @@ bool SoftwareEncoder::setup_encoder() {
     
     // H.264 specific settings
     if (encoder_type_ == "h264") {
-        codec_ctx_->profile = FF_PROFILE_H264_HIGH;
+        codec_ctx_->profile = AV_PROFILE_H264_HIGH;
         codec_ctx_->level = 40; // Level 4.0 for compatibility
         
         // Low latency presets

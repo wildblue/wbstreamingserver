@@ -157,3 +157,21 @@ PR #36 merged as `3de312c3a5a1808f258463d4b66ccb42b34f9ef9`. The software encode
 ### Packaging and AI
 
 Issue #35 remains open for downgrade/rollback and native Fedora/RPM dependency resolution. Issues #29/#30 remain research/blocked: no cleared model/weight/data package, CPU reference benchmark, temporal video-stability results or A733 NPU runtime validation. No release tag or GitHub Release is authorized or created.
+
+## Package qualification checkpoint — 2026-12-14
+
+PR #42 exact head `7c59ba73c60111aee5edba1e9dc26dbf641fb1fd` passed [run #49256030543](https://github.com/wildblue/wbstreamingserver/actions/runs/49256030543) on x86_64, aarch64 and Fedora 45 native userland. Ubuntu DEB install/upgrade/rollback and configuration-preservation tests pass on both architectures. Fedora 45 DNF dependency resolution and RPM install/upgrade/downgrade/config/erase tests pass; the build uses FFmpeg 9 and OpenCV 4.13. The source now uses `AV_PROFILE_H264_HIGH` for FFmpeg 9 compatibility.
+
+**Issue #35 remains open.** Fedora's `libavcodec-free` runtime is GPL-3.0-or-later, so the Fedora RPM is not distributed pending combined-binary licensing and runtime codec review. The release workflow publishes Ubuntu 24.04 DEBs plus Fedora build/dependency information only. aarch64 RPM and RHEL/other RPM distributions remain unqualified. The container unit test verifies systemd syntax but not service activation. No release tag or GitHub Release was created.
+
+
+## Final package validation refresh — 2026-12-15
+
+The final PR #42 head `8d2b4f3dea065067b22ac5aef5191b0b81f26244` passed exact-head [Actions run #49257302111](https://github.com/wildblue/wbstreamingserver/actions/runs/49257302111): x86_64, aarch64 and Fedora 45 x86_64 all green. Both architecture package bundles were downloaded and inspected; DEB metadata and payload file lists match amd64/arm64 Ubuntu 24.04 packages. Fedora RPM dependency/lifecycle tests pass in Fedora 45 but the RPM is not shipped pending GPL/runtime review; aarch64 RPM and RHEL remain unqualified. Issue #35 remains open. This supersedes the intermediate PR-head/run cited in the previous checkpoint. No release tag or GitHub Release was created.
+
+
+## Package qualification checkpoint — 2026-12-15 (PR #42 current exact head)
+
+PR #42 current head f2e1318c69c25071179a88b5923aef2fb488dfa5 passed exact-head [Actions run #49489443965](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965). x86_64 job #152352208905, aarch64 job #152352208399 and Fedora 45 x86_64 job #152353313679 all passed every step. Package bundles 16855116726 (x86_64) and 16854574203 (aarch64) were uploaded.
+
+This completes CI test work for PR #42's package rollback/Fedora qualification change, subject to final review and exact-main validation after merge. Fedora RPM remains test-only pending GPL/runtime codec review; Ubuntu-generated RPMs remain mechanics-only; aarch64 RPM and RHEL remain unqualified. Issue #35 remains open for distribution clearance. No release tag or GitHub Release was created.

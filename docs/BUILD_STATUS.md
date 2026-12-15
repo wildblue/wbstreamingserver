@@ -387,3 +387,65 @@ The run also passed package build/install/upgrade, CLI, H.264/H.265 RTP receiver
 - Issue #35: package downgrade/rollback and native Fedora/RPM qualification remain untested.
 - Issues #29/#30: AI low-light enhancement remains research-only; no cleared model/weights/dataset, CPU reference benchmark, temporal-stability test or A733 NPU runtime validation is claimed.
 - No v0.0.1 tag or GitHub Release exists.
+
+## 2026-12-14 — package rollback and Fedora 45 qualification (PR #42)
+
+**Main before PR #42:** `748ed6296da3dbf443628ca6fb4638366d555fac`; exact-main [run #49251686567](https://github.com/wildblue/wbstreamingserver/actions/runs/49251686567) passed both architectures.  
+**PR #42 exact head:** `7c59ba73c60111aee5edba1e9dc26dbf641fb1fd`; exact-head [run #49256030543](https://github.com/wildblue/wbstreamingserver/actions/runs/49256030543) passed x86_64, aarch64 and the Fedora 45 native-userland job. The release workflow YAML validation step also passed.
+
+### Package lifecycle
+
+Both Ubuntu architecture jobs passed build, CTest, package metadata inspection, install, next-patch upgrade, explicit rollback to the original version, installed-version assertions, configuration preservation, systemd unit parsing, CLI, H.264/H.265 RTP receiver decode and impairment tests. The test scripts derive base and next-patch versions from package metadata and refuse to run unless `PACKAGE_TEST_DISPOSABLE=1` is set.
+
+Downloaded package bundle artifact digests:
+- x86_64: `sha256:8142b23ea7820d6579f9383f354d9e9188c0bdbc3e63190398bbd814cda13d38`
+- aarch64: `sha256:eca30ff682817a3e3eb42746b792aef599af86ccbdf5fb88f9d76d1ccc22a498`
+
+DEB metadata was inspected for both architectures. Both require glibc >= 2.38, FFmpeg 6 runtime libraries (`libavcodec60`, `libavformat60`, `libavutil58`, `libswscale7`) and OpenCV 4.6 runtime libraries. Ubuntu-generated RPMs remain in CI bundles for package-manager mechanics only; those Ubuntu RPM tests use `--nodeps` and do not qualify RPM dependency resolution.
+
+### Fedora 45 native-userland test
+
+The Fedora job passed build, RPM generation, DNF dependency resolution, install, next-patch upgrade, downgrade with RPM dependency checks enabled, configuration preservation, `systemd-analyze verify`, CLI smoke test and package erase. Exact environment and dependency snapshot:
+- Fedora release 45 (Forty Five), x86_64.
+- `ffmpeg-free-devel` 9.0.3-1.fc45; `opencv-devel` 4.13.0-11.fc45; `libv4l-devel` 1.32.0-4.fc45; `json-c-devel` 0.18-9.fc45.
+- Runtime SONAME requirements include `libavcodec.so.63`, `libavformat.so.63`, `libavutil.so.61`, `libswscale.so.10`, OpenCV `.413` libraries and glibc 2.38.
+
+The Fedora `libavcodec-free` runtime package declares GPL-3.0-or-later ([Fedora Packages](https://packages.fedoraproject.org/pkgs/ffmpeg/libavcodec-free/)). The native RPM is therefore test-only pending combined-binary licensing and runtime codec-feature review. The release workflow publishes Ubuntu 24.04 DEBs plus Fedora build/dependency information only; it does not publish an RPM. aarch64 RPM and RHEL/other RPM distributions remain unqualified. The container is not booted with systemd as PID 1: unit syntax is verified, but service start/stop and daemon reload are not claimed.
+
+### Compatibility finding and first-attempt diagnostics
+
+The first Fedora 45 compile attempt, [run #49253067541](https://github.com/wildblue/wbstreamingserver/actions/runs/49253067541), found that FFmpeg 9 removed `FF_PROFILE_H264_HIGH`; the source now uses `AV_PROFILE_H264_HIGH`. An earlier Fedora job attempt, [run #49252271101](https://github.com/wildblue/wbstreamingserver/actions/runs/49252271101), stopped before compile because it queried a non-installed `fedora-release` RPM name; the workflow now reads `/etc/fedora-release` and records installed release package names.
+
+No release tag or GitHub Release was created.
+
+
+## Verification correction — 2026-12-15 (latest PR #42 exact head)
+
+The earlier 2026-12-14 checkpoint above records an intermediate PR head. The final PR #42 head is **`8d2b4f3dea065067b22ac5aef5191b0b81f26244`**, validated by exact-head [Actions run #49257302111](https://github.com/wildblue/wbstreamingserver/actions/runs/49257302111) (event `pull_request`, attempt 1). The run completed successfully on 2026-12-14 09:47 UTC.
+
+All jobs and steps completed successfully:
+- x86_64 job #151542177788: YAML validation, build, CTest, DEB/RPM metadata/build, disposable install/upgrade/rollback/config preservation, CLI, H.264/H.265 RTP receiver decode, impairment/sustained receiver, artifacts.
+- aarch64 job #151542178383: the same full sequence passed.
+- Fedora 45 x86_64 job #151543494539: native build, DNF dependency resolution, install, upgrade, downgrade, config preservation, `systemd-analyze verify`, CLI and erase passed.
+
+Exact-run package bundle artifacts:
+- x86_64 artifact [16735967112](https://github.com/wildblue/wbstreamingserver/actions/runs/49257302111/artifacts/16735967112), 315,831 bytes; contains `wbstreamingserver_0.0.1_amd64.deb` and `wbstreamingserver-0.0.1-1.x86_64.rpm`.
+- aarch64 artifact [16736622361](https://github.com/wildblue/wbstreamingserver/actions/runs/49257302111/artifacts/16736622361), 292,288 bytes; contains `wbstreamingserver_0.0.1_arm64.deb` and `wbstreamingserver-0.0.1-1.aarch64.rpm`.
+
+I downloaded and inspected both bundles. DEB metadata reports amd64 and arm64 respectively, version 0.0.1, with glibc >= 2.38, FFmpeg 6 SONAME packages and OpenCV 4.6 runtime packages. Package file lists contain the executable, config, systemd unit and documentation. Ubuntu-built RPMs are retained only for `--nodeps` package-manager mechanics and are not dependency-qualified or released. Fedora-native RPM requirements in the exact run include FFmpeg 9 SONAMEs, OpenCV 4.13 SONAMEs and glibc 2.38; the GPL-linked Fedora RPM remains test-only.
+
+This exact-head run supersedes the intermediate-head reference above for PR #42 readiness. The run exercises synthetic/sample-image streaming, not a physical camera, WFB-NG/RF or hardware encoder. Fedora container systemd service activation is not qualified. No release tag or GitHub Release was created.
+
+
+## Verification refresh — 2026-12-15 (PR #42 current exact head)
+
+Current PR head: f2e1318c69c25071179a88b5923aef2fb488dfa5. Exact-head [Actions run #49489443965](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965) completed successfully (pull_request event).
+
+All three jobs and every listed step passed:
+- x86_64 job #152352208905: YAML validation; dependency install; configure/compile; unit, capture and protocol regression tests; DEB/RPM build and metadata; disposable install/upgrade/rollback/config preservation; CLI; H.264/H.265 RTP/UDP decode; impairment/sustained receiver; logs and build artifacts.
+- aarch64 job #152352208399: same full sequence passed.
+- Native Fedora 45 x86_64 job #152353313679: native package build, DNF dependency resolution, install, upgrade, downgrade, configuration preservation, systemd unit syntax verification and erase passed.
+
+Run artifacts (unexpired at inspection): x86_64 package bundle [16855116726](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965/artifacts/16855116726), 315,789 bytes; aarch64 package bundle [16854574203](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965/artifacts/16854574203), 292,277 bytes. Executable artifacts [16855695515](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965/artifacts/16855695515) and [16855131865](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965/artifacts/16855131865) and E2E/impairment diagnostics were also uploaded.
+
+Fedora lifecycle passed, but the container is not booted with systemd as PID 1; service activation is not qualified. Ubuntu-generated RPM install tests use --nodeps only for package-manager mechanics. Fedora-native RPM remains test-only pending GPL/runtime codec review; aarch64 RPM and RHEL remain unqualified. DEBs target Ubuntu 24.04-era userspace and require glibc 2.38 plus the recorded FFmpeg/OpenCV ABI. This supersedes older PR #42 head/run references above. PR #42 remains open/draft pending final review and merge. No release tag or GitHub Release was created.

@@ -485,3 +485,29 @@ A workflow-generated tag is pushed using `GITHUB_TOKEN`. GitHub suppresses follo
 - **AI:** Issues #29/#30 remain research/blocked; no cleared model/weight/dataset bundle, CPU reference benchmark, temporal-stability evidence, or A733 NPU runtime qualification is claimed.
 - PR #39 is the current documentation lane and must be rebased/tested against `3de312c3a5a1808f258463d4b66ccb42b34f9ef9`. PRs #33/#34 remain separate documentation workstreams and need refresh against current main; PR #34's previous statement that no recorder exists is now historical.
 - No release tag or GitHub Release was created. No external coding agent is evidenced as having claimed a task.
+
+## Handoff update — 2026-12-14 (package rollback / Fedora qualification)
+
+- Main before PR #42: `748ed6296da3dbf443628ca6fb4638366d555fac`; exact-main [run #49251686567](https://github.com/wildblue/wbstreamingserver/actions/runs/49251686567) passed both architectures. PRs #39, #34 and #33 are merged documentation updates.
+- PR #42 head `7c59ba73c60111aee5edba1e9dc26dbf641fb1fd` passed exact-head [run #49256030543](https://github.com/wildblue/wbstreamingserver/actions/runs/49256030543) on x86_64/aarch64 and Fedora 45. It remains a draft pending final review/merge.
+- Package tests now derive versions from package metadata and prove install → next-patch upgrade → rollback, config retention, systemd unit syntax and package erase in explicitly disposable environments.
+- Fedora 45 x86_64 DNF dependency resolution and package lifecycle pass. The Fedora RPM is not distributed because Fedora `libavcodec-free` is GPL-3.0-or-later and the combined-binary licence/runtime codec feature set is not cleared. Release workflow publishes DEBs and Fedora build-info text only; no RPM. aarch64 RPM and RHEL remain unqualified.
+- FFmpeg 9 removed `FF_PROFILE_H264_HIGH`; PR #42 replaces it with `AV_PROFILE_H264_HIGH`. The first Fedora run exposed this compile error; exact latest run passes.
+- No release tag or GitHub Release exists. Keep v0.0.1 experimental. Issue #35 remains open for RPM distribution clearance; Issue #32 remains partial; Issues #29/#30 remain research/blocked.
+
+
+## Handoff correction — 2026-12-15
+
+The intermediate PR #42 head/run cited immediately above was superseded by final exact head **`8d2b4f3dea065067b22ac5aef5191b0b81f26244`**, which passed [Actions run #49257302111](https://github.com/wildblue/wbstreamingserver/actions/runs/49257302111). Both Ubuntu architecture jobs and the Fedora 45 x86_64 native RPM job passed every step. Package bundle artifacts 16735967112 (x86_64) and 16736622361 (aarch64) were downloaded and inspected; DEB architecture, version, runtime dependencies and file lists match the intended Ubuntu 24.04 scope. Fedora RPM remains test-only due to GPL/runtime review; aarch64 RPM and RHEL remain unqualified. PR #42 is still a draft at this point; do not treat an earlier head's CI as validating any later commit. No release/tag was created.
+
+
+## Handoff update — 2026-12-15 (PR #42 exact-head completion)
+
+- Current main: 748ed6296da3dbf443628ca6fb4638366d555fac; PR #42 targets main.
+- PR #42 head f2e1318c69c25071179a88b5923aef2fb488dfa5 passed exact-head [Actions run #49489443965](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965).
+- x86_64 job #152352208905, aarch64 job #152352208399 and Fedora 45 x86_64 job #152353313679 passed every step.
+- Package artifacts 16855116726 (x86_64) and 16854574203 (aarch64) were uploaded; executable and diagnostics artifacts also exist. Package bundle sizes: 315,789 and 292,277 bytes.
+- Fedora DNF dependency resolution and install/upgrade/downgrade/config-preservation/erase tests passed. Systemd unit syntax passed; service activation is not tested because the container has no systemd PID 1.
+- Fedora RPM remains test-only pending GPL/runtime codec review. Ubuntu RPM tests use --nodeps only for mechanics. Only Ubuntu 24.04 DEBs are intended for release; aarch64 RPM and RHEL remain unqualified.
+- PR #42 still needs review, ready-for-review transition and merge; after merge, verify exact-main CI. Do not publish a release or create a release tag without separate explicit owner authorization.
+- Issues #29/#30 remain research/blocked; Issue #32 remains partial. No external coding agent is evidenced as having claimed a task.
