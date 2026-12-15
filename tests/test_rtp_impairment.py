@@ -45,6 +45,7 @@ class RtpImpairmentTests(unittest.TestCase):
         self.assertEqual(monitor.metrics["sequence_gaps"], 1)
         self.assertEqual(monitor.metrics["duplicate_datagrams_observed"], 1)
         self.assertEqual(monitor.metrics["out_of_order_datagrams"], 1)
+        self.assertEqual(monitor.metrics["recovered_late_datagrams"], 1)
         self.assertEqual(monitor.metrics["suspected_incomplete_access_units"], 1)
 
     def test_rfc3550_interarrival_jitter_and_timestamp_wrap(self):
