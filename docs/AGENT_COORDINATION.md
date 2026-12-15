@@ -24,7 +24,7 @@ This protocol is designed for asynchronous agents. It does not assume agents sha
 | Exact build/test evidence | GitHub Actions run for the exact commit |
 | Current architecture and durable decisions | `docs/ARCHITECTURE.md`, `docs/GOVERNANCE.md`, accepted ADRs |
 | Current blockers and release risks | `docs/BLOCKING_ISSUES.md` |
-| Session startup and handoff | `docs/AGENT_HANDOFF.md` |
+| Session startup and handoff | `.memory/README.md`, `.memory/CURRENT_STATE.md`, `.memory/SESSION_HANDOFF.md`, and `docs/AGENT_HANDOFF.md` |
 | Workstream map and branch graph | `docs/PARALLEL_WORKSTREAMS.md` |
 | Agent operating protocol | This file |
 | Exploratory questions and proposals | GitHub Discussions |
@@ -50,7 +50,7 @@ Do not claim a task merely by starting to read it. Claim before modifying files.
 
 Every new session must:
 
-1. Read `docs/INDEX.md`, `AGENT_HANDOFF.md`, `BUILD_STATUS.md`, `BLOCKING_ISSUES.md`, `PARALLEL_WORKSTREAMS.md`, `GOVERNANCE.md`, and this protocol.
+1. Read `.memory/README.md`, `.memory/CURRENT_STATE.md`, `.memory/SESSION_HANDOFF.md`, and relevant knowledge/decision files; then read `docs/INDEX.md`, `AGENT_HANDOFF.md`, `BUILD_STATUS.md`, `BLOCKING_ISSUES.md`, `PARALLEL_WORKSTREAMS.md`, `GOVERNANCE.md`, and this protocol.
 2. Query GitHub for the current default branch, open issues, open PRs, branch heads/bases, and the latest Actions runs.
 3. Inspect the exact head commit and base commit of the candidate PR/task.
 4. Inspect the latest run's job and step states. Never infer failure while a step is still running.
@@ -58,7 +58,7 @@ Every new session must:
 6. Select the highest-priority unblocked task that is independent of active work.
 7. If all tasks are claimed or blocked, do architecture/review work: inspect blockers, branch dependencies, test gaps, and propose the next task rather than duplicating active work.
 
-A prior handoff is a map, not authority. Live GitHub state is authoritative.
+A prior handoff is a map, not authority. Live GitHub state is authoritative. The `.memory/` directory preserves engineering knowledge across sessions; reconcile it with live GitHub on every startup and update it after material discoveries, decisions, PR/CI milestones and handoffs.
 
 ## Claim comment template
 
@@ -112,7 +112,7 @@ Safe next action: <one concrete action>
 
 ## Discussions and Wiki
 
-Use Discussions for proposals, alternatives, design questions, and cross-lane coordination. Start architecture proposals with: context, constraints, options, trade-offs, recommendation, migration/compatibility impact, test plan, and unresolved questions. Accepted decisions must be copied into version-controlled architecture/decision documentation so they survive if Discussions are reorganized.
+Use Discussions for proposals, alternatives, design questions, and cross-lane coordination. For active task progress, prefer one task discussion as a live ticker with a claim, timestamped milestone/subtask updates, blockers, and a final evidence-backed completion/handoff note. A new task claim does not silently complete the previous task. If the connected agent cannot post Discussions, use linked issue comments as a durable ticker and state the limitation honestly. Start architecture proposals with: context, constraints, options, trade-offs, recommendation, migration/compatibility impact, test plan, and unresolved questions. Accepted decisions must be copied into version-controlled architecture/decision documentation so they survive if Discussions are reorganized.
 
 Use the Wiki for quick-start and human-facing navigation, but keep technical truth in version-controlled `docs/`. Wiki pages should link back to canonical docs and must not become a conflicting second source of truth.
 

@@ -1,0 +1,40 @@
+name: Validate persistent engineering memory
+
+on:
+  pull_request:
+    paths:
+      - ".memory/**"
+      - "tools/memory/**"
+      - "docs/AGENT_HANDOFF.md"
+      - "docs/AGENT_COORDINATION.md"
+      - "docs/INDEX.md"
+      - ".github/workflows/validate-memory.yml"
+  push:
+    branches: [main]
+    paths:
+      - ".memory/**"
+      - "tools/memory/**"
+      - "docs/AGENT_HANDOFF.md"
+      - "docs/AGENT_COORDINATION.md"
+      - "docs/INDEX.md"
+      - ".github/workflows/validate-memory.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Validate canonical JSON, gzip and checksum
+        run: |
+          python3 -m json.tool .memory/snapshot.json >/dev/null
+          python3 tools/memory/validate_snapshot.py
+          gzip -t .memory/snapshots/latest.json.gz

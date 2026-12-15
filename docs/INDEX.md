@@ -4,6 +4,8 @@ This is the authoritative documentation hub for wildblue FPV Streamer.
 
 ## Start here
 
+**Session recovery:** Start with [persistent engineering memory](../.memory/README.md), then verify live GitHub state.
+
 | Audience | Read |
 |---|---|
 | New AI agent / developer | [Agent handoff](AGENT_HANDOFF.md) and [multi-agent coordination](AGENT_COORDINATION.md) |
@@ -25,6 +27,10 @@ This is the authoritative documentation hub for wildblue FPV Streamer.
 4. Keep this index short. Put details in the file whose purpose matches them.
 5. Update BUILD_STATUS.md, FACTS_AND_GAPS.md, and AGENT_HANDOFF.md whenever implementation status materially changes.
 6. Historical reports are evidence of what was claimed or attempted, not proof that a feature works.
+
+## Persistent engineering memory
+
+- [Persistent engineering memory](../.memory/README.md) — session-independent knowledge, current state, recovery instructions and compressed machine snapshot.
 
 ## Historical documentation
 

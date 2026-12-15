@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "project": "wildblue FPV Streamer",
+  "repository": "wildblue/wbstreamingserver",
+  "captured_at": "2026-12-15T14:41:00+01:00",
+  "default_branch": "main",
+  "main_commit_before_memory_pr": "a185058d14a3866da7cae67193825e94d2f5b0e0",
+  "recovery_ref": {
+    "branch": "recovery/pre-memory-2026-12-15",
+    "commit": "b7ec5a7dc97613fe0e80fc2762b52ba6560b71d2",
+    "purpose": "Pre-memory implementation rollback point; main before PR #58 merge."
+  },
+  "merged_work": [
+    {"pr": 56, "commit": "90c3fe02b06010cfe4c6f0ab67dfdcbef9a631c7", "summary": "Agent authority/governance update."},
+    {"pr": 57, "commit": "b7ec5a7dc97613fe0e80fc2762b52ba6560b71d2", "summary": "Recorder nonblocking enqueue test tolerates legitimate try-lock drops."},
+    {"pr": 58, "commit": "a185058d14a3866da7cae67193825e94d2f5b0e0", "head": "46d79805c75bc4fabe244bd7188a5cb632432652", "ci_run": 49551234303, "summary": "Immutable owned frame snapshot; exact-head x86_64, aarch64 and Fedora 45 jobs passed."}
+  ],
+  "active_work": [
+    {"issue": 32, "title": "Timestamped recorder and raw/enhanced frame fan-out", "status": "open", "next": "Integrate immutable snapshot at capture/pre-processing boundary; design bounded independent consumer branches without blocking live streaming."}
+  ],
+  "open_issues": [16,17,18,19,20,21,29,30,32,35],
+  "invariants": [
+    "Small independent branches/PRs with stable interfaces and explicit ownership.",
+    "Exact-head CI and source review before merge; verify post-merge main CI.",
+    "Do not infer physical hardware, RF/WFB-NG, latency, NPU, security or distro qualification from hosted compilation.",
+    "Keep live video path independent from slow disk I/O, recording, analytics and expensive transforms.",
+    "FrameSnapshot copies pixels; it is not zero-copy and does not provide fan-out or queueing.",
+    "No releases/tags, production deployment, permission/security changes, paid services, license changes or destructive actions without separate approval."
+  ],
+  "limitations": [
+    "Current tested transport is ordinary RTP/UDP, not WFB-NG interoperability.",
+    "No named physical camera/board qualification is established.",
+    "A733 NPU backend/model deployment is not validated.",
+    "Recorder raw/processed frame fan-out, storage fault injection, long soak and crash recovery remain incomplete.",
+    "Management security hardening remains incomplete; management listener stays localhost-only.",
+    "Fedora 45 x86_64 RPM qualification is test-only; aarch64 RPM and RHEL remain unqualified."
+  ],
+  "recovery": [
+    "Read .memory/README.md and .memory/SESSION_HANDOFF.md.",
+    "Fetch live main SHA, open PRs/issues, branches and exact-head CI before acting.",
+    "Compare live repository state with this snapshot; never assume snapshot is current.",
+    "Read docs/GOVERNANCE.md; issues labelled uncertain remain owner-only.",
+    "Resume Issue #32 only after checking no other session has claimed overlapping frame-pipeline interfaces."
+  ]
+}
