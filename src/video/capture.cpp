@@ -1053,6 +1053,7 @@ void DualCameraManager::stop_capture() {
 }
 
 void DualCameraManager::update_stereo_config(const StereoConfig& config) {
+    std::lock_guard<std::mutex> capture_lock(capture_call_mutex_);
     std::lock_guard<std::mutex> lock(frame_mutex_);
     if (camera1_ && (config.enable_timestamp_pairing != stereo_config_.enable_timestamp_pairing ||
                      config.max_pair_skew_us != stereo_config_.max_pair_skew_us ||
