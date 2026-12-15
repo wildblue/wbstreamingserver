@@ -127,6 +127,24 @@ bool test_wait_pop_drains_and_exits_after_close() {
     consumer.join();
     return check(received.load() == 50, "wait_pop returns queued frame and exits after close/drain");
 }
+
+bool test_invalid_limits() {
+    bool zero_frames_rejected = false;
+    bool zero_bytes_rejected = false;
+    try {
+        BoundedFrameQueue invalid(0, 8, FrameQueueOverflowPolicy::DropNewest);
+    } catch (const std::invalid_argument&) {
+        zero_frames_rejected = true;
+    }
+    try {
+        BoundedFrameQueue invalid(2, 0, FrameQueueOverflowPolicy::DropNewest);
+    } catch (const std::invalid_argument&) {
+        zero_bytes_rejected = true;
+    }
+    return check(zero_frames_rejected && zero_bytes_rejected,
+                 "zero queue limits are rejected at construction");
+}
+
 }
 
 int main() {
@@ -134,6 +152,7 @@ int main() {
         !test_drop_oldest() ||
         !test_byte_budget_and_oversized_frame() ||
         !test_invalid_and_close_behavior() ||
+        !test_invalid_limits() ||
         !test_wait_pop_drains_and_exits_after_close()) {
         return EXIT_FAILURE;
     }
