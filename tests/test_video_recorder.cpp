@@ -199,6 +199,58 @@ bool test_slow_muxer_queue_backpressure(const std::filesystem::path& output_root
     return true;
 }
 
+bool test_slow_muxer_byte_budget(const std::filesystem::path& output_root) {
+    VideoConfig video;
+    video.width = 320;
+    video.height = 240;
+    video.fps = 30;
+    video.output_encoder = "h264";
+
+    RecordingConfig recording;
+    recording.enable_recording = true;
+    recording.output_directory = (output_root / "byte-budget").string();
+    recording.format = "mpegts";
+    recording.max_file_size_mb = 0;
+    recording.max_file_duration_sec = 0;
+    recording.queue_max_frames = 8;
+    recording.queue_max_bytes = 2;
+
+    auto state = std::make_shared<FakeMuxerState>();
+    state->block_first_write = true;
+    VideoRecorder recorder(recording, video, std::make_unique<FakeRecordingMuxer>(state));
+    if (!recorder.initialize() || !recorder.enqueue(make_test_packet(0)) ||
+        !wait_for_first_write(state)) {
+        release_first_write(state);
+        recorder.stop();
+        std::cerr << "Byte-budget worker did not enter its deterministic write gate\n";
+        return false;
+    }
+
+    const bool accepted_one = recorder.enqueue(make_test_packet(1));
+    const bool accepted_two = recorder.enqueue(make_test_packet(2));
+    const bool rejected_three = !recorder.enqueue(make_test_packet(3));
+    const bool byte_budget_enforced = recorder.get_queue_depth() == 2 &&
+                                      recorder.get_queue_high_watermark() == 2 &&
+                                      recorder.get_frames_dropped() == 1;
+
+    release_first_write(state);
+    recorder.stop();
+
+    if (!accepted_one || !accepted_two || !rejected_three || !byte_budget_enforced ||
+        !recorder.is_healthy() || recorder.get_frames_written() != 3 ||
+        recorder.get_frames_dropped() != 1 || recorder.get_queue_depth() != 0) {
+        std::cerr << "Byte-budget backpressure mismatch: depth=" << recorder.get_queue_depth()
+                  << " high_water=" << recorder.get_queue_high_watermark()
+                  << " written=" << recorder.get_frames_written()
+                  << " dropped=" << recorder.get_frames_dropped()
+                  << " healthy=" << recorder.is_healthy() << "\n";
+        return false;
+    }
+
+    std::cout << "PASS recorder enforces queued-byte budget while muxer is blocked\n";
+    return true;
+}
+
 bool test_duration_rotation_preserves_timestamp_progression(
     const std::filesystem::path& output_root) {
     VideoConfig video;
@@ -772,6 +824,7 @@ int main() {
 
     const bool timestamps_ok = test_reject_invalid_first_packet_timestamps(root);
     const bool backpressure_ok = test_slow_muxer_queue_backpressure(root);
+    const bool byte_budget_ok = test_slow_muxer_byte_budget(root);
     const bool rotation_ok = test_duration_rotation_preserves_timestamp_progression(root);
     const bool size_rotation_ok = test_size_rotation_waits_for_keyframe(root);
     const bool monotonic_ok = test_non_monotonic_packet_aborts_active_segment(root);
@@ -780,7 +833,7 @@ int main() {
     const bool h264_ok = run_codec("h264", AV_CODEC_ID_H264, root);
     const bool h265_ok = run_codec("h265", AV_CODEC_ID_HEVC, root);
     std::filesystem::remove_all(root, error);
-    return timestamps_ok && input_boundaries_ok && backpressure_ok && rotation_ok && size_rotation_ok && monotonic_ok && muxer_failure_ok &&
+    return timestamps_ok && input_boundaries_ok && backpressure_ok && byte_budget_ok && rotation_ok && size_rotation_ok && monotonic_ok && muxer_failure_ok &&
                    h264_ok && h265_ok
                ? 0
                : 1;
