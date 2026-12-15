@@ -20,7 +20,7 @@ enum class FrameTimestampSource : uint8_t {
 };
 
 struct FrameTimestampMetadata {
-    FrameTimestampKind kind = FrameTimestampClockDomain::Unknown;
+    FrameTimestampKind kind = FrameTimestampKind::Unknown;
     FrameTimestampSource source = FrameTimestampSource::Unknown;
 };
 
@@ -30,13 +30,13 @@ inline FrameTimestampMetadata frame_timestamp_metadata_from_v4l2_flags(
 
     switch (flags & V4L2_BUF_FLAG_TIMESTAMP_MASK) {
         case V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC:
-            metadata.kind = FrameTimestampClockDomain::Monotonic;
+            metadata.kind = FrameTimestampKind::Monotonic;
             break;
         case V4L2_BUF_FLAG_TIMESTAMP_COPY:
-            metadata.clock_domain = FrameTimestampClockDomain::Copied;
+            metadata.kind = FrameTimestampKind::Copied;
             break;
         default:
-            metadata.clock_domain = FrameTimestampClockDomain::Unknown;
+            metadata.kind = FrameTimestampKind::Unknown;
             break;
     }
 
