@@ -240,7 +240,7 @@ This is a generic execution seam, not a recorder or AI implementation. Sink-spec
 
 ## Fan-out microbenchmark
 
-`tools/benchmark_frame_fanout.cpp` provides a repeatable producer-side diagnostic for no subscribers, one consumer and two consumers at 640x480, 1280x720, 1920x1080 and 3200x1200. It reports mean/p50/p95/p99 publish latency, producer frames/s, effective copied MiB/s, snapshot-copy count and accepted deliveries.
+`tools/benchmark_frame_fanout.cpp` provides a repeatable producer-side diagnostic for no subscribers, one consumer and two consumers at 640x480, 1280x720, 1920x1080 and 3200x1200. It reports mean/p50/p95/p99 publish latency, publish-only frames/s, full synchronous loop frames/s (including queue drain), publish-only copied MiB/s, snapshot-copy count and accepted deliveries.
 
 Run after building `fpv-frame-fanout-benchmark`:
 
