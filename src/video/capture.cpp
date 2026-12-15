@@ -711,7 +711,7 @@ DualCameraManager::DualCameraManager(const VideoConfig& config1, const StereoCon
     Logger::info("Camera 1: " + device1_path_);
     Logger::info("Camera 2: " + device2_path_);
     Logger::info("Stereo sync: " + std::string(stereo_config_.enable_frame_sync ? "enabled" : "disabled"));
-    sync_timeout_ms_.store(std::max(0, config1_.frame_sync_timeout_ms));
+    sync_timeout_ms_.store(std::max(0, stereo_config_.pair_wait_timeout_ms));
 }
 
 DualCameraManager::~DualCameraManager() {
@@ -1053,6 +1053,7 @@ void DualCameraManager::update_stereo_config(const StereoConfig& config) {
         return;
     }
     stereo_config_ = config;
+    sync_timeout_ms_.store(std::max(0, config.pair_wait_timeout_ms));
     
     if (camera2_) {
         config2_.device_path = "/dev/video" + std::to_string(config.camera2_device);
