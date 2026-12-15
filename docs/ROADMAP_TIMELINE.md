@@ -168,3 +168,10 @@ PR #42 exact head `7c59ba73c60111aee5edba1e9dc26dbf641fb1fd` passed [run #492560
 ## Final package validation refresh — 2026-12-15
 
 The final PR #42 head `8d2b4f3dea065067b22ac5aef5191b0b81f26244` passed exact-head [Actions run #49257302111](https://github.com/wildblue/wbstreamingserver/actions/runs/49257302111): x86_64, aarch64 and Fedora 45 x86_64 all green. Both architecture package bundles were downloaded and inspected; DEB metadata and payload file lists match amd64/arm64 Ubuntu 24.04 packages. Fedora RPM dependency/lifecycle tests pass in Fedora 45 but the RPM is not shipped pending GPL/runtime review; aarch64 RPM and RHEL remain unqualified. Issue #35 remains open. This supersedes the intermediate PR-head/run cited in the previous checkpoint. No release tag or GitHub Release was created.
+
+
+## Package qualification checkpoint — 2026-12-15 (PR #42 current exact head)
+
+PR #42 current head f2e1318c69c25071179a88b5923aef2fb488dfa5 passed exact-head [Actions run #49489443965](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965). x86_64 job #152352208905, aarch64 job #152352208399 and Fedora 45 x86_64 job #152353313679 all passed every step. Package bundles 16855116726 (x86_64) and 16854574203 (aarch64) were uploaded.
+
+This completes CI test work for PR #42's package rollback/Fedora qualification change, subject to final review and exact-main validation after merge. Fedora RPM remains test-only pending GPL/runtime codec review; Ubuntu-generated RPMs remain mechanics-only; aarch64 RPM and RHEL remain unqualified. Issue #35 remains open for distribution clearance. No release tag or GitHub Release was created.
