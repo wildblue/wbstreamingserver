@@ -326,3 +326,17 @@ The final PR #42 head is `8d2b4f3dea065067b22ac5aef5191b0b81f26244`; exact-head 
 Current PR #42 head f2e1318c69c25071179a88b5923aef2fb488dfa5 passed exact-head [Actions run #49489443965](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965). x86_64 job #152352208905, aarch64 job #152352208399 and Fedora 45 x86_64 job #152353313679 all completed successfully with every step green. Package artifacts 16855116726 (x86_64) and 16854574203 (aarch64) were uploaded.
 
 The run confirms DEB/RPM build and metadata checks, Ubuntu disposable package lifecycle tests, synthetic H.264/H.265 RTP receiver decode, RTP impairment/sustained receiver tests, and Fedora-native DNF dependency/lifecycle tests. Fedora service activation remains untested (container lacks systemd PID 1). Fedora RPM distribution remains blocked pending combined-binary licensing/runtime codec review; Ubuntu RPMs are mechanics-only; aarch64 RPM and RHEL remain unqualified. Issue #35 therefore remains open for distribution clearance and any additional target qualification. No release was published.
+
+## Evidence refresh — 2026-12-15 (recorder input boundaries and package merge)
+
+### BLK-015 / Issue #32 — Recording — PARTIALLY IMPLEMENTED, OPEN
+
+PR #43 merged to main as `d9e404847a2810b7d800d1c5935e25fe155b4f23`. Its exact head `bdcf47845b0074df52866b4a5fe553537abac892` passed [Actions run #49520266004](https://github.com/wildblue/wbstreamingserver/actions/runs/49520266004) on x86_64, aarch64 and Fedora 45 x86_64. It adds regression coverage for codec mismatch, packet size exceeding the configured byte limit, empty payload, dropped-frame accounting, recorder health after rejected caller input and no segment creation when all packets are rejected. The eight-test CTest suite passed on x86_64.
+
+This closes only those input-rejection test gaps. Issue #32 remains open for deterministic queue saturation/backpressure with a blocked worker, proof slow storage cannot stall live streaming, disk-full/permission/write/mux failure handling, segment rotation and timestamp continuity, interrupted-recording recovery, raw/processed frame fan-out, service-user storage behavior, longer soak tests and hardware-encoder metadata/target-board validation. Avoid timing-dependent assertions; design a narrow injectable worker/muxer seam if required for deterministic failure tests.
+
+The post-merge main run [#49521452589](https://github.com/wildblue/wbstreamingserver/actions/runs/49521452589) was still in progress at this update. Do not claim mainline validation until its exact-head jobs finish.
+
+### BLK-017 / Issue #35 — RPM distribution — PARTIALLY QUALIFIED, OPEN
+
+PR #42 merged as `9fff8d2131a98d53c4de59e885a9de499658b3cc`. Final exact-head [run #49518223483](https://github.com/wildblue/wbstreamingserver/actions/runs/49518223483) and post-merge main [run #49520078994](https://github.com/wildblue/wbstreamingserver/actions/runs/49520078994) passed x86_64, aarch64 and Fedora 45 x86_64. Fedora lifecycle checks are CI-qualified; Fedora RPM distribution remains blocked pending combined-binary GPL/runtime codec review. aarch64 RPM and RHEL remain unqualified. Ubuntu 24.04 DEBs remain the intended release scope.
