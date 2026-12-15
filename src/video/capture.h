@@ -233,7 +233,6 @@ public:
     uint64_t get_frames_dropped() const { return frames_dropped_.load(); }
     double get_sync_latency_ms() const { return sync_latency_ms_.load(); }
     StereoFramePairerStats get_stereo_pairing_stats() const {
-        std::lock_guard<std::mutex> capture_lock(capture_call_mutex_);
         return stereo_coordinator_ ? stereo_coordinator_->stats() : StereoFramePairerStats{};
     }
     
@@ -270,7 +269,7 @@ private:
     
     // Frame synchronization
     std::mutex frame_mutex_;
-    mutable std::mutex capture_call_mutex_;
+    std::mutex capture_call_mutex_;
     std::condition_variable frame_condition_;
     std::atomic<int> sync_timeout_ms_{100};
     
