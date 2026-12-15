@@ -158,7 +158,7 @@ int main(int argc, char** argv) {
         std::cout << "# FrameFanout microbenchmark; producer-side publish latency only\n";
         std::cout << "# No worker threads, capture, transforms, encoder, disk or network are included\n";
         std::cout << "# iterations=" << iterations << "\n";
-        std::cout << "resolution,consumers,iterations,payload_bytes,mean_publish_us,p50_publish_us,p95_publish_us,p99_publish_us,publish_frames_per_second,loop_frames_per_second,publish_copy_MiB_per_second,snapshot_copies,accepted_deliveries\\n";
+        std::cout << "resolution,consumers,iterations,payload_bytes,mean_publish_us,p50_publish_us,p95_publish_us,p99_publish_us,publish_frames_per_second,loop_frames_per_second,publish_copy_MiB_per_second,snapshot_copies,accepted_deliveries\n";
 
         const int resolutions[][2] = {
             {640, 480},
