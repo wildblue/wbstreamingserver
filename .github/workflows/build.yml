@@ -67,10 +67,22 @@ jobs:
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       - name: Compile streamer
-        run: cmake --build build --target fpv-streamer fpv-video-compression-test fpv-video-recorder-test fpv-rtp-packetizer-test fpv-hevc-rtp-packetizer-test fpv-web-security-test fpv-pixel-converter-test fpv-frame-snapshot-test fpv-frame-queue-test fpv-frame-fanout-test fpv-frame-consumer-worker-test --parallel 2
+        run: cmake --build build --target fpv-streamer fpv-video-compression-test fpv-video-recorder-test fpv-rtp-packetizer-test fpv-hevc-rtp-packetizer-test fpv-web-security-test fpv-pixel-converter-test fpv-frame-snapshot-test fpv-frame-queue-test fpv-frame-fanout-test fpv-frame-consumer-worker-test fpv-frame-fanout-benchmark --parallel 2
 
       - name: Run unit, capture and protocol regression tests
         run: ctest --test-dir build --output-on-failure
+
+      - name: Measure frame fan-out producer overhead (diagnostic only)
+        run: build/fpv-frame-fanout-benchmark 50 | tee build/frame-fanout-benchmark.csv
+
+      - name: Upload frame fan-out benchmark results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frame-fanout-benchmark-${{ matrix.arch }}
+          path: build/frame-fanout-benchmark.csv
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Build and verify Linux DEB/RPM packages
         env:
