@@ -7,27 +7,24 @@
 #include <chrono>
 #include <cstring>
 #include <ctime>
-#include <limits>
 #include <iomanip>
+#include <limits>
 #include <sstream>
 #include <system_error>
+#include <utility>
 #include <unistd.h>
 
 namespace fpv_streamer {
 
 namespace {
 constexpr int64_t kRtpClock = 90000;
-
-std::string ffmpeg_error(int error) {
-    char buffer[AV_ERROR_MAX_STRING_SIZE] = {};
-    av_strerror(error, buffer, sizeof(buffer));
-    return std::string(buffer);
-}
 }
 
 VideoRecorder::VideoRecorder(const RecordingConfig& recording_config,
-                             const VideoConfig& video_config)
-    : recording_config_(recording_config), video_config_(video_config) {
+                             const VideoConfig& video_config,
+                             std::unique_ptr<IRecordingMuxer> muxer)
+    : recording_config_(recording_config), video_config_(video_config),
+      muxer_(muxer ? std::move(muxer) : make_ffmpeg_recording_muxer()) {
     if (video_config_.output_encoder == "h264") {
         codec_id_ = AV_CODEC_ID_H264;
     } else if (video_config_.output_encoder == "h265") {
@@ -50,6 +47,10 @@ bool VideoRecorder::initialize() {
     }
     if (codec_id_ != AV_CODEC_ID_H264 && codec_id_ != AV_CODEC_ID_HEVC) {
         set_error("Recording supports H.264 and H.265 only");
+        return false;
+    }
+    if (!muxer_) {
+        set_error("Recording muxer is unavailable");
         return false;
     }
     if (video_config_.width <= 0 || video_config_.height <= 0 || video_config_.fps <= 0) {
@@ -79,6 +80,8 @@ bool VideoRecorder::initialize() {
         stopping_ = false;
         queued_bytes_ = 0;
         queue_.clear();
+        queue_depth_.store(0);
+        queue_high_watermark_.store(0);
     }
     healthy_.store(true);
     accepting_.store(true);
@@ -130,6 +133,11 @@ bool VideoRecorder::enqueue(EncodedFrame&& frame) {
 
     queued_bytes_ += frame.data.size();
     queue_.push_back(std::move(frame));
+    const size_t depth = queue_.size();
+    queue_depth_.store(depth);
+    size_t high = queue_high_watermark_.load();
+    while (depth > high && !queue_high_watermark_.compare_exchange_weak(high, depth)) {
+    }
     lock.unlock();
     condition_.notify_one();
     return true;
@@ -147,7 +155,9 @@ void VideoRecorder::stop() {
         worker_.join();
     }
     running_.store(false);
-    close_segment();
+    if (!close_segment()) {
+        healthy_.store(false);
+    }
 }
 
 void VideoRecorder::worker_loop() {
@@ -162,6 +172,7 @@ void VideoRecorder::worker_loop() {
             frame = std::move(queue_.front());
             queued_bytes_ -= frame.data.size();
             queue_.pop_front();
+            queue_depth_.store(queue_.size());
         }
 
         if (!healthy_.load()) {
@@ -171,11 +182,15 @@ void VideoRecorder::worker_loop() {
         if (!write_packet(frame)) {
             healthy_.store(false);
             accepting_.store(false);
-            close_segment();
+            if (!close_segment(false)) {
+                healthy_.store(false);
+            }
         }
     }
 
-    close_segment();
+    if (!close_segment(true)) {
+        healthy_.store(false);
+    }
     running_.store(false);
 }
 
@@ -202,40 +217,17 @@ bool VideoRecorder::write_packet(const EncodedFrame& frame) {
                                     static_cast<int64_t>(recording_config_.max_file_duration_sec) * kRtpClock;
     const bool size_limit = max_bytes > 0 && segment_bytes_ >= max_bytes;
 
-    if (format_context_ && frame.is_keyframe && (duration_limit || size_limit)) {
+    if (segment_open_ && frame.is_keyframe && (duration_limit || size_limit)) {
         if (!close_segment()) {
             return false;
         }
     }
-    if (!format_context_ && !open_segment(pts)) {
+    if (!segment_open_ && !open_segment(pts)) {
         return false;
     }
 
-    AVPacket* packet = av_packet_alloc();
-    if (!packet) {
-        set_error("Cannot allocate FFmpeg packet for recording");
-        return false;
-    }
-
-    int result = av_new_packet(packet, static_cast<int>(frame.data.size()));
-    if (result < 0) {
-        av_packet_free(&packet);
-        set_error("Cannot allocate packet data: " + ffmpeg_error(result));
-        return false;
-    }
-    std::memcpy(packet->data, frame.data.data(), frame.data.size());
-    packet->stream_index = stream_->index;
-    packet->pts = av_rescale_q(pts, AVRational{1, static_cast<int>(kRtpClock)}, stream_->time_base);
-    packet->dts = av_rescale_q(dts, AVRational{1, static_cast<int>(kRtpClock)}, stream_->time_base);
-    packet->duration = av_rescale_q(duration, AVRational{1, static_cast<int>(kRtpClock)}, stream_->time_base);
-    if (frame.is_keyframe) {
-        packet->flags |= AV_PKT_FLAG_KEY;
-    }
-
-    result = av_interleaved_write_frame(format_context_, packet);
-    av_packet_free(&packet);
-    if (result < 0) {
-        set_error("FFmpeg muxing failed: " + ffmpeg_error(result));
+    if (!muxer_->write_packet(frame, pts, dts, duration)) {
+        set_error("Recording muxer failed: " + muxer_->get_last_error());
         return false;
     }
 
@@ -250,98 +242,34 @@ bool VideoRecorder::write_packet(const EncodedFrame& frame) {
 }
 
 bool VideoRecorder::open_segment(int64_t first_pts) {
-    final_path_ = make_segment_path();
-    partial_path_ = final_path_;
-    partial_path_ += ".partial";
+    const auto final_path = make_segment_path();
+    RecordingMuxerConfig config;
+    config.codec_id = codec_id_;
+    config.width = video_config_.width;
+    config.height = video_config_.height;
+    config.bitrate = video_config_.bitrate;
 
-    int result = avformat_alloc_output_context2(&format_context_, nullptr, "mpegts",
-                                                partial_path_.c_str());
-    if (result < 0 || !format_context_) {
-        set_error("Cannot allocate MPEG-TS muxer: " + ffmpeg_error(result));
-        format_context_ = nullptr;
+    if (!muxer_->open_segment(final_path, config, first_pts)) {
+        set_error("Cannot open recording segment: " + muxer_->get_last_error());
         return false;
     }
 
-    stream_ = avformat_new_stream(format_context_, nullptr);
-    if (!stream_) {
-        set_error("Cannot create MPEG-TS video stream");
-        close_segment();
-        return false;
-    }
-
-    stream_->time_base = AVRational{1, static_cast<int>(kRtpClock)};
-    stream_->codecpar->codec_type = AVMEDIA_TYPE_VIDEO;
-    stream_->codecpar->codec_id = codec_id_;
-    stream_->codecpar->codec_tag = 0;
-    stream_->codecpar->width = video_config_.width;
-    stream_->codecpar->height = video_config_.height;
-    stream_->codecpar->format = AV_PIX_FMT_YUV420P;
-    stream_->codecpar->bit_rate = video_config_.bitrate;
-
-    if (!(format_context_->oformat->flags & AVFMT_NOFILE)) {
-        result = avio_open(&format_context_->pb, partial_path_.c_str(), AVIO_FLAG_WRITE);
-        if (result < 0) {
-            set_error("Cannot open recording segment: " + ffmpeg_error(result));
-            close_segment();
-            return false;
-        }
-    }
-
-    result = avformat_write_header(format_context_, nullptr);
-    if (result < 0) {
-        set_error("Cannot write MPEG-TS header: " + ffmpeg_error(result));
-        close_segment();
-        return false;
-    }
-    header_written_ = true;
-
+    segment_open_ = true;
     segment_start_pts_ = first_pts;
     segment_bytes_ = 0;
-    Logger::info("Recording segment started: " + partial_path_.string());
     return true;
 }
 
-bool VideoRecorder::close_segment() {
-    if (!format_context_) {
-        stream_ = nullptr;
+bool VideoRecorder::close_segment(bool finalize) {
+    if (!segment_open_) {
         return true;
     }
 
-    bool success = header_written_;
-    if (format_context_->pb && !(format_context_->oformat->flags & AVFMT_NOFILE)) {
-        if (!header_written_) {
-            set_error("Cannot finalize recording segment without a valid muxer header");
-            success = false;
-        }
-        const int trailer_result = header_written_ ? av_write_trailer(format_context_) : 0;
-        if (trailer_result < 0) {
-            set_error("Cannot finalize recording segment: " + ffmpeg_error(trailer_result));
-            success = false;
-        }
-        const int close_result = avio_closep(&format_context_->pb);
-        if (close_result < 0) {
-            set_error("Cannot close recording segment: " + ffmpeg_error(close_result));
-            success = false;
-        }
+    const bool success = muxer_->close_segment(finalize);
+    if (!success) {
+        set_error("Cannot finalize recording segment: " + muxer_->get_last_error());
     }
-
-    avformat_free_context(format_context_);
-    format_context_ = nullptr;
-    stream_ = nullptr;
-    header_written_ = false;
-
-    if (success && !partial_path_.empty() && std::filesystem::exists(partial_path_)) {
-        std::error_code error;
-        std::filesystem::rename(partial_path_, final_path_, error);
-        if (error) {
-            set_error("Cannot finalize recording filename: " + error.message());
-            success = false;
-        } else {
-            Logger::info("Recording segment finalized: " + final_path_.string());
-        }
-    }
-    partial_path_.clear();
-    final_path_.clear();
+    segment_open_ = false;
     segment_start_pts_ = AV_NOPTS_VALUE;
     segment_bytes_ = 0;
     return success;
@@ -358,6 +286,7 @@ std::filesystem::path VideoRecorder::make_segment_path() {
         value << std::put_time(&local_time, "%Y%m%d_%H%M%S");
         return value.str();
     }();
+
     std::filesystem::path candidate;
     do {
         std::ostringstream name;
