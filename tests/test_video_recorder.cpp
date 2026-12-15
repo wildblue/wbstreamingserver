@@ -168,6 +168,75 @@ bool test_reject_invalid_first_packet_timestamps(const std::filesystem::path& ou
     return true;
 }
 
+bool test_reject_invalid_packets_and_oversize(const std::filesystem::path& output_root) {
+    VideoConfig video;
+    video.width = 320;
+    video.height = 240;
+    video.fps = 30;
+    video.use_hardware_encoder = false;
+    video.output_encoder = "h264";
+
+    RecordingConfig recording;
+    recording.enable_recording = true;
+    recording.output_directory = (output_root / "invalid-inputs").string();
+    recording.format = "mpegts";
+    recording.max_file_size_mb = 0;
+    recording.max_file_duration_sec = 0;
+    recording.queue_max_frames = 2;
+    recording.queue_max_bytes = 4;
+
+    VideoRecorder recorder(recording, video);
+    if (!recorder.initialize()) {
+        std::cerr << "Cannot initialize invalid-input recorder: "
+                  << recorder.get_last_error() << "\n";
+        return false;
+    }
+
+    EncodedFrame wrong_codec;
+    wrong_codec.data = {0x01};
+    wrong_codec.codec_id = AV_CODEC_ID_HEVC;
+    if (recorder.enqueue(std::move(wrong_codec))) {
+        std::cerr << "Recorder accepted a packet with the wrong codec\n";
+        recorder.stop();
+        return false;
+    }
+
+    EncodedFrame oversized;
+    oversized.data = {0x01, 0x02, 0x03, 0x04, 0x05};
+    oversized.codec_id = AV_CODEC_ID_H264;
+    if (recorder.enqueue(std::move(oversized))) {
+        std::cerr << "Recorder accepted a packet larger than its byte queue limit\n";
+        recorder.stop();
+        return false;
+    }
+
+    EncodedFrame empty;
+    empty.codec_id = AV_CODEC_ID_H264;
+    if (recorder.enqueue(std::move(empty))) {
+        std::cerr << "Recorder accepted an empty packet\n";
+        recorder.stop();
+        return false;
+    }
+
+    recorder.stop();
+    if (recorder.get_frames_dropped() != 3 || !recorder.is_healthy()) {
+        std::cerr << "Invalid packet accounting/health mismatch: dropped="
+                  << recorder.get_frames_dropped() << " healthy=" << recorder.is_healthy()
+                  << " error=" << recorder.get_last_error() << "\n";
+        return false;
+    }
+    for (const auto& entry : std::filesystem::directory_iterator(recording.output_directory)) {
+        if (entry.path().extension() == ".ts" || entry.path().extension() == ".partial") {
+            std::cerr << "Rejected input unexpectedly created a recording segment: "
+                      << entry.path() << "\n";
+            return false;
+        }
+    }
+
+    std::cout << "PASS recorder rejects wrong-codec, oversized and empty packets\n";
+    return true;
+}
+
 bool run_codec(const std::string& name, AVCodecID codec_id,
                const std::filesystem::path& output_root) {
     constexpr int width = 320;
@@ -292,8 +361,9 @@ int main() {
     }
 
     const bool timestamps_ok = test_reject_invalid_first_packet_timestamps(root);
+    const bool input_boundaries_ok = test_reject_invalid_packets_and_oversize(root);
     const bool h264_ok = run_codec("h264", AV_CODEC_ID_H264, root);
     const bool h265_ok = run_codec("h265", AV_CODEC_ID_HEVC, root);
     std::filesystem::remove_all(root, error);
-    return timestamps_ok && h264_ok && h265_ok ? 0 : 1;
+    return timestamps_ok && input_boundaries_ok && h264_ok && h265_ok ? 0 : 1;
 }
