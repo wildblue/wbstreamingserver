@@ -117,15 +117,25 @@ required = (
     "injected_reorder_pairs",
     "jittered_datagrams",
     "sequence_gaps",
+    "proxy_latency_samples",
+    "forwarded_bytes",
 )
 print("RTP impairment metrics:")
 for key in ("received_datagrams", "forwarded_datagrams", *required,
             "out_of_order_datagrams", "duplicate_datagrams_observed",
-            "access_units", "suspected_incomplete_access_units"):
+            "access_units", "suspected_incomplete_access_units",
+            "interarrival_jitter_ms", "mean_proxy_residence_ms",
+            "p95_proxy_residence_ms", "max_proxy_residence_ms",
+            "forwarded_datagrams_per_second", "forwarded_mbps",
+            "incomplete_access_unit_rate_percent"):
     print(f"  {key}: {stats.get(key, 0)}")
 missing = [key for key in required if stats.get(key, 0) <= 0]
 if stats.get("forwarded_datagrams", 0) < 20:
     missing.append("forwarded_datagrams (<20)")
+if stats.get("proxy_latency_samples", 0) != stats.get("forwarded_datagrams", 0):
+    missing.append("proxy_latency_samples does not match forwarded_datagrams")
+if stats.get("forwarded_datagrams_per_second", 0) <= 0:
+    missing.append("forwarded_datagrams_per_second (<=0)")
 if missing:
     raise SystemExit("Impairment profile was not exercised: " + ", ".join(missing))
 PY
