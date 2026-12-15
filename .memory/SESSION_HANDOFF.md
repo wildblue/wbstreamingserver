@@ -11,24 +11,33 @@ Develop wildblue FPV Streamer as a low-latency, modular C++ streaming system. Wo
 5. Check task claims and avoid concurrent edits to shared frame/encoder/recorder interfaces.
 6. Continue from actual live state; never reset/force-push as routine recovery.
 
-## Current task
-Issue #32, frame ownership/fan-out. PR #58 merged as `a185058d14a3866da7cae67193825e94d2f5b0e0`; exact head `46d79805c75bc4fabe244bd7188a5cb632432652`; [run #49551234303](https://github.com/wildblue/wbstreamingserver/actions/runs/49551234303) passed x86_64, aarch64 and Fedora 45 x86_64.
+## Current mainline checkpoint
+PR #70 merged as `51a36b78e0fb360c00f1c15ae6f1483a2535de97`. Exact PR head `b174efde053a1cc1c455b0b8e5cacdd3a7a13081`; [run #49579129492](https://github.com/wildblue/wbstreamingserver/actions/runs/49579129492) passed x86_64, aarch64 and Fedora 45 x86_64. Both architectures passed all 13 CTests, including `raw-frame-fanout` and `frame-consumer-worker`, plus package lifecycle and H.264/H.265 RTP/UDP receiver and impairment tests. Post-merge main run #49580116090 was still in progress at this handoff; check exact main SHA and final run status before claiming post-merge green.
 
-`src/video/frame_snapshot.h` copies dimensions, pixel format, timestamp, sequence and pixel bytes from mutable VideoFrame into `shared_ptr<const FrameSnapshot>`. Test verifies metadata, const storage and isolation from source mutation. The workflow explicitly builds `fpv-frame-snapshot-test`.
-
-**Limit:** this is a copying adapter. No zero-copy, DMA-BUF, V4L2 buffer retention, capture-boundary integration, fan-out, queueing or raw/processed recording was delivered by PR #58.
+## Implemented frame pipeline
+- `FrameSnapshot`: immutable owned copy; metadata includes width, height, pixel format, timestamp, sequence and keyframe flag. Pixel copy is intentional; no zero-copy claim.
+- `FrameFanout`: independent bounded queues per consumer; one immutable snapshot shared within each branch; no copy for branches without subscribers.
+- Raw branch: `Server::subscribe_raw_frames(...)`, immediately after owned capture returns and before mutable processing.
+- Processed branch: `Server::subscribe_processed_frames(...)`, after configured transforms and before encoding.
+- Shutdown closes consumer queues after producer stop; queues drain accepted frames and wake waiters. New subscriptions can be created after restart.
+- `FrameConsumerWorker`: one-shot worker per queue; sink callback runs away from producer, stop drains and joins, callback exceptions are counted and optionally reported with sequence + `std::exception_ptr`.
+- No raw recorder, AI sink, worker registry, persistent frame storage or automatic sink wiring yet.
 
 ## Next steps
-1. Inspect current `Server::frame_processing_thread()` and its call graph on live main.
-2. Find the earliest point after capture ownership is established and before lens correction/motion/object detection/compression mutate the working frame.
-3. Add snapshot capture there without changing legacy processor contracts.
-4. Test raw snapshot immutability while working frame mutates.
-5. Measure copy cost and memory pressure; do not invent performance claims.
-6. Then design bounded per-consumer queues and explicit overflow/drop policy. Slow sinks must not block capture/encode/transmit.
-7. Update Issue #32 and memory records with evidence.
+1. Verify post-merge main run #49580116090 and update the issue ticker/memory if it passes.
+2. Build a reproducible fan-out microbenchmark for no-subscriber, one-consumer and multi-consumer paths at representative frame sizes; report p50/p95/p99 and copy/throughput cost, without presenting hosted CI as target-hardware performance.
+3. Inspect the current `VideoFrame` timestamp source/clock domain and pixel-layout contract before freezing future `FrameRef` metadata. Current capture converts V4L2 frames to owned YUV420 and requeues the driver buffer before returning; do not infer a universal timestamp clock domain.
+4. Design the first concrete sink as a separate task (recording or AI) only after its format, ownership, failure and queue policy are explicit. Existing `VideoRecorder` remains an encoded H.264/H.265 MPEG-TS packet sink; do not route raw frames through it.
+5. Keep slow storage/inference away from capture and live encoding. Benchmark and stress-test before enabling real sinks.
+6. Update Issue #32 and persistent engineering memory with exact commits and evidence.
 
 ## Discussions limitation
 Discussions are enabled, but the connected GitHub integration currently exposes no Discussions create/post action. Do not claim a Discussion was posted. Use issue comments as a durable activity ticker until a Discussions-capable route is available; preserve accepted decisions in version-controlled docs.
 
+## User-directed history
+The top-level `USER_HISTORY.md` is the user's independent history, outside `.memory/`. It currently has no explicitly designated entries. Archive only when the user says **“Preserve this in LTM”** or an unmistakable equivalent; preserve meaning faithfully and keep public-repository privacy constraints.
+
 ## Rollback
-`recovery/pre-memory-2026-12-15` points to `b7ec5a7dc97613fe0e80fc2762b52ba6560b71d2`, main before PR #58 and this memory implementation. It is a return point, not the current development branch. Do not automatically reset main.
+- `recovery/pre-memory-implementation-2026-12-15` → `a185058d14a3866da7cae67193825e94d2f5b0e0`
+- `recovery/pre-memory-2026-12-15` → `b7ec5a7dc97613fe0e80fc2762b52ba6560b71d2`
+These are recovery references, not current development branches. Do not reset main automatically.
