@@ -222,3 +222,17 @@ PR #65 adds the raw capture-boundary seam; stacked PR #66 adds the processed bra
 
 This adds raw and processed frame branches only. It does not add a recorder/AI consumer, consumer worker thread, persistent storage path, zero-copy buffer retention, or hardware performance qualification. When subscribers are active, snapshot copying and short queue-lock operations still occur on the frame-processing thread. Measure the impact with representative resolutions, frame rates and consumer counts before enabling production sinks.
 
+
+
+## Consumer worker seam
+
+The next implementation step adds `FrameConsumerWorker` as a small, sink-agnostic adapter over one `BoundedFrameQueue`:
+
+- A consumer supplies a frame callback and may supply an error observer; neither callback knows about capture, the server loop, or another sink.
+- The worker owns a queue reference and one thread. The producer only enqueues into its bounded queue; it never invokes the sink callback.
+- `stop()` closes the queue, wakes the worker, drains already accepted frames in FIFO order, and joins the thread.
+- A sink exception is counted against that frame and does not terminate later processing. An optional error observer receives the failed source sequence; errors from the observer are also contained.
+- A worker is one-shot. Restart creates a new queue and worker, making queue lifecycle and subscription ownership explicit.
+- The callback must return in bounded time. The worker cannot forcibly cancel arbitrary C++ sink code; a blocking disk/device sink will still delay orderly shutdown.
+
+This is a generic execution seam, not a recorder or AI implementation. Sink-specific retries, persistence guarantees, cancellation, and hardware accelerator scheduling remain the responsibility of later adapters.
