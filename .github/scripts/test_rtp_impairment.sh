@@ -115,6 +115,7 @@ required = (
     "injected_drops",
     "injected_duplicates",
     "injected_reorder_pairs",
+    "recovered_late_datagrams",
     "jittered_datagrams",
     "sequence_gaps",
     "proxy_latency_samples",
