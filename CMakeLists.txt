@@ -252,6 +252,15 @@ target_include_directories(fpv-frame-snapshot-test PRIVATE
     ${OpenCV_INCLUDE_DIRS}
 )
 add_test(NAME immutable-frame-snapshot COMMAND fpv-frame-snapshot-test)
+
+# Bounded per-consumer queue for immutable frame references.
+add_executable(fpv-frame-queue-test tests/test_frame_queue.cpp)
+target_include_directories(fpv-frame-queue-test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${OpenCV_INCLUDE_DIRS}
+)
+target_link_libraries(fpv-frame-queue-test PRIVATE Threads::Threads)
+add_test(NAME bounded-frame-queue COMMAND fpv-frame-queue-test)
 add_executable(fpv-rtp-packetizer-test tests/test_rtp_packetizer.cpp)
 target_include_directories(fpv-rtp-packetizer-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 add_test(NAME rtp-h264-packetizer COMMAND fpv-rtp-packetizer-test)
