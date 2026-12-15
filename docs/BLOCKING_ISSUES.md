@@ -314,3 +314,8 @@ The package lifecycle acceptance tests now pass on Ubuntu 24.04 x86_64/aarch64: 
 **Distribution remains blocked:** Fedora's `libavcodec-free` runtime package declares GPL-3.0-or-later. Do not distribute the Fedora-linked binary until the combined-binary licence and runtime codec feature set are reviewed. The release workflow therefore publishes DEB packages only and attaches Fedora dependency/build information, not an RPM. Ubuntu-generated RPMs are mechanics-only and are not published.
 
 aarch64 RPM and RHEL/other RPM distributions remain explicitly unqualified. The Fedora container is not booted with systemd as PID 1, so only unit syntax and package scriptlet tolerance are tested; real service activation is not qualified. Keep Issue #35 open until the Fedora binary distribution path is cleared or a non-GPL runtime build is validated, and keep the v0.0.1 release experimental.
+
+
+### BLK-017 evidence refresh — 2026-12-15
+
+The final PR #42 head is `8d2b4f3dea065067b22ac5aef5191b0b81f26244`; exact-head [run #49257302111](https://github.com/wildblue/wbstreamingserver/actions/runs/49257302111) passed x86_64, aarch64 and Fedora 45 x86_64. Downloaded package bundles 16735967112 and 16736622361 were inspected: the DEBs identify amd64/arm64 and version 0.0.1, and include the expected executable/config/systemd/docs paths. Ubuntu-generated RPMs remain mechanics-only; Fedora-native RPM remains test-only pending GPL-linked binary/runtime codec review. This refresh supersedes the intermediate PR-head/run reference in the preceding BLK-017 section. Issue #35 stays open for distribution clearance and any future additional RPM qualification; no release was published.
