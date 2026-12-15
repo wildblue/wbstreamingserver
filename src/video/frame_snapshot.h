@@ -20,6 +20,7 @@ struct FrameSnapshot {
     int pixel_format = 0;
     uint64_t capture_timestamp = 0;
     uint32_t sequence = 0;
+    bool is_keyframe = false;
     std::shared_ptr<const std::vector<uint8_t>> pixels;
 
     static std::shared_ptr<const FrameSnapshot> copy_from(const VideoFrame& frame) {
@@ -29,6 +30,7 @@ struct FrameSnapshot {
         snapshot->pixel_format = frame.pixel_format;
         snapshot->capture_timestamp = frame.timestamp;
         snapshot->sequence = frame.sequence;
+        snapshot->is_keyframe = frame.is_keyframe;
         snapshot->pixels =
             std::make_shared<const std::vector<uint8_t>>(frame.data);
         return snapshot;
