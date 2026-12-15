@@ -203,7 +203,7 @@ This design follows the user's requested *Object-Oriented Analysis and Design fr
 
 ## Current limitation
 
-The current server still passes a mutable `VideoFrame&` through processing stages and records only encoded packets. This document proposes the next architecture; it does not claim raw/processed fan-out, immutable frame storage, zero-copy or crash-safe frame recording is implemented.
+The current processing chain still passes a mutable `VideoFrame&` through its stages and records only encoded packets. The initial raw/processed fan-out interfaces and immutable per-branch snapshots are now implemented in PRs #65 and #66; this does not imply zero-copy buffer retention, disk recording, or crash-safe frame recording.
 
 
 ## Implemented frame fan-out status (PRs #65 and #66)
