@@ -24,8 +24,14 @@ ffmpeg -v warning -i interrupted.ts.partial -map 0 -c copy recovered.ts
 
 A successful probe or remux does not prove that the entire intended recording was captured.
 
+## Verified preservation behavior
+
+The recorder regression suite starts a separate child process, waits until its fake muxer has opened and written to a segment, then terminates that process with `SIGKILL` while the segment is still open. The parent test verifies that exactly one `.partial` file remains, no final `.ts` file is created, and a fresh recorder startup leaves the crash-left file and its contents unchanged.
+
+This is a deterministic process-interruption/preservation test. It does **not** prove that the partial file is playable or recoverable.
+
 ## Not yet implemented
 
-There is no automated partial-file scanner, validator, recovery command, crash-restart test using a terminated child process, or guarantee that all partial files are recoverable. The current regression test only verifies that startup leaves a pre-existing partial file untouched and does not auto-promote it.
+There is no automated partial-file scanner, validator, recovery command, or guarantee that all partial files are recoverable. The tests protect against accidental deletion or promotion; they do not repair damaged recordings.
 
 Future recovery tooling should operate on a copy, preserve the original, validate timestamps and decode continuity, and create a distinct recovered output. It must never silently convert a partial file into a normal completed recording.
