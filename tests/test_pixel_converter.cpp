@@ -3,6 +3,7 @@
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
 #include <cstdlib>
+#include <algorithm>
 #include <iostream>
 #include <vector>
 
@@ -130,6 +131,40 @@ void test_mjpeg() {
     require(output.size() == 24, "MJPEG decodes and converts to I420");
 }
 
+void test_i420_and_yv12_to_bgr() {
+    const int width = 4, height = 4;
+    const size_t y_size = width * height;
+    const size_t chroma_size = y_size / 4;
+    std::vector<uint8_t> i420(y_size + 2 * chroma_size, 0);
+    std::fill(i420.begin(), i420.begin() + y_size, 100);
+    std::fill(i420.begin() + y_size, i420.begin() + y_size + chroma_size, 90); // U
+    std::fill(i420.begin() + y_size + chroma_size, i420.end(), 180); // V
+    std::vector<uint8_t> yv12(y_size + 2 * chroma_size, 0);
+    std::fill(yv12.begin(), yv12.begin() + y_size, 100);
+    std::fill(yv12.begin() + y_size, yv12.begin() + y_size + chroma_size, 180); // V
+    std::fill(yv12.begin() + y_size + chroma_size, yv12.end(), 90); // U
+
+    cv::Mat bgr_i420, bgr_yv12;
+    std::string error;
+    require(fpv_streamer::convert_yuv420_to_bgr(V4L2_PIX_FMT_YUV420, width, height,
+                                                i420.data(), i420.size(), bgr_i420, error),
+            error.c_str());
+    require(fpv_streamer::convert_yuv420_to_bgr(V4L2_PIX_FMT_YVU420, width, height,
+                                                yv12.data(), yv12.size(), bgr_yv12, error),
+            error.c_str());
+    require(bgr_i420.type() == CV_8UC3 && bgr_i420.cols == width && bgr_i420.rows == height,
+            "I420 conversion returns an owned BGR image of the requested dimensions");
+    require(cv::norm(bgr_i420, bgr_yv12, cv::NORM_INF) == 0,
+            "I420 and equivalent YV12 plane ordering produce identical BGR output");
+    require(bgr_i420.data != i420.data(), "BGR output does not alias source storage");
+
+    cv::Mat invalid;
+    require(!fpv_streamer::convert_yuv420_to_bgr(V4L2_PIX_FMT_YUV420, width, height,
+                                                i420.data(), i420.size() - 1, invalid, error),
+            "truncated I420 input is rejected before OpenCV reads it");
+    require(invalid.empty(), "failed conversion leaves no partial output");
+}
+
 void test_invalid_inputs() {
     std::vector<uint8_t> source(8, 0), output;
     std::string error;
@@ -160,6 +195,7 @@ int main() {
     test_yuyv_and_uyvy();
     test_nv12_and_rgb();
     test_mjpeg();
+    test_i420_and_yv12_to_bgr();
     test_invalid_inputs();
     std::cout << "All V4L2 pixel conversion tests passed" << std::endl;
     return 0;
