@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 #include <linux/videodev2.h>
-#include <opencv2/core.hpp>
+namespace cv { class Mat; }
 
 namespace fpv_streamer {
 
