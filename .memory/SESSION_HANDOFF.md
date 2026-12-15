@@ -12,7 +12,7 @@ Develop wildblue FPV Streamer as a low-latency, modular C++ streaming system. Wo
 6. Continue from actual live state; never reset/force-push as routine recovery.
 
 ## Current mainline checkpoint
-PR #70 merged as `51a36b78e0fb360c00f1c15ae6f1483a2535de97`. Exact PR head `b174efde053a1cc1c455b0b8e5cacdd3a7a13081`; [run #49579129492](https://github.com/wildblue/wbstreamingserver/actions/runs/49579129492) passed x86_64, aarch64 and Fedora 45 x86_64. Both architectures passed all 13 CTests, including `raw-frame-fanout` and `frame-consumer-worker`, plus package lifecycle and H.264/H.265 RTP/UDP receiver and impairment tests. Post-merge main run #49580116090 was still in progress at this handoff; check exact main SHA and final run status before claiming post-merge green.
+PR #70 merged as `51a36b78e0fb360c00f1c15ae6f1483a2535de97`. Exact PR head `b174efde053a1cc1c455b0b8e5cacdd3a7a13081`; [run #49579129492](https://github.com/wildblue/wbstreamingserver/actions/runs/49579129492) passed x86_64, aarch64 and Fedora 45 x86_64. Both architectures passed all 13 CTests, including `raw-frame-fanout` and `frame-consumer-worker`, plus package lifecycle and H.264/H.265 RTP/UDP receiver and impairment tests. Post-merge main run #49580116090 was cancelled by subsequent memory-document commits. Latest memory validator [run #49580409488](https://github.com/wildblue/wbstreamingserver/actions/runs/49580409488) passed on main; latest build run #49580409382 was queued. Refresh live main and Actions before claiming post-merge build green.
 
 ## Implemented frame pipeline
 - `FrameSnapshot`: immutable owned copy; metadata includes width, height, pixel format, timestamp, sequence and keyframe flag. Pixel copy is intentional; no zero-copy claim.
