@@ -259,6 +259,7 @@ std::unique_ptr<VideoFrame> VideoCapture::capture_frame() {
     }
     
     frame->timestamp = buf.timestamp.tv_sec * 1000000LL + buf.timestamp.tv_usec;
+    frame->timestamp_metadata = frame_timestamp_metadata_from_v4l2_flags(buf.flags);
     frame->sequence = buf.sequence;
     frame->is_keyframe = (buf.flags & V4L2_BUF_FLAG_KEYFRAME) != 0;
     
@@ -1121,11 +1122,13 @@ std::unique_ptr<VideoFrame> VideoCapture::create_sample_frame() {
         size_t uv_size = y_size / 4;
         size_t total_size = y_size + uv_size + uv_size; // YUV420 format
         
-        auto frame = std::make_unique<VideoFrame>(actual_width_, actual_height_, 
-                                                V4L2_PIX_FMT_YUV420, 
+        auto frame = std::make_unique<VideoFrame>(actual_width_, actual_height_,
+                                                V4L2_PIX_FMT_YUV420,
                                                 std::chrono::duration_cast<std::chrono::microseconds>(
                                                     std::chrono::steady_clock::now().time_since_epoch()).count(),
                                                 frame_sequence_++);
+        frame->timestamp_metadata.clock_domain = FrameTimestampClockDomain::Monotonic;
+        frame->timestamp_metadata.source = FrameTimestampSource::Unknown;
         frame->data.resize(total_size);
         
         // Convert BGR to YUV420 (simplified conversion)
