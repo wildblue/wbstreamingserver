@@ -1,6 +1,6 @@
 # Frame pipeline and raw/processed fan-out design
 
-**Status:** Design proposal only. No new frame interfaces or pipeline behavior are implemented by this document.
+**Status:** Design proposal plus initial raw/processed runtime seams under validation in PRs #65 and #66. This document describes the intended architecture beyond those first interfaces; see the implementation status below.
 
 **Related work:** Issue #32 (recording), Issue #29 (low-light enhancement), and the project requirement that slow storage or expensive enhancement must not stall the live video path.
 
@@ -206,9 +206,9 @@ This design follows the user's requested *Object-Oriented Analysis and Design fr
 The current server still passes a mutable `VideoFrame&` through processing stages and records only encoded packets. This document proposes the next architecture; it does not claim raw/processed fan-out, immutable frame storage, zero-copy or crash-safe frame recording is implemented.
 
 
-## Implemented raw-frame fan-out status
+## Implemented frame fan-out status (PRs #65 and #66)
 
-PR #65 adds the first runtime seam described by this design:
+PR #65 adds the raw capture-boundary seam; stacked PR #66 adds the processed branch:
 
 - `Server::subscribe_raw_frames(max_frames, max_bytes, overflow_policy)` registers an independent raw consumer queue.
 - `Server::subscribe_processed_frames(max_frames, max_bytes, overflow_policy)` registers an independent processed consumer queue.
