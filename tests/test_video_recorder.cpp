@@ -254,6 +254,63 @@ bool test_duration_rotation_preserves_timestamp_progression(
     return true;
 }
 
+bool test_size_rotation_waits_for_keyframe(const std::filesystem::path& output_root) {
+    VideoConfig video;
+    video.width = 320;
+    video.height = 240;
+    video.fps = 30;
+    video.output_encoder = "h264";
+
+    RecordingConfig recording;
+    recording.enable_recording = true;
+    recording.output_directory = (output_root / "size-rotation").string();
+    recording.format = "mpegts";
+    recording.max_file_size_mb = 1;
+    recording.max_file_duration_sec = 0;
+    recording.queue_max_frames = 8;
+    recording.queue_max_bytes = 2u * 1024u * 1024u;
+
+    auto state = std::make_shared<FakeMuxerState>();
+    VideoRecorder recorder(recording, video, std::make_unique<FakeRecordingMuxer>(state));
+
+    auto threshold_packet = make_packet_at(0, 0, true);
+    threshold_packet.data.resize(1024u * 1024u, 0x5a);
+    if (!recorder.initialize() ||
+        !recorder.enqueue(std::move(threshold_packet)) ||
+        !recorder.enqueue(make_packet_at(1, 3000, false)) ||
+        !recorder.enqueue(make_packet_at(2, 6000, true))) {
+        recorder.stop();
+        std::cerr << "Could not enqueue size-rotation fixtures\n";
+        return false;
+    }
+    recorder.stop();
+
+    bool segments_finalized = false;
+    bool rotation_at_keyframe = false;
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        segments_finalized = state->open_calls == 2 && state->close_calls == 2 &&
+                             state->final_paths.size() == 2 &&
+                             std::filesystem::exists(state->final_paths[0]) &&
+                             std::filesystem::exists(state->final_paths[1]) &&
+                             !std::filesystem::exists(state->partial_paths[0]) &&
+                             !std::filesystem::exists(state->partial_paths[1]);
+        rotation_at_keyframe = state->segment_first_pts.size() == 2 &&
+                               state->segment_first_pts[0] == 0 &&
+                               state->segment_first_pts[1] == 6000;
+    }
+    if (!recorder.is_healthy() || recorder.get_frames_written() != 3 ||
+        recorder.get_frames_dropped() != 0 || !segments_finalized || !rotation_at_keyframe) {
+        std::cerr << "Size rotation mismatch: written=" << recorder.get_frames_written()
+                  << " dropped=" << recorder.get_frames_dropped()
+                  << " healthy=" << recorder.is_healthy() << "\n";
+        return false;
+    }
+
+    std::cout << "PASS recorder waits for a keyframe after reaching the size threshold\n";
+    return true;
+}
+
 bool test_non_monotonic_packet_aborts_active_segment(const std::filesystem::path& output_root) {
     VideoConfig video;
     video.width = 320;
@@ -716,13 +773,14 @@ int main() {
     const bool timestamps_ok = test_reject_invalid_first_packet_timestamps(root);
     const bool backpressure_ok = test_slow_muxer_queue_backpressure(root);
     const bool rotation_ok = test_duration_rotation_preserves_timestamp_progression(root);
+    const bool size_rotation_ok = test_size_rotation_waits_for_keyframe(root);
     const bool monotonic_ok = test_non_monotonic_packet_aborts_active_segment(root);
     const bool muxer_failure_ok = test_muxer_failure_aborts_partial_segment(root);
     const bool input_boundaries_ok = test_reject_invalid_packets_and_oversize(root);
     const bool h264_ok = run_codec("h264", AV_CODEC_ID_H264, root);
     const bool h265_ok = run_codec("h265", AV_CODEC_ID_HEVC, root);
     std::filesystem::remove_all(root, error);
-    return timestamps_ok && input_boundaries_ok && backpressure_ok && rotation_ok && monotonic_ok && muxer_failure_ok &&
+    return timestamps_ok && input_boundaries_ok && backpressure_ok && rotation_ok && size_rotation_ok && monotonic_ok && muxer_failure_ok &&
                    h264_ok && h265_ok
                ? 0
                : 1;
