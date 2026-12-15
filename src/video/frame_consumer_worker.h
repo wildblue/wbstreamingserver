@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <exception>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -28,7 +29,7 @@ struct FrameConsumerWorkerStats {
 class FrameConsumerWorker {
 public:
     using FrameHandler = std::function<void(const FrameSnapshotRef&)>;
-    using ErrorHandler = std::function<void(uint32_t sequence)>;
+    using ErrorHandler = std::function<void(uint32_t sequence, std::exception_ptr error)>;
 
     FrameConsumerWorker(std::shared_ptr<BoundedFrameQueue> queue,
                         FrameHandler handler,
@@ -118,9 +119,10 @@ private:
                 processed_frames_.fetch_add(1);
             } catch (...) {
                 failed_frames_.fetch_add(1);
+                const std::exception_ptr error = std::current_exception();
                 if (error_handler_) {
                     try {
-                        error_handler_(frame->sequence);
+                        error_handler_(frame->sequence, error);
                     } catch (...) {
                         // An error observer must never terminate the worker.
                     }
