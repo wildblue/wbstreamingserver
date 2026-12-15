@@ -463,3 +463,24 @@ PR #43 was merged to `main` as `d9e404847a2810b7d800d1c5935e25fe155b4f23`. Exact
 Issue #32 remains open. This test adds input-boundary coverage only; it does not qualify queue saturation under a blocked worker, slow/damaged storage, disk-full/write failures, segment rotation, crash recovery, raw/processed frame fan-out, hardware encoder metadata or target-board behavior.
 
 No release tag or GitHub Release was created. Fedora RPM remains test-only pending GPL/runtime codec review; aarch64 RPM and RHEL remain unqualified.
+
+
+## Verification refresh — 2026-12-15 (recorder robustness and RTP measurements)
+
+### Recorder robustness milestones
+- PR [#45](https://github.com/wildblue/wbstreamingserver/pull/45), exact head `e6a217f764f475c90eeb89b66e2d8b9c6dc59ddc`, passed [run #49522569692](https://github.com/wildblue/wbstreamingserver/actions/runs/49522569692) on x86_64, aarch64 and Fedora 45. Merged as `5771dad0c1bf4e15da40a05affa6793605b70054`. Introduced the recording-internal `IRecordingMuxer` boundary, FFmpeg backend, deterministic blocked-writer/failure tests, queue depth/high-watermark metrics and explicit abort-without-promotion behavior.
+- PR [#46](https://github.com/wildblue/wbstreamingserver/pull/46), exact head `a76f4ca800663fc1855cc1bf5ccf32030da20378`, passed [run #49523490471](https://github.com/wildblue/wbstreamingserver/actions/runs/49523490471) on x86_64, aarch64 and Fedora 45. Merged as `dc075b8148c93b338c3008ff8459a661c2cbb436`. Added duration-rotation-at-keyframe and non-monotonic timestamp rejection tests.
+- PR [#47](https://github.com/wildblue/wbstreamingserver/pull/47), exact head `40b0effa14aa85302335d9be202a4c2d5db96e47`, passed [run #49524354961](https://github.com/wildblue/wbstreamingserver/actions/runs/49524354961) on x86_64, aarch64 and Fedora 45. Merged as `891eced18039b77da3392a61cc5c83a6256c8d35`. Added size-threshold rotation-at-keyframe coverage.
+- PR [#48](https://github.com/wildblue/wbstreamingserver/pull/48), exact head `0cf99440405ee95372f9bbbcae256049497a817e`, passed [run #49525207888](https://github.com/wildblue/wbstreamingserver/actions/runs/49525207888) on x86_64, aarch64 and Fedora 45. Merged as `56af2cc9a132d35ca849df9e44e49484138bfde7`. Added deterministic byte-budget backpressure coverage, distinct from frame-count saturation.
+- Post-merge main runs #49523317703, #49524262226, #49525076845 and #49526584834 all passed x86_64, aarch64 and Fedora 45.
+
+Recorder coverage now includes codec/empty/oversized input rejection, bounded frame-count and byte-count queues under a blocked muxer, muxer failure and preservation of incomplete `.partial` output, duration and size rotation at keyframes, and monotonic timestamp enforcement. Issue #32 remains open: real disk-full/permission/write-failure behavior, process-crash recovery, raw/processed frame fan-out, longer storage soak, hardware-encoder metadata and target-device qualification are not complete.
+
+### RTP transport measurement milestone
+PR [#49](https://github.com/wildblue/wbstreamingserver/pull/49), exact head `0aa456001ceb157869a689915f985d0f65c6ba09`, passed [run #49526511225](https://github.com/wildblue/wbstreamingserver/actions/runs/49526511225) on x86_64, aarch64 and Fedora 45. Merged as `d1043b75c2ba8bd72beabe92b0ac1d166e6fb9d6`.
+
+The local deterministic RTP impairment proxy now reports proxy residence mean/p95/max, RFC 3550 interarrival jitter, forwarded datagrams/s and Mbps, recovered late packets, sequence gaps and incomplete access-unit rate. CI observed 606 forwarded datagrams and 230 recovered late packets on both architectures. x86_64: mean 3.154 ms, p95 6.521 ms, max 26.987 ms, jitter 3.33 ms, 56.26 datagrams/s, 0.449 Mbps. aarch64: mean 3.188 ms, p95 6.561 ms, max 26.931 ms, jitter 3.29 ms, 56.20 datagrams/s, 0.448 Mbps. These are local proxy measurements under the injected impairment profile, not RF/WFB-NG or camera-to-display latency. Issue #16 remains open for real WFB-NG and target-network/device validation.
+
+Post-PR-49 main run [#49527208342](https://github.com/wildblue/wbstreamingserver/actions/runs/49527208342) was still in progress when this update was prepared; verify its exact-main result before treating it as passed.
+
+No release tag or GitHub Release was created.
