@@ -210,12 +210,15 @@ The current server still passes a mutable `VideoFrame&` through processing stage
 
 PR #65 adds the first runtime seam described by this design:
 
-- `Server::subscribe_raw_frames(max_frames, max_bytes, overflow_policy)` registers an independent consumer queue.
+- `Server::subscribe_raw_frames(max_frames, max_bytes, overflow_policy)` registers an independent raw consumer queue.
+- `Server::subscribe_processed_frames(max_frames, max_bytes, overflow_policy)` registers an independent processed consumer queue.
 - After `VideoCapture::capture_frame()` returns its owned frame, the server publishes the raw snapshot before lens correction, motion detection, object detection and compression.
-- One immutable pixel copy is shared across all active consumer queues for that captured frame. No subscribers means no snapshot copy.
+- After the configured transform chain, the server publishes a separate processed snapshot before encoding.
+- Each branch creates at most one immutable pixel copy per source frame and shares it across that branch's active consumer queues. No subscribers on a branch means no snapshot copy for that branch.
+- Raw and processed branches preserve the same source sequence and capture timestamp but retain independent pixel contents, queues, budgets and drop metrics.
 - Each consumer owns and drains its own `BoundedFrameQueue`; queue count/byte limits, overflow policy and drop metrics are independent.
 - Server shutdown closes current consumer queues after the producer thread exits. Queues retain close-and-drain behavior, waking waiting workers; a later server restart can register fresh queues.
 - Snapshot and delivery failures are contained inside the optional fan-out path and do not propagate through the frame-processing loop.
 
-This is deliberately only the raw-frame branch. It does not add a processed-frame branch, recorder/AI consumer, consumer worker thread, persistent storage path, zero-copy buffer retention, or hardware performance qualification. When subscribers are active, snapshot copying and short queue-lock operations still occur on the frame-processing thread. Measure the impact with representative resolutions, frame rates and consumer counts before enabling production sinks.
+This adds raw and processed frame branches only. It does not add a recorder/AI consumer, consumer worker thread, persistent storage path, zero-copy buffer retention, or hardware performance qualification. When subscribers are active, snapshot copying and short queue-lock operations still occur on the frame-processing thread. Measure the impact with representative resolutions, frame rates and consumer counts before enabling production sinks.
 
