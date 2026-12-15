@@ -13,6 +13,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <unistd.h>
 
 using namespace fpv_streamer;
@@ -601,5 +602,8 @@ int main() {
     const bool h264_ok = run_codec("h264", AV_CODEC_ID_H264, root);
     const bool h265_ok = run_codec("h265", AV_CODEC_ID_HEVC, root);
     std::filesystem::remove_all(root, error);
-    return timestamps_ok && input_boundaries_ok && backpressure_ok && muxer_failure_ok && h264_ok && h265_ok ? 0 : 1;
+    return timestamps_ok && input_boundaries_ok && backpressure_ok && muxer_failure_ok &&
+                   h264_ok && h265_ok
+               ? 0
+               : 1;
 }
