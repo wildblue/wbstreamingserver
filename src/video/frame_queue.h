@@ -51,7 +51,7 @@ public:
     BoundedFrameQueue& operator=(const BoundedFrameQueue&) = delete;
 
     bool try_push(FrameSnapshotRef frame) {
-        if (!frame || !frame->pixels) {
+        if (!frame || !frame->pixels || frame->pixels->empty()) {
             std::lock_guard<std::mutex> lock(mutex_);
             ++stats_.rejected_frames;
             return false;
