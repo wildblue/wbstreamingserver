@@ -33,7 +33,7 @@ int main() {
         !check(snapshot->sequence == 42, "sequence preserved") ||
         !check(snapshot->is_keyframe, "keyframe metadata preserved") ||
         !check(snapshot->timestamp_metadata.kind == FrameTimestampKind::Monotonic,
-               "timestamp timestamp kind preserved") ||
+               "timestamp kind preserved") ||
         !check(snapshot->timestamp_metadata.source == FrameTimestampSource::StartOfExposure,
                "timestamp source preserved") ||
         !check(snapshot->pixels && *snapshot->pixels == source.data, "pixel bytes copied")) {
