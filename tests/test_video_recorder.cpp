@@ -35,6 +35,8 @@ struct FakeMuxerState {
     bool release_first_write = false;
     bool first_write_entered = false;
     bool fail_first_write = false;
+    bool fail_open_segment = false;
+    bool fail_finalize_segment = false;
     size_t write_attempts = 0;
     size_t successful_writes = 0;
     size_t close_calls = 0;
@@ -63,6 +65,10 @@ public:
         state_->partial_paths.push_back(state_->partial_path);
         state_->segment_first_pts.push_back(first_pts);
         ++state_->open_calls;
+        if (state_->fail_open_segment) {
+            state_->last_error = "injected segment-open failure";
+            return false;
+        }
         std::ofstream output(state_->partial_path, std::ios::binary);
         output << "test partial";
         if (!output) {
@@ -93,6 +99,10 @@ public:
         std::lock_guard<std::mutex> lock(state_->mutex);
         ++state_->close_calls;
         state_->last_close_finalize = finalize;
+        if (finalize && state_->fail_finalize_segment) {
+            state_->last_error = "injected segment-finalize failure";
+            return false;
+        }
         if (finalize && !state_->partial_path.empty() &&
             std::filesystem::exists(state_->partial_path)) {
             std::error_code error;
@@ -717,6 +727,105 @@ bool test_muxer_failure_aborts_partial_segment(const std::filesystem::path& outp
     return true;
 }
 
+bool test_muxer_open_failure_is_reported(const std::filesystem::path& output_root) {
+    VideoConfig video;
+    video.width = 320;
+    video.height = 240;
+    video.fps = 30;
+    video.output_encoder = "h264";
+
+    RecordingConfig recording;
+    recording.enable_recording = true;
+    recording.output_directory = (output_root / "failed-open").string();
+    recording.format = "mpegts";
+    recording.max_file_size_mb = 0;
+    recording.max_file_duration_sec = 0;
+    recording.queue_max_frames = 2;
+    recording.queue_max_bytes = 4;
+
+    auto state = std::make_shared<FakeMuxerState>();
+    state->fail_open_segment = true;
+    VideoRecorder recorder(recording, video, std::make_unique<FakeRecordingMuxer>(state));
+    if (!recorder.initialize() || !recorder.enqueue(make_test_packet(0))) {
+        recorder.stop();
+        std::cerr << "Could not start segment-open failure fixture\n";
+        return false;
+    }
+    recorder.stop();
+
+    size_t open_calls = 0;
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        open_calls = state->open_calls;
+    }
+    bool output_created = false;
+    for (const auto& entry : std::filesystem::directory_iterator(recording.output_directory)) {
+        if (entry.is_regular_file()) output_created = true;
+    }
+    if (recorder.is_healthy() || open_calls != 1 || output_created ||
+        recorder.get_frames_written() != 0 ||
+        recorder.get_last_error().find("injected segment-open failure") == std::string::npos) {
+        std::cerr << "Segment-open failure was not reported safely: healthy="
+                  << recorder.is_healthy() << " open_calls=" << open_calls
+                  << " error=" << recorder.get_last_error() << "\n";
+        return false;
+    }
+
+    std::cout << "PASS recorder reports segment-open failure without creating output\n";
+    return true;
+}
+
+bool test_muxer_finalize_failure_preserves_partial(const std::filesystem::path& output_root) {
+    VideoConfig video;
+    video.width = 320;
+    video.height = 240;
+    video.fps = 30;
+    video.output_encoder = "h264";
+
+    RecordingConfig recording;
+    recording.enable_recording = true;
+    recording.output_directory = (output_root / "failed-finalize").string();
+    recording.format = "mpegts";
+    recording.max_file_size_mb = 0;
+    recording.max_file_duration_sec = 0;
+    recording.queue_max_frames = 2;
+    recording.queue_max_bytes = 4;
+
+    auto state = std::make_shared<FakeMuxerState>();
+    state->fail_finalize_segment = true;
+    VideoRecorder recorder(recording, video, std::make_unique<FakeRecordingMuxer>(state));
+    if (!recorder.initialize() || !recorder.enqueue(make_test_packet(0))) {
+        recorder.stop();
+        std::cerr << "Could not start segment-finalize failure fixture\n";
+        return false;
+    }
+    recorder.stop();
+
+    bool partial_preserved = false;
+    bool final_absent = false;
+    size_t close_calls = 0;
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        partial_preserved = !state->partial_paths.empty() &&
+                            std::filesystem::exists(state->partial_paths.front());
+        final_absent = !state->final_paths.empty() &&
+                       !std::filesystem::exists(state->final_paths.front());
+        close_calls = state->close_calls;
+    }
+    if (recorder.is_healthy() || recorder.get_frames_written() != 1 ||
+        !partial_preserved || !final_absent || close_calls != 1 ||
+        recorder.get_last_error().find("injected segment-finalize failure") == std::string::npos) {
+        std::cerr << "Segment-finalize failure was not reported safely: healthy="
+                  << recorder.is_healthy() << " written=" << recorder.get_frames_written()
+                  << " close_calls=" << close_calls << " error=" << recorder.get_last_error()
+                  << "\n";
+        return false;
+    }
+
+    std::cout << "PASS recorder preserves partial file when segment finalization fails\n";
+    return true;
+}
+
 bool decode_recording(const std::filesystem::path& path, AVCodecID expected_codec) {
     AVFormatContext* input = nullptr;
     if (avformat_open_input(&input, path.c_str(), nullptr, nullptr) < 0) {
@@ -1093,11 +1202,13 @@ int main(int argc, char** argv) {
     const bool stale_partial_ok = test_startup_preserves_stale_partial_files(root);
     const bool process_crash_ok = test_process_crash_preserves_partial(root, argv[0]);
     const bool muxer_failure_ok = test_muxer_failure_aborts_partial_segment(root);
+    const bool muxer_open_failure_ok = test_muxer_open_failure_is_reported(root);
+    const bool muxer_finalize_failure_ok = test_muxer_finalize_failure_preserves_partial(root);
     const bool input_boundaries_ok = test_reject_invalid_packets_and_oversize(root);
     const bool h264_ok = run_codec("h264", AV_CODEC_ID_H264, root);
     const bool h265_ok = run_codec("h265", AV_CODEC_ID_HEVC, root);
     std::filesystem::remove_all(root, error);
-    return timestamps_ok && input_boundaries_ok && backpressure_ok && byte_budget_ok && rotation_ok && size_rotation_ok && monotonic_ok && stale_partial_ok && process_crash_ok && muxer_failure_ok &&
+    return timestamps_ok && input_boundaries_ok && backpressure_ok && byte_budget_ok && rotation_ok && size_rotation_ok && monotonic_ok && stale_partial_ok && process_crash_ok && muxer_failure_ok && muxer_open_failure_ok && muxer_finalize_failure_ok &&
                    h264_ok && h265_ok
                ? 0
                : 1;
