@@ -29,6 +29,39 @@ public:
 private:
     VideoCapture& capture_;
 };
+
+cv::Mat video_frame_to_bgr(const VideoFrame& frame) {
+    if (frame.pixel_format == V4L2_PIX_FMT_MJPEG || frame.pixel_format == V4L2_PIX_FMT_JPEG) {
+        return cv::imdecode(cv::Mat(frame.data), cv::IMREAD_COLOR);
+    }
+    if (frame.pixel_format == V4L2_PIX_FMT_YUV420 || frame.pixel_format == V4L2_PIX_FMT_YVU420) {
+        cv::Mat bgr;
+        std::string error;
+        if (!convert_yuv420_to_bgr(static_cast<uint32_t>(frame.pixel_format),
+                                   frame.width, frame.height, frame.data.data(),
+                                   frame.data.size(), bgr, error)) {
+            Logger::warn("Could not convert captured YUV420 frame: " + error);
+            return {};
+        }
+        return bgr;
+    }
+    if (frame.width <= 0 || frame.height <= 0) return {};
+    const size_t expected_bgr_size = static_cast<size_t>(frame.width) * frame.height * 3;
+    if (frame.data.size() < expected_bgr_size) return {};
+    if (frame.pixel_format == V4L2_PIX_FMT_RGB24) {
+        cv::Mat rgb(frame.height, frame.width, CV_8UC3,
+                    const_cast<uint8_t*>(frame.data.data()));
+        cv::Mat bgr;
+        cv::cvtColor(rgb, bgr, cv::COLOR_RGB2BGR);
+        return bgr;
+    }
+    if (frame.pixel_format == V4L2_PIX_FMT_BGR24) {
+        return cv::Mat(frame.height, frame.width, CV_8UC3,
+                       const_cast<uint8_t*>(frame.data.data())).clone();
+    }
+    Logger::warn("Unsupported owned VideoFrame pixel format: " + std::to_string(frame.pixel_format));
+    return {};
+}
 } // namespace
 
 // FrameBuffer implementation
@@ -872,25 +905,8 @@ bool DualCameraManager::capture_stereo_frames(StereoFrame& stereo_frame) {
             }
 
             stereo_frame.set_source_timing(*pair->left, pair->right.get());
-            cv::Mat mat1, mat2;
-            if (pair->left->pixel_format == V4L2_PIX_FMT_MJPEG) {
-                mat1 = cv::imdecode(cv::Mat(pair->left->data), cv::IMREAD_COLOR);
-            } else if (pair->left->pixel_format == V4L2_PIX_FMT_YUV420) {
-                cv::cvtColor(cv::Mat(pair->left->height, pair->left->width, CV_8UC3,
-                                    pair->left->data.data()), mat1, cv::COLOR_YUV2BGR);
-            } else {
-                mat1 = cv::Mat(pair->left->height, pair->left->width, CV_8UC3,
-                               pair->left->data.data()).clone();
-            }
-            if (pair->right->pixel_format == V4L2_PIX_FMT_MJPEG) {
-                mat2 = cv::imdecode(cv::Mat(pair->right->data), cv::IMREAD_COLOR);
-            } else if (pair->right->pixel_format == V4L2_PIX_FMT_YUV420) {
-                cv::cvtColor(cv::Mat(pair->right->height, pair->right->width, CV_8UC3,
-                                    pair->right->data.data()), mat2, cv::COLOR_YUV2BGR);
-            } else {
-                mat2 = cv::Mat(pair->right->height, pair->right->width, CV_8UC3,
-                               pair->right->data.data()).clone();
-            }
+            cv::Mat mat1 = video_frame_to_bgr(*pair->left);
+            cv::Mat mat2 = video_frame_to_bgr(*pair->right);
             stereo_frame.left_frame = mat1;
             stereo_frame.right_frame = mat2;
             stereo_frame.timestamp = std::chrono::duration_cast<std::chrono::microseconds>(
@@ -924,25 +940,8 @@ bool DualCameraManager::capture_stereo_frames(StereoFrame& stereo_frame) {
         stereo_frame.set_source_timing(*frame1, frame2.get());
 
         // Convert VideoFrame to cv::Mat
-        cv::Mat mat1, mat2;
-        
-        if (frame1->pixel_format == V4L2_PIX_FMT_MJPEG) {
-            mat1 = cv::imdecode(cv::Mat(frame1->data), cv::IMREAD_COLOR);
-        } else if (frame1->pixel_format == V4L2_PIX_FMT_YUV420) {
-            cv::cvtColor(cv::Mat(frame1->height, frame1->width, CV_8UC3, frame1->data.data()), 
-                        mat1, cv::COLOR_YUV2BGR);
-        } else {
-            mat1 = cv::Mat(frame1->height, frame1->width, CV_8UC3, frame1->data.data()).clone();
-        }
-        
-        if (frame2->pixel_format == V4L2_PIX_FMT_MJPEG) {
-            mat2 = cv::imdecode(cv::Mat(frame2->data), cv::IMREAD_COLOR);
-        } else if (frame2->pixel_format == V4L2_PIX_FMT_YUV420) {
-            cv::cvtColor(cv::Mat(frame2->height, frame2->width, CV_8UC3, frame2->data.data()), 
-                        mat2, cv::COLOR_YUV2BGR);
-        } else {
-            mat2 = cv::Mat(frame2->height, frame2->width, CV_8UC3, frame2->data.data()).clone();
-        }
+        cv::Mat mat1 = video_frame_to_bgr(*frame1);
+        cv::Mat mat2 = video_frame_to_bgr(*frame2);
         
         // Fill stereo frame structure
         stereo_frame.left_frame = mat1;
@@ -971,15 +970,7 @@ bool DualCameraManager::capture_stereo_frames(StereoFrame& stereo_frame) {
             return false;
         }
         
-        cv::Mat mat;
-        if (frame->pixel_format == V4L2_PIX_FMT_MJPEG) {
-            mat = cv::imdecode(cv::Mat(frame->data), cv::IMREAD_COLOR);
-        } else if (frame->pixel_format == V4L2_PIX_FMT_YUV420) {
-            cv::cvtColor(cv::Mat(frame->height, frame->width, CV_8UC3, frame->data.data()), 
-                        mat, cv::COLOR_YUV2BGR);
-        } else {
-            mat = cv::Mat(frame->height, frame->width, CV_8UC3, frame->data.data()).clone();
-        }
+        cv::Mat mat = video_frame_to_bgr(*frame);
         
         stereo_frame.left_frame = mat;
         stereo_frame.right_frame = cv::Mat();

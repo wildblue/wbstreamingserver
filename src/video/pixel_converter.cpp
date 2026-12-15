@@ -151,4 +151,40 @@ bool convert_v4l2_to_yuv420(uint32_t pixel_format,
     return bgr_to_i420(bgr, output, error);
 }
 
+bool convert_yuv420_to_bgr(uint32_t pixel_format,
+                            int width,
+                            int height,
+                            const uint8_t* source,
+                            size_t source_size,
+                            cv::Mat& output,
+                            std::string& error) {
+    output.release();
+    error.clear();
+    if (!source || width <= 0 || height <= 0 || (width & 1) || (height & 1)) {
+        error = "invalid YUV420 source or dimensions";
+        return false;
+    }
+    if (pixel_format != V4L2_PIX_FMT_YUV420 && pixel_format != V4L2_PIX_FMT_YVU420) {
+        error = "pixel format is not planar YUV420/YVU420";
+        return false;
+    }
+    const size_t expected = static_cast<size_t>(width) * height * 3 / 2;
+    if (source_size < expected) {
+        error = "buffer is shorter than tightly packed YUV420 layout";
+        return false;
+    }
+    cv::Mat planar(height * 3 / 2, width, CV_8UC1,
+                   const_cast<uint8_t*>(source));
+    const int conversion = pixel_format == V4L2_PIX_FMT_YUV420
+        ? cv::COLOR_YUV2BGR_I420 : cv::COLOR_YUV2BGR_YV12;
+    cv::cvtColor(planar, output, conversion);
+    if (output.empty() || output.type() != CV_8UC3 ||
+        output.cols != width || output.rows != height) {
+        output.release();
+        error = "OpenCV returned an unexpected BGR image layout";
+        return false;
+    }
+    return true;
+}
+
 } // namespace fpv_streamer
