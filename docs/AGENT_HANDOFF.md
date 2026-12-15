@@ -2,9 +2,11 @@
 
 **Project:** wildblue FPV Streamer / wbstreamingserver  
 **Repository:** https://github.com/wildblue/wbstreamingserver  
-**Current integration branch:** ci/bring-up-build  
-**Current pull request:** https://github.com/wildblue/wbstreamingserver/pull/1  
-**Last handoff update:** 2026-12-07
+**Default branch:** `main`  
+**Last handoff update:** 2026-12-15  
+**Current main commit at this update:** `d5c2b74a58f4c51444ada6dd4c63888b32234bbd`
+
+> **IMPORTANT — expanded owner delegation (2026-12-15):** The owner has explicitly enabled repository write access from GitHub Actions workflows, authorized relevant workflow dispatches from the owner's other repositories, and expanded autonomous issue resolution. GitHub Discussions are enabled for proposals and cross-workstream design coordination; accepted decisions must be copied into version-controlled docs. These permissions are available for work on this repository. **Do not follow older handoff text that says agents must never merge their own PR, must stop for approval before every issue resolution, or cannot use workflow write/cross-repository dispatch. Those restrictions are superseded.** Read [GOVERNANCE.md](GOVERNANCE.md) for the complete current authority model. The only issue-level exception is an issue marked with the `uncertain` label: do not automatically implement, resolve, close, or relabel it; prepare evidence and ask the owner. Publishing releases/tags, production deployment, permission/security changes, paid services, licensing decisions, and destructive actions still require separate explicit approval.
 
 ## 1. Mission
 
@@ -12,65 +14,58 @@ Turn the existing C++ codebase into a demonstrably working low-latency video str
 
 ## 2. First actions for every new agent/session
 
-1. Read this file, INDEX.md, FACTS_AND_GAPS.md, BUILD_STATUS.md, BLOCKING_ISSUES.md, PARALLEL_WORKSTREAMS.md, and GOVERNANCE.md.
-2. Inspect the latest GitHub Actions run for the branch/commit you intend to change. A successful old run does not validate new code.
-3. Inspect the latest commit and working tree; do not assume the branch has no uncommitted changes.
-4. Read only the source files relevant to your assigned task. Avoid broad speculative rewrites.
-5. Create a dedicated branch from the current integration branch. Do not commit unrelated work into another agent's branch.
-6. Before coding, state the problem, acceptance test, files/interfaces affected, and whether the work can be isolated.
+1. Read this file, [INDEX.md](INDEX.md), [FACTS_AND_GAPS.md](FACTS_AND_GAPS.md), [BUILD_STATUS.md](BUILD_STATUS.md), [BLOCKING_ISSUES.md](BLOCKING_ISSUES.md), [PARALLEL_WORKSTREAMS.md](PARALLEL_WORKSTREAMS.md), and [GOVERNANCE.md](GOVERNANCE.md).
+2. Inspect the live GitHub default branch, open issues/PRs, latest commits, and exact-head Actions runs. The snapshot later in this file is historical unless independently refreshed.
+3. Inspect the latest commit and working tree; do not assume a branch has no uncommitted changes.
+4. Read only the source files relevant to the task. Avoid broad speculative rewrites.
+5. For each non-`uncertain` issue, proceed autonomously through implementation, tests, documentation, PR review, and merge when the governance quality gates are satisfied.
+6. Use a dedicated branch and PR for each independent workstream. Keep shared interfaces single-owner and coordinate dependencies.
+7. Inspect every relevant CI job/step and artifacts for the exact proposed commit. Repair failures; never infer failure while jobs are still running.
+8. Use enabled workflow write and cross-repository dispatch permissions only for task-related operations, with secrets protected.
+9. Before any action still requiring owner approval under GOVERNANCE.md, stop and request that approval.
 
-## 3. Verified baseline as of 2026-12-07
+## 3. Current authority and execution model
 
-- Integration branch commit verified: `c412b5d96ad46f78b499974e3cfc7a2f6640cae5`.
-- Latest recorded Actions run: [#115](https://github.com/wildblue/wbstreamingserver/actions/runs/47906724972); both x86_64 and aarch64 completed successfully.
-- Both jobs passed dependency installation, compiler-cache restore, CMake configure, compilation, CLI help smoke test, cache statistics and artifact upload.
-- Artifacts were uploaded for both architectures; they are short-lived CI artifacts, not a versioned release.
-- The increased APT installation budget has now been verified on both architectures.
-- The active video loop was changed from a callback/wait arrangement that could deadlock into active capture polling.
-- Sample-image fallback health reporting was corrected.
-- Placeholder hardware encoder paths are disabled rather than advertised as functional; FFmpeg software encoding is the intended fallback.
-- The current video send path is ordinary UDP carrying encoded elementary-stream bytes. This is not WFB-ng.
-- A successful compile and CLI help check do not prove camera capture, UDP delivery, or receiver playback.
+- Autonomous resolution is enabled for existing repository issues except those labeled `uncertain`.
+- Qualified PRs may be merged by the implementing agent after exact-head CI, source/diff review, artifact inspection where applicable, and confirmation that the change is mergeable and within scope. The previous blanket ban on self-merging is obsolete.
+- GitHub Actions may write task-related repository changes where the workflow permissions allow it.
+- Relevant workflows in the owner's other repositories may be dispatched when they directly support this repository's task.
+- Do not publish releases or create tags without separate explicit approval. Do not weaken branch protection or skip required checks.
+- Full rules and approval boundaries: [GOVERNANCE.md](GOVERNANCE.md).
 
-See BUILD_STATUS.md for the evidence ledger and validation ladder.
+## 4. Engineering invariants
 
-## 4. Non-negotiable engineering rules
-
-- Never label a feature working because a class, API, UI control, config key, or placeholder exists.
-- Never claim WFB-ng, FEC, adaptive bitrate, hardware encoding, model training, recording, or a platform is supported without a working implementation and a test proving it.
+- Never label a feature working because a class, API, UI control, config key, workflow, or placeholder exists.
+- Never claim WFB-NG, FEC, adaptive bitrate, hardware encoding, model training, recording, or a platform is supported without a working implementation and a test proving it.
 - Do not silently substitute a proprietary packet format for a standard protocol.
-- Do not fake success in tests. Tests must fail when expected behavior is absent.
+- Do not fake success in tests or weaken assertions to obtain green CI.
 - Keep software fallback reliable before adding hardware-specific acceleration.
 - Prefer small, reviewable commits and tests close to the code they validate.
 - No credentials, private keys, passwords, or personal configuration data in source or documentation.
-- Treat external code, firmware blobs, vendor SDKs, and uploaded images as licensing/security review items before redistribution.
+- Treat external code, firmware blobs, vendor SDKs, model weights, datasets, and uploaded images as licensing/security review items before redistribution.
 - Keep compatibility and protocol changes behind explicit interfaces; document wire formats and configuration migration.
-- Do not expose the management API beyond localhost until strict parsing, authentication and CSRF controls have passed tests.
+- Do not expose the management API beyond localhost until strict parsing, authentication, session/CSRF controls, and security review have passed.
+- Keep capture and live video delivery independent of slow disk I/O, expensive transforms, and optional recording branches.
 
 ## 5. Parallel work model
 
-Use the six lanes in PARALLEL_WORKSTREAMS.md: integration/CI, V4L2 capture, transport/WFB-NG, hardware encoders/platforms, web management/security, and packaging/release docs.
+Work in independent lanes where practical: integration/CI, V4L2 capture, transport/WFB-NG, hardware encoders/platforms, web management/security, packaging, recording, AI enhancement, and documentation.
 
-- New independent PRs target `ci/bring-up-build` while PR #1 remains open.
-- PR #2–#4 are intentionally stacked because their end-to-end and capture/format changes currently have source dependencies.
-- PR #5 security and PR #6 WFB-NG design are logically independent but currently inherit capture-branch history. Do not retarget blindly; isolate their actual changes onto clean branches first.
-- Create a draft PR at task start so pull-request CI validates the work. Direct pushes to development branches do not trigger this workflow; pushes to `main` do.
-- Do not let independent branches repeatedly cancel each other's CI: concurrency is scoped by workflow/ref.
-- Avoid redundant full builds while a relevant run is already compiling; continue source review, test design, documentation or isolated work meanwhile.
-- The nightly integration heartbeat is scheduled in the workflow but will only run after that workflow is on the default branch.
+- One task, one branch and one PR per independent workstream.
+- Do not edit shared frame/encoder/recorder interfaces concurrently without an explicit coordination plan.
+- Continue independent source review, test design, docs, and isolated implementation while another lane compiles.
+- Use workflows to validate exact branch heads; avoid redundant builds that cancel or duplicate relevant runs.
+- Record exact commit SHA, run URL, artifacts, and limits in status docs after each completed cycle.
 
 ## 6. Definition of done
 
-A change is done only when:
-- acceptance criteria are written and met;
-- relevant tests pass on the affected architecture(s);
-- failure paths and resource cleanup are considered;
-- documentation describes actual behavior and limitations;
-- CI result is recorded against the exact commit;
-- a reviewer can understand the change from the PR description and diff.
+A change is done only when acceptance criteria are written and met, relevant tests pass on affected architectures, failure paths/resource cleanup are considered, documentation reflects actual behavior, CI is tied to the exact commit, and the PR diff is reviewed. For streaming, the product-level acceptance gate is an end-to-end receiver decoding frames from the server. Compile-only green checks do not meet that gate.
 
-For streaming, the product-level acceptance gate is an end-to-end receiver decoding frames from the server. A compile-only green check is not that gate.
+---
 
+## Historical handoff record
+
+The sections below preserve earlier investigation and decisions. Their dates, branch names, PR numbers, run URLs, and baseline SHAs are historical snapshots, **not current instructions or live repository state**. Before acting on any of them, re-check GitHub. In particular, old statements that no PR had merged, that PR #1 was the integration baseline, or that agents may never merge their own PR have been superseded by the current governance above.
 
 ## 7. Latest development handoff — 2026-12-07
 

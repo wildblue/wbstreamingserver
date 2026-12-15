@@ -1,12 +1,15 @@
 # Parallel development workstreams
 
-**Status date:** 2026-12-07 23:50 CET  
-**Integration foundation:** PR #1, branch `ci/bring-up-build` → `main` (open; not merged)  
-**Default branch:** `main` (unchanged)
+> **Current governance notice (2026-12-15):** Owner delegation has been expanded. Agents may autonomously resolve non-`uncertain` issues, use task-related GitHub Actions write permissions, dispatch relevant workflows in the owner's other repositories, and merge qualified PRs after exact-head CI and review. The previous owner-approval-only merge rule below is obsolete. Issues labeled `uncertain` remain owner-controlled; releases/tags and other approval-boundary actions remain restricted. See [GOVERNANCE.md](GOVERNANCE.md).
+
+
+**Historical snapshot date:** 2026-12-07 23:50 CET  
+**Snapshot only:** The branch graph and issue/PR numbers in this document are historical. Re-query GitHub before using them.  
+**Default branch:** `main` (verify live state)
 
 ## Operating principle
 
-Keep independent engineering work moving in separate branches and PRs. Stack only when there is a real code or test dependency. CI evidence belongs to the exact PR head commit. The project owner retains final approval for merges and releases.
+Keep independent engineering work moving in separate branches and PRs. Stack only when there is a real code or test dependency. CI evidence belongs to the exact PR head commit. Qualified PRs may be merged autonomously under current [GOVERNANCE.md](GOVERNANCE.md); releases/tags still require separate owner approval.
 
 ## Current live PR graph (verified against GitHub)
 
@@ -21,7 +24,7 @@ Keep independent engineering work moving in separate branches and PRs. Stack onl
 | #12 | `test/rtp-packet-validation` → PR #10 | RTP packet validator, FU-A checks and FFmpeg decode. Run #47927938770 (run 130) passed all steps on both architectures. |
 | #13 | `docs/wfbng-plan-current` → PR #10 | Documentation-only WFB-NG plan update aligned with the RTP work. No implementation/interoperability claim. |
 
-All PRs #7–#13 are currently open drafts. Do not merge any PR or publish a release without explicit owner approval. Do not retarget stacked PRs casually; each inherits changes from its base.
+The PR state above is historical. Do not infer that any of those PRs remain open. Check live PR state. Do not retarget stacked PRs casually; each inherits changes from its base.
 
 ## Six workstream lanes
 
@@ -55,8 +58,11 @@ All PRs #7–#13 are currently open drafts. Do not merge any PR or publish a rel
 - No production release is justified until camera, transport loss/recovery, WFB-NG if required, security, and named-board validation gates pass.
 - Keep blocker register synchronized with the exact evidence and do not overstate CI results.
 
-## Branch/CI rules
-1. Until PR #1 is merged, new independent branches should start from `ci/bring-up-build`; after owner-approved merge, use `main`.
+## Historical branch/CI rules snapshot
+
+The branch topology below describes the 2026-12-07 integration model only. The current default branch and branch heads must be queried before creating work.
+
+1. Branch from the current default branch or the explicitly selected live integration base; do not assume the old `ci/bring-up-build` branch is still the integration base.
 2. New independent PRs target the integration base directly. Stack only for real source/API/test dependencies.
 3. Create a draft PR at task start because development-branch pushes alone do not trigger this workflow; PR events are the validation trigger.
 4. x86_64 and aarch64 run in parallel, capped at two matrix jobs. Avoid needless commits while a relevant run is compiling.

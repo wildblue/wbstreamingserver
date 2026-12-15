@@ -11,7 +11,7 @@ This is the authoritative documentation hub for wildblue FPV Streamer.
 | Project facts and feature claims | [Facts, gaps and claims](FACTS_AND_GAPS.md) |
 | System design | [Architecture](ARCHITECTURE.md) |
 | Current build and test evidence | [Build status](BUILD_STATUS.md) |
-| Decisions and authority | [Governance and decisions](GOVERNANCE.md) |
+| Decisions and authority / expanded agent permissions | [Governance and decisions](GOVERNANCE.md) |
 | Work planned for the next weeks | [Development plan](DEVELOPMENT_PLAN.md) and [visual roadmap timeline](ROADMAP_TIMELINE.md) |
 | Linux installation and releases | [Release and package guide](RELEASING.md) |
 | Parallel engineering lanes and progress policy | [Parallel workstreams](PARALLEL_WORKSTREAMS.md) |

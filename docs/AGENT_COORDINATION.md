@@ -1,7 +1,10 @@
 # Multi-agent coordination protocol
 
+> **Current delegation notice (2026-12-15):** The owner has enabled task-related GitHub Actions write access, relevant workflow dispatch from the owner's other repositories, and autonomous resolution of existing issues except those labeled `uncertain`. Qualified PRs may be merged by the implementing agent after exact-head CI and review gates pass. Older approval-only wording in this protocol is superseded by [GOVERNANCE.md](GOVERNANCE.md). Do not automatically resolve, close, or relabel an issue carrying the `uncertain` label. Releases/tags, production deployment, permission/security changes, paid services, licensing decisions, and destructive actions still need separate approval.
+
+
 **Status:** Active working agreement  
-**Last verified against GitHub:** 2026-12-08  
+**Last protocol review:** 2026-12-15  
 **Canonical task queue:** GitHub Issues  
 **Implementation record:** Pull requests and GitHub Actions  
 **Architecture record:** Discussions (with durable decisions copied into repository docs)
@@ -38,7 +41,7 @@ Use these states in issue comments and labels where available:
 3. **In progress** — dedicated branch and draft PR exist; PR links back to the issue.
 4. **Blocked** — agent documents the exact blocking condition, evidence, attempted workaround, and what would unblock it. The agent should then pick another independent Ready task.
 5. **Review** — implementation and tests are complete; PR is ready for independent review.
-6. **Done** — acceptance criteria are met, exact-commit CI is green, docs/blockers are updated, and the PR is merged under the owner's approval policy.
+6. **Done** — acceptance criteria are met, exact-commit CI is green, docs/blockers are updated, and the PR is merged under the current [governance and quality gates](GOVERNANCE.md).
 7. **Architecture needed** — no Ready task remains, or current tasks expose an unresolved cross-lane design decision. Agent writes a concise proposal in Discussions and records accepted decisions in the repo.
 
 Do not claim a task merely by starting to read it. Claim before modifying files. If work is abandoned or a session ends, post a handoff comment and release the claim so another agent can continue.
@@ -92,9 +95,12 @@ Safe next action: <one concrete action>
 - Keep CI matrix capacity in mind. Avoid pushing repeated commits just to observe progress.
 - Documentation-only work should not trigger expensive build matrices when workflow path filters allow it.
 - An agent may review another PR without claiming its implementation task.
-- Never merge, publish a release, change default branch, or make owner-only decisions without explicit owner approval.
+- Merge qualified PRs autonomously when the exact head is green, reviewed, mergeable, and within delegated scope. Do not bypass required checks.
+- Do not publish a release or create a release tag without separate explicit owner approval.
 
 ## Issue queue policy
+
+- Existing issues may be autonomously investigated, implemented, tested, and closed when their acceptance criteria are met, except issues labeled `uncertain`. For those, prepare evidence and leave the decision with the owner.
 
 - Every task must state goal, dependencies, acceptance criteria, test expectations, risk, and agent protocol.
 - Use existing GitHub labels conservatively: `enhancement`, `bug`, `documentation`, `question`, `help wanted`.
@@ -122,7 +128,9 @@ A green badge alone is insufficient. Record:
 
 If a run is in progress, state the active step. If a run is cancelled, do not report it as failed or passed. A newer commit invalidates older CI as evidence for the new head.
 
-## Current seeded queue (verified 2026-12-08)
+## Historical seeded queue snapshot (2026-12-08)
+
+The issue numbers and PR references below are a historical queue snapshot, not a current work list. Refresh live Issues and PRs before claiming work.
 
 - #16 RTP loss, reordering and long-run robustness tests.
 - #17 Upstream WFB-NG interoperability and integration boundary.
@@ -131,7 +139,7 @@ If a run is in progress, state the active step. If a run is cancelled, do not re
 - #20 Hardware encoder backend contract and one target-board qualification.
 - #21 Reproducible packaging, upgrade and rollback path.
 
-Existing open PRs #1–#15 remain the implementation queue and must be considered before claiming a related issue. In particular, PR #15 is currently the HEVC RTP packetization implementation and its latest CI run must be checked before further HEVC changes.
+The old PR #1–#15 topology below is historical and must not be used to infer current branch bases or open work. Query GitHub for live state.
 
 ## Capability limitations
 
@@ -139,7 +147,7 @@ GitHub Issues and repository files are available to connected agents through the
 
 ## Owner authority
 
-The repository owner retains approval over merges to the default branch, releases, licensing choices, public support claims, security exposure changes, and material architecture decisions. Agents can investigate, implement, test, document and recommend autonomously within those boundaries.
+The repository owner retains final authority over product direction, releases, licensing choices, public support claims, security exposure changes, material architecture decisions, and risk acceptance. The owner has delegated autonomous issue-to-merge execution for non-`uncertain` issues. See [GOVERNANCE.md](GOVERNANCE.md) for the full approval boundaries.
 
 
 ## Additional parallel AI work packages — 2026-12-08

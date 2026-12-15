@@ -1,5 +1,7 @@
 # Contribution workflow
 
+**Authority:** Follow [GOVERNANCE.md](GOVERNANCE.md) for current agent permissions, autonomous issue resolution, merge gates, and actions that still require owner approval. The owner has delegated autonomous resolution of existing issues except those labeled `uncertain`, and qualified PRs may be merged after exact-head CI and review. Do not follow older approval-only merge rules elsewhere in historical docs.
+
 ## Branch naming
 
 Use focused branches:
