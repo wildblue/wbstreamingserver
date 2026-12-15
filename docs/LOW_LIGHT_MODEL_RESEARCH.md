@@ -1,7 +1,7 @@
 # Low-light enhancement model research (Issue #30)
 
 **Status:** Preliminary research; no model selected for production  
-**Updated:** 2026-12-14  
+**Updated:** 2026-12-15  
 **Parent:** [Issue #29 — low-light enhancement and A733 NPU](https://github.com/wildblue/wbstreamingserver/issues/29)  
 **Work package:** [Issue #30 — model, license and dataset benchmark](https://github.com/wildblue/wbstreamingserver/issues/30)
 
@@ -174,3 +174,16 @@ python3 tools/lowlight_benchmark.py \
 The CI test uses only a deterministic synthetic identity adapter and temporary byte fixtures. It validates the adapter contract, CPU selection, latency/resource output, CSV/JSON generation, and metric aggregation. Its exact-match/sequence-continuity values are harness self-tests—not image-quality or temporal-quality claims about any enhancement model.
 
 **Limitations:** the harness does not implement PSNR, SSIM, LPIPS, NIQE, optical-flow warping or video flicker metrics itself. A reviewed adapter must provide the relevant numeric metrics using legally permitted image/video data. It also does not benchmark an A733 NPU, GPU, camera pipeline or live encoder. No candidate model or weights are selected by this work.
+
+
+## Upstream license and dataset recheck — 2026-12-15
+
+The primary upstream pages were checked again:
+
+- The official [Zero-DCE README](https://github.com/Li-Chongyi/Zero-DCE) says the implementation is for non-commercial use and labels the code academic-research-only under Attribution-NonCommercial 4.0. The official [Zero-DCE++ README](https://github.com/Li-Chongyi/Zero-DCE_extension) carries the same academic-research-only / Attribution-NonCommercial 4.0 restriction. These remain excluded from a commercial redistributable build without a separate written grant.
+- The [Retinexformer source repository](https://github.com/caiyuanhao1998/Retinexformer) is marked MIT and its [LICENSE.txt](https://github.com/caiyuanhao1998/Retinexformer/blob/master/LICENSE.txt) contains the MIT grant for the source code.
+- The current [Retinexformer Hugging Face model card](https://huggingface.co/CaiYuanhao/Retinexformer) lists nine PyTorch checkpoints for LOL-v1, LOL-v2 real/synthetic, SID, SMID, SDSD indoor/outdoor, FiveK and NTIRE. The visible model card does not provide an explicit checkpoint licence grant. Therefore, the source-code MIT licence still does **not** clear the separate checkpoint files or the training data behind them.
+- The [LOL-v2-real Hugging Face mirror](https://huggingface.co/datasets/okhater/lolv2-real) declares Apache-2.0 metadata, but its own dataset card says the images were downloaded from a Google Drive folder and maintained in a third-party collection. That mirror metadata alone does not establish that the mirror operator had authority to relicense the original images. Treat the dataset as not cleared until the original rights holder/source terms are confirmed.
+- The [official SDSD repository](https://github.com/JIA-Lab-research/SDSD) describes 70 indoor and 80 outdoor paired video sequences and provides hosted download locations, but its README does not state an explicit dataset licence. Keep it out of bundled or public CI data pending written permission or authoritative terms.
+
+**Disposition unchanged:** no official Zero-DCE/Zero-DCE++ code or weights, Retinexformer checkpoint, LOL-v2 mirror, or SDSD data is bundled. The CPU harness accepts externally supplied model/data paths; it does not grant rights to them. This is a technical source-screening record, not legal advice.
