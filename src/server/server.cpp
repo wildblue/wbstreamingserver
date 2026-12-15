@@ -56,6 +56,7 @@ bool Server::start() {
 void Server::stop() {
     if (!running_.load()) {
         raw_frame_fanout_.close_consumers();
+        processed_frame_fanout_.close_consumers();
         return;
     }
     
@@ -77,6 +78,7 @@ void Server::stop() {
     // Wake raw-frame consumer workers after the producer has stopped. The
     // fan-out remains reusable if this Server instance is started again.
     raw_frame_fanout_.close_consumers();
+    processed_frame_fanout_.close_consumers();
 
     // The frame producer is now stopped. Drain queued packets and finalize the
     // active segment before tearing down the remaining server components.
@@ -150,6 +152,12 @@ std::shared_ptr<BoundedFrameQueue> Server::subscribe_raw_frames(
     size_t max_frames, size_t max_bytes,
     FrameQueueOverflowPolicy overflow_policy) {
     return raw_frame_fanout_.subscribe(max_frames, max_bytes, overflow_policy);
+}
+
+std::shared_ptr<BoundedFrameQueue> Server::subscribe_processed_frames(
+    size_t max_frames, size_t max_bytes,
+    FrameQueueOverflowPolicy overflow_policy) {
+    return processed_frame_fanout_.subscribe(max_frames, max_bytes, overflow_policy);
 }
 
 bool Server::initialize_components() {
@@ -308,6 +316,11 @@ void Server::frame_processing_thread() {
             if (compression_engine_) {
                 compression_engine_->process_frame(*frame);
             }
+
+            // Publish the post-transform image before encoding. This branch
+            // has its own consumer queues and cannot consume the raw branch's
+            // capacity or overflow budget.
+            processed_frame_fanout_.publish(*frame);
 
             frames_processed_.fetch_add(1);
 
