@@ -89,6 +89,7 @@ struct StereoConfig {
     bool enable_timestamp_pairing = false;
     std::optional<std::uint64_t> max_pair_skew_us;
     std::size_t pair_queue_capacity = 3;
+    int pair_wait_timeout_ms = 100;
 };
 
 struct DetectionConfig {
