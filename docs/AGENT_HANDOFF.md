@@ -494,3 +494,8 @@ A workflow-generated tag is pushed using `GITHUB_TOKEN`. GitHub suppresses follo
 - Fedora 45 x86_64 DNF dependency resolution and package lifecycle pass. The Fedora RPM is not distributed because Fedora `libavcodec-free` is GPL-3.0-or-later and the combined-binary licence/runtime codec feature set is not cleared. Release workflow publishes DEBs and Fedora build-info text only; no RPM. aarch64 RPM and RHEL remain unqualified.
 - FFmpeg 9 removed `FF_PROFILE_H264_HIGH`; PR #42 replaces it with `AV_PROFILE_H264_HIGH`. The first Fedora run exposed this compile error; exact latest run passes.
 - No release tag or GitHub Release exists. Keep v0.0.1 experimental. Issue #35 remains open for RPM distribution clearance; Issue #32 remains partial; Issues #29/#30 remain research/blocked.
+
+
+## Handoff correction — 2026-12-15
+
+The intermediate PR #42 head/run cited immediately above was superseded by final exact head **`8d2b4f3dea065067b22ac5aef5191b0b81f26244`**, which passed [Actions run #49257302111](https://github.com/wildblue/wbstreamingserver/actions/runs/49257302111). Both Ubuntu architecture jobs and the Fedora 45 x86_64 native RPM job passed every step. Package bundle artifacts 16735967112 (x86_64) and 16736622361 (aarch64) were downloaded and inspected; DEB architecture, version, runtime dependencies and file lists match the intended Ubuntu 24.04 scope. Fedora RPM remains test-only due to GPL/runtime review; aarch64 RPM and RHEL remain unqualified. PR #42 is still a draft at this point; do not treat an earlier head's CI as validating any later commit. No release/tag was created.
