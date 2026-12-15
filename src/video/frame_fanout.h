@@ -106,8 +106,20 @@ public:
         return result;
     }
 
-    // Closes every live consumer queue. Accepted frames remain drainable.
-    // A closed fan-out cannot be reopened or accept new subscribers.
+    // Closes all current consumer queues but permits new subscriptions.
+    // The server calls this after its producer thread has stopped so waiting
+    // consumer workers can drain accepted frames and exit. It is restart-safe.
+    void close_consumers() {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (const auto& weak_queue : consumers_) {
+            if (const auto queue = weak_queue.lock()) {
+                queue->close();
+            }
+        }
+        consumers_.clear();
+    }
+
+    // Permanently closes this fan-out. Accepted frames remain drainable.
     void close() {
         std::lock_guard<std::mutex> lock(mutex_);
         if (closed_) return;
