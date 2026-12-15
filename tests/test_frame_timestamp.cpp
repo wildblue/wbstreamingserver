@@ -17,7 +17,7 @@ int main() {
         V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC |
         V4L2_BUF_FLAG_TSTAMP_SRC_SOE |
         V4L2_BUF_FLAG_KEYFRAME);
-    if (!check(monotonic_soe.clock_domain == FrameTimestampClockDomain::Monotonic,
+    if (!check(monotonic_soe.clock_domain == FrameTimestampKind::Monotonic,
                "monotonic V4L2 clock flag is preserved") ||
         !check(monotonic_soe.source == FrameTimestampSource::StartOfExposure,
                "start-of-exposure timestamp source is preserved")) {
@@ -36,7 +36,7 @@ int main() {
     const auto unknown = frame_timestamp_metadata_from_v4l2_flags(
         V4L2_BUF_FLAG_TIMESTAMP_UNKNOWN | V4L2_BUF_FLAG_TSTAMP_SRC_EOF);
     if (!check(unknown.clock_domain == FrameTimestampClockDomain::Unknown,
-               "unknown clock domain is not guessed") ||
+               "unknown timestamp kind is not guessed") ||
         !check(unknown.source == FrameTimestampSource::EndOfFrame,
                "known source is retained even when clock domain is unknown")) {
         return EXIT_FAILURE;
