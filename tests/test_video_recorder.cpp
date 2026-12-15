@@ -7,17 +7,24 @@
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
+#include <csignal>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <iterator>
 #include <memory>
 #include <mutex>
+#include <spawn.h>
 #include <string>
+#include <thread>
 #include <utility>
+#include <vector>
+#include <sys/wait.h>
 #include <unistd.h>
 
 using namespace fpv_streamer;
+
+extern char** environ;
 
 namespace {
 
@@ -78,6 +85,7 @@ public:
             return false;
         }
         ++state_->successful_writes;
+        state_->condition.notify_all();
         return true;
     }
 
@@ -136,6 +144,184 @@ void release_first_write(const std::shared_ptr<FakeMuxerState>& state) {
         state->release_first_write = true;
     }
     state->condition.notify_all();
+}
+
+bool wait_for_successful_write(const std::shared_ptr<FakeMuxerState>& state) {
+    std::unique_lock<std::mutex> lock(state->mutex);
+    return state->condition.wait_for(lock, std::chrono::seconds(5),
+                                     [&state] { return state->successful_writes > 0; });
+}
+
+int run_crash_child(const std::filesystem::path& output_dir,
+                    const std::filesystem::path& ready_marker) {
+    VideoConfig video;
+    video.width = 320;
+    video.height = 240;
+    video.fps = 30;
+    video.output_encoder = "h264";
+
+    RecordingConfig recording;
+    recording.enable_recording = true;
+    recording.output_directory = output_dir.string();
+    recording.format = "mpegts";
+    recording.max_file_size_mb = 0;
+    recording.max_file_duration_sec = 0;
+    recording.queue_max_frames = 4;
+    recording.queue_max_bytes = 16;
+
+    std::filesystem::create_directories(output_dir);
+    auto state = std::make_shared<FakeMuxerState>();
+    VideoRecorder recorder(recording, video, std::make_unique<FakeRecordingMuxer>(state));
+    if (!recorder.initialize() || !recorder.enqueue(make_test_packet(0)) ||
+        !wait_for_successful_write(state)) {
+        return 2;
+    }
+
+    {
+        std::ofstream marker(ready_marker, std::ios::binary);
+        marker << "ready";
+        marker.flush();
+        if (!marker) {
+            return 3;
+        }
+    }
+
+    // The parent test kills this process while its muxer segment is still open.
+    for (;;) {
+        ::pause();
+    }
+}
+
+bool test_process_crash_preserves_partial(const std::filesystem::path& output_root,
+                                          const char* executable_path) {
+    const auto output_dir = output_root / "process-crash";
+    const auto ready_marker = output_dir / "child-ready";
+    std::error_code error;
+    std::filesystem::create_directories(output_dir, error);
+    if (error) {
+        std::cerr << "Cannot create process-crash test directory: " << error.message() << "\n";
+        return false;
+    }
+
+    const auto executable = std::filesystem::canonical(executable_path, error);
+    if (error) {
+        std::cerr << "Cannot resolve recorder test executable: " << error.message() << "\n";
+        return false;
+    }
+
+    std::string executable_arg = executable.string();
+    std::string mode_arg = "--crash-child";
+    std::string output_arg = output_dir.string();
+    std::string marker_arg = ready_marker.string();
+    char* child_argv[] = {
+        executable_arg.data(), mode_arg.data(), output_arg.data(), marker_arg.data(), nullptr
+    };
+    pid_t child = -1;
+    const int spawn_error =
+        ::posix_spawn(&child, executable_arg.c_str(), nullptr, nullptr, child_argv, environ);
+    if (spawn_error != 0) {
+        std::cerr << "Could not spawn recorder crash child: " << spawn_error << "\n";
+        return false;
+    }
+
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    bool child_ready = false;
+    while (std::chrono::steady_clock::now() < deadline) {
+        if (std::filesystem::exists(ready_marker)) {
+            child_ready = true;
+            break;
+        }
+        int child_status = 0;
+        const pid_t wait_result = ::waitpid(child, &child_status, WNOHANG);
+        if (wait_result == child) {
+            std::cerr << "Recorder crash child exited before opening its segment\n";
+            return false;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+
+    if (!child_ready) {
+        ::kill(child, SIGKILL);
+        int ignored_status = 0;
+        ::waitpid(child, &ignored_status, 0);
+        std::cerr << "Recorder crash child did not reach its ready marker\n";
+        return false;
+    }
+
+    if (::kill(child, SIGKILL) != 0) {
+        int ignored_status = 0;
+        ::waitpid(child, &ignored_status, 0);
+        std::cerr << "Could not SIGKILL recorder crash child\n";
+        return false;
+    }
+    int child_status = 0;
+    if (::waitpid(child, &child_status, 0) != child || !WIFSIGNALED(child_status) ||
+        WTERMSIG(child_status) != SIGKILL) {
+        std::cerr << "Recorder child did not terminate by SIGKILL as expected\n";
+        return false;
+    }
+
+    std::vector<std::filesystem::path> partial_files;
+    for (const auto& entry : std::filesystem::directory_iterator(output_dir)) {
+        if (entry.is_regular_file() && entry.path().extension() == ".partial") {
+            partial_files.push_back(entry.path());
+        }
+    }
+    if (partial_files.size() != 1) {
+        std::cerr << "Expected exactly one crash-left partial file, found "
+                  << partial_files.size() << "\n";
+        return false;
+    }
+
+    const auto partial_path = partial_files.front();
+    auto final_path = partial_path;
+    final_path.replace_extension();
+    const auto read_contents = [](const std::filesystem::path& path) {
+        std::ifstream input(path, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(input),
+                           std::istreambuf_iterator<char>());
+    };
+    const std::string original_contents = read_contents(partial_path);
+    if (original_contents != "test partial" || std::filesystem::exists(final_path)) {
+        std::cerr << "Crash did not leave the expected unfinalized partial segment\n";
+        return false;
+    }
+
+    VideoConfig video;
+    video.width = 320;
+    video.height = 240;
+    video.fps = 30;
+    video.output_encoder = "h264";
+    RecordingConfig recording;
+    recording.enable_recording = true;
+    recording.output_directory = output_dir.string();
+    recording.format = "mpegts";
+    recording.max_file_size_mb = 0;
+    recording.max_file_duration_sec = 0;
+    recording.queue_max_frames = 4;
+    recording.queue_max_bytes = 16;
+    auto state = std::make_shared<FakeMuxerState>();
+    VideoRecorder recovery_probe(recording, video, std::make_unique<FakeRecordingMuxer>(state));
+    if (!recovery_probe.initialize()) {
+        recovery_probe.stop();
+        std::cerr << "Fresh recorder could not initialize beside a crash-left partial\n";
+        return false;
+    }
+    recovery_probe.stop();
+
+    size_t open_calls = 0;
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        open_calls = state->open_calls;
+    }
+    if (!std::filesystem::exists(partial_path) || std::filesystem::exists(final_path) ||
+        read_contents(partial_path) != original_contents || open_calls != 0) {
+        std::cerr << "Fresh startup changed or auto-promoted the crash-left partial\n";
+        return false;
+    }
+
+    std::cout << "PASS recorder preserves partial file after child-process SIGKILL\n";
+    return true;
 }
 
 bool test_slow_muxer_queue_backpressure(const std::filesystem::path& output_root) {
@@ -865,7 +1051,10 @@ bool run_codec(const std::string& name, AVCodecID codec_id,
 
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc == 4 && std::string(argv[1]) == "--crash-child") {
+        return run_crash_child(argv[2], argv[3]);
+    }
     Logger::set_verbose(false);
     const auto root = std::filesystem::temp_directory_path() /
                       ("wb-video-recorder-test-" + std::to_string(::getpid()));
@@ -884,12 +1073,13 @@ int main() {
     const bool size_rotation_ok = test_size_rotation_waits_for_keyframe(root);
     const bool monotonic_ok = test_non_monotonic_packet_aborts_active_segment(root);
     const bool stale_partial_ok = test_startup_preserves_stale_partial_files(root);
+    const bool process_crash_ok = test_process_crash_preserves_partial(root, argv[0]);
     const bool muxer_failure_ok = test_muxer_failure_aborts_partial_segment(root);
     const bool input_boundaries_ok = test_reject_invalid_packets_and_oversize(root);
     const bool h264_ok = run_codec("h264", AV_CODEC_ID_H264, root);
     const bool h265_ok = run_codec("h265", AV_CODEC_ID_HEVC, root);
     std::filesystem::remove_all(root, error);
-    return timestamps_ok && input_boundaries_ok && backpressure_ok && byte_budget_ok && rotation_ok && size_rotation_ok && monotonic_ok && stale_partial_ok && muxer_failure_ok &&
+    return timestamps_ok && input_boundaries_ok && backpressure_ok && byte_budget_ok && rotation_ok && size_rotation_ok && monotonic_ok && stale_partial_ok && process_crash_ok && muxer_failure_ok &&
                    h264_ok && h265_ok
                ? 0
                : 1;
