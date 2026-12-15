@@ -262,6 +262,7 @@ target_include_directories(fpv-stereo-frame-timing-test PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${OpenCV_INCLUDE_DIRS}
 )
+target_link_libraries(fpv-stereo-frame-timing-test PRIVATE Threads::Threads ${OpenCV_LIBS})
 add_test(NAME stereo-frame-timing COMMAND fpv-stereo-frame-timing-test)
 
 # Bounded per-consumer queue for immutable frame references.
