@@ -55,6 +55,8 @@ bool Server::start() {
 
 void Server::stop() {
     if (!running_.load()) {
+        raw_frame_fanout_.close_consumers();
+        processed_frame_fanout_.close_consumers();
         return;
     }
     
@@ -72,6 +74,11 @@ void Server::stop() {
     if (frame_processing_thread_.joinable()) {
         frame_processing_thread_.join();
     }
+
+    // Wake raw-frame consumer workers after the producer has stopped. The
+    // fan-out remains reusable if this Server instance is started again.
+    raw_frame_fanout_.close_consumers();
+    processed_frame_fanout_.close_consumers();
 
     // The frame producer is now stopped. Drain queued packets and finalize the
     // active segment before tearing down the remaining server components.
@@ -139,6 +146,18 @@ std::string Server::get_status() const {
 
 double Server::get_fps() const {
     return performance_stats_.current_fps;
+}
+
+std::shared_ptr<BoundedFrameQueue> Server::subscribe_raw_frames(
+    size_t max_frames, size_t max_bytes,
+    FrameQueueOverflowPolicy overflow_policy) {
+    return raw_frame_fanout_.subscribe(max_frames, max_bytes, overflow_policy);
+}
+
+std::shared_ptr<BoundedFrameQueue> Server::subscribe_processed_frames(
+    size_t max_frames, size_t max_bytes,
+    FrameQueueOverflowPolicy overflow_policy) {
+    return processed_frame_fanout_.subscribe(max_frames, max_bytes, overflow_policy);
 }
 
 bool Server::initialize_components() {
@@ -276,6 +295,12 @@ void Server::frame_processing_thread() {
 
             processing_timer_->start();
 
+            // Capture has returned an owned frame after the V4L2 buffer was
+            // requeued. Publish its immutable raw snapshot before any legacy
+            // processor mutates the working VideoFrame. No subscribers means
+            // this path performs no pixel copy.
+            raw_frame_fanout_.publish(*frame);
+
             if (lens_corrector_ && config_.get_detection_config().enable_lens_correction) {
                 lens_corrector_->process_frame(*frame);
             }
@@ -291,6 +316,11 @@ void Server::frame_processing_thread() {
             if (compression_engine_) {
                 compression_engine_->process_frame(*frame);
             }
+
+            // Publish the post-transform image before encoding. This branch
+            // has its own consumer queues and cannot consume the raw branch's
+            // capacity or overflow budget.
+            processed_frame_fanout_.publish(*frame);
 
             frames_processed_.fetch_add(1);
 
