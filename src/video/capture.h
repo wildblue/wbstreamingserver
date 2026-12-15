@@ -266,6 +266,8 @@ private:
     // Threading
     std::thread sync_thread_;
     std::atomic<bool> running_{false};
+    // Cooperative cancellation for a bounded stereo-pair wait during stop/shutdown.
+    std::atomic<bool> capture_stop_requested_{false};
     std::atomic<bool> healthy_{false};
     
     // Frame synchronization
