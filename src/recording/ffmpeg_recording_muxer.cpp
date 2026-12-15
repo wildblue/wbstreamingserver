@@ -65,7 +65,7 @@ public:
         result = avformat_write_header(format_context_, nullptr);
         if (result < 0) {
             set_error("Cannot write MPEG-TS header: " + ffmpeg_error(result));
-            close_segment();
+            close_segment(false);
             return false;
         }
         header_written_ = true;
