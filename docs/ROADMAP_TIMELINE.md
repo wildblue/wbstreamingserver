@@ -190,3 +190,18 @@ Issue #32 remains open. Next milestones: deterministic queue/backpressure and sl
 Issues #29/#30 remain research/blocked. Do not bundle Zero-DCE/Zero-DCE++ without written permission. Retinexformer source licence does not by itself clear checkpoint weights. CPU reference benchmarking requires separately cleared source, weights and input data; A733 NPU support requires runtime tests on the actual board.
 
 No release tag or GitHub Release was created.
+
+
+## Status checkpoint — 2026-12-15 (recording robustness and RTP measurement)
+
+### Recorder robustness
+- PR #45 merged `5771dad0c1bf4e15da40a05affa6793605b70054`, exact-head run #49522569692 passed x86_64/aarch64/Fedora 45. Added the worker-owned muxer boundary, deterministic slow-writer and write-failure tests, queue metrics and abort-preserves-partial behavior.
+- PR #46 merged `dc075b8148c93b338c3008ff8459a661c2cbb436`, exact-head run #49523490471 passed all three jobs. Added duration rotation and timestamp monotonicity tests.
+- PR #47 merged `891eced18039b77da3392a61cc5c83a6256c8d35`, exact-head run #49524354961 passed all three jobs. Added size rotation at keyframe coverage.
+- PR #48 merged `56af2cc9a132d35ca849df9e44e49484138bfde7`, exact-head run #49525207888 passed all three jobs. Added byte-budget saturation test while the muxer is blocked.
+- Issue #32 remains open for real filesystem failure/ENOSPC, crash recovery, raw/processed frame fan-out, slow-storage soak and hardware metadata/board qualification.
+
+### RTP measurement
+PR #49 merged `d1043b75c2ba8bd72beabe92b0ac1d166e6fb9d6`, exact-head run #49526511225 passed x86_64/aarch64/Fedora 45. CI impairment proxy reports measured residence latency, p95, RFC 3550 jitter, throughput, recovered late packets and incomplete access-unit rate. x86_64/aarch64 results are 3.154/3.188 ms mean proxy residence, 6.521/6.561 ms p95, 3.33/3.29 ms jitter and 0.449/0.448 Mbps. These are local injected-impairment measurements, not WFB-NG or RF latency. Issue #16 remains open for actual WFB-NG and target-device/network validation.
+
+Post-PR-49 main run #49527208342 was still running when this checkpoint was prepared. No release tag or GitHub Release was created.
