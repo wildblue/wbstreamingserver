@@ -236,3 +236,12 @@ This adds raw and processed frame branches plus a generic consumer-worker primit
 - The callback must return in bounded time. The worker cannot forcibly cancel arbitrary C++ sink code; a blocking disk/device sink will still delay orderly shutdown.
 
 This is a generic execution seam, not a recorder or AI implementation. Sink-specific retries, persistence guarantees, cancellation, and hardware accelerator scheduling remain the responsibility of later adapters.
+
+
+## Capture timestamp provenance
+
+`VideoFrame::timestamp` remains a microsecond value. The accompanying `FrameTimestampMetadata` preserves the V4L2-advertised clock domain (`Unknown`, `Monotonic` or `Copied`) and timestamp source (`Unknown`, `EndOfFrame` or `StartOfExposure`). `FrameSnapshot` copies this metadata alongside the original timestamp value.
+
+The sample-image fallback marks its generated `steady_clock` timestamp as monotonic and its capture source as unknown. Real V4L2 frames map `v4l2_buffer.flags` without guessing when the driver reports an unknown clock domain. Unit tests cover monotonic/SOE, copied/EOF and unknown-clock cases.
+
+This preserves provenance; it does not convert timestamps into a shared clock, calibrate camera clocks, or prove synchronization between multiple devices. Consumers must not compare timestamps across clock domains without an explicit conversion.
