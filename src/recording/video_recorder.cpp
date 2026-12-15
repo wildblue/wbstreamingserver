@@ -181,13 +181,13 @@ void VideoRecorder::worker_loop() {
         if (!write_packet(frame)) {
             healthy_.store(false);
             accepting_.store(false);
-            if (!close_segment()) {
+            if (!close_segment(false)) {
                 healthy_.store(false);
             }
         }
     }
 
-    if (!close_segment()) {
+    if (!close_segment(true)) {
         healthy_.store(false);
     }
     running_.store(false);
@@ -259,12 +259,12 @@ bool VideoRecorder::open_segment(int64_t first_pts) {
     return true;
 }
 
-bool VideoRecorder::close_segment() {
+bool VideoRecorder::close_segment(bool finalize) {
     if (!segment_open_) {
         return true;
     }
 
-    const bool success = muxer_->close_segment();
+    const bool success = muxer_->close_segment(finalize);
     if (!success) {
         set_error("Cannot finalize recording segment: " + muxer_->get_last_error());
     }
