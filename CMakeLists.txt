@@ -253,6 +253,10 @@ target_include_directories(fpv-frame-snapshot-test PRIVATE
 )
 add_test(NAME immutable-frame-snapshot COMMAND fpv-frame-snapshot-test)
 
+add_executable(fpv-frame-timestamp-test tests/test_frame_timestamp.cpp)
+target_include_directories(fpv-frame-timestamp-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+add_test(NAME frame-timestamp-metadata COMMAND fpv-frame-timestamp-test)
+
 # Bounded per-consumer queue for immutable frame references.
 add_executable(fpv-frame-queue-test tests/test_frame_queue.cpp)
 target_include_directories(fpv-frame-queue-test PRIVATE
