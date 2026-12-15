@@ -279,3 +279,10 @@ This is a pure candidate validator, not a frame-pairing queue or synchronizer. I
 Issue #85 introduces a standalone `StereoFramePairer` that accepts ownership of timestamped left/right `VideoFrame` candidates. Each side has an explicit bounded queue capacity. When a comparable pair exceeds the configured skew, the older candidate is discarded and the newer candidate is retried against the next frame. Unknown/copied timestamp kinds, unknown capture points and mismatched capture points are not compared; the candidate pair is rejected and counted.
 
 The component uses the pure `StereoFramePairValidator` contract and exposes pair/drop/incomparable counters. It does not copy pixel buffers, acquire camera frames, change `DualCameraManager`, calibrate camera clocks or guarantee synchronized exposure. Wiring it into live capture remains a separate integration work package after this isolated component is accepted.
+
+
+## Injectable stereo capture coordinator
+
+Issue #89 adds a synchronous `StereoCaptureCoordinator` over two `IVideoFrameSource` references. Each source must provide a non-blocking `try_capture_frame()`: null means no frame is ready on that poll. The coordinator polls both sources on every pass, transfers any returned frame ownership to `StereoFramePairer`, and emits at most one accepted pair.
+
+The coordinator owns no thread and does not decide scheduling, consumer timeout, shutdown, device access or configuration. Its source references must outlive it. This keeps acquisition adapters, orchestration, timestamp pairing and the eventual DualCameraManager integration as separate responsibilities.
