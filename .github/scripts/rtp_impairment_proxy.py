@@ -55,7 +55,7 @@ def sequence_delta(sequence, expected):
 
 
 class PacketSequenceMonitor:
-    """Observe forwarded RTP order and identify gaps, duplicates and damaged AUs."""
+    """Observe forwarded RTP order, RFC 3550 jitter, gaps and damaged AUs."""
     def __init__(self):
         self.expected = None
         self.seen = set()
@@ -81,8 +81,10 @@ class PacketSequenceMonitor:
         seq, timestamp = header["sequence"], header["timestamp"]
         self.metrics["forwarded_datagrams"] += 1
         if arrival_time is not None:
+            # RFC 3550 transit time uses arrival time and RTP timestamp in 90 kHz units.
             transit = int(arrival_time * 90000) - timestamp
             if self.last_transit is not None:
+                # Keep the transit delta continuous across the 32-bit RTP timestamp wrap.
                 delta = abs(transit - self.last_transit) % (1 << 32)
                 if delta > (1 << 31):
                     delta = (1 << 32) - delta
