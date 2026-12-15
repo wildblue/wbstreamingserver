@@ -13,29 +13,10 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include "config/config_manager.h"
-#include "video/frame_timestamp.h"
+#include "video/video_frame.h"
 
 namespace fpv_streamer {
 
-// Frame structure
-struct VideoFrame {
-    std::vector<uint8_t> data;
-    int width;
-    int height;
-    int pixel_format;
-    // Timestamp value is in microseconds; metadata identifies its V4L2 timestamp kind
-    // domain and capture point. Unknown is preserved rather than inferred.
-    uint64_t timestamp;
-    FrameTimestampMetadata timestamp_metadata;
-    uint32_t sequence;
-    bool is_keyframe;
-    
-    VideoFrame() 
-        : width(0), height(0), pixel_format(0), timestamp(0), sequence(0), is_keyframe(false) {}
-    
-    VideoFrame(int w, int h, int fmt, uint64_t ts, uint32_t seq) 
-        : width(w), height(h), pixel_format(fmt), timestamp(ts), sequence(seq), is_keyframe(false) {}
-};
 
 // Stereo frame structure for dual camera
 struct StereoFrame {
