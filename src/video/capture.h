@@ -42,17 +42,47 @@ struct StereoFrame {
     cv::Mat left_frame;
     cv::Mat right_frame;
     cv::Mat composite_frame;  // Combined stereo frame
-    uint64_t timestamp;
-    uint32_t sequence;
-    uint32_t frame_sequence;   // Frame sequence number
-    bool is_keyframe;
-    bool is_valid;             // Frame validity flag
-    
-    StereoFrame() 
-        : timestamp(0), sequence(0), frame_sequence(0), is_keyframe(false), is_valid(false) {}
-    
-    StereoFrame(const cv::Mat& left, const cv::Mat& right, uint64_t ts, uint32_t seq, uint32_t frame_seq = 0)
-        : left_frame(left), right_frame(right), timestamp(ts), sequence(seq), frame_sequence(frame_seq), is_keyframe(false), is_valid(true) {}
+
+    // Composite timestamp is generated after capture and uses steady_clock.
+    uint64_t timestamp = 0;
+    FrameTimestampMetadata timestamp_metadata;
+
+    // Preserve each source camera's original capture timing independently.
+    uint64_t left_capture_timestamp = 0;
+    uint64_t right_capture_timestamp = 0;
+    FrameTimestampMetadata left_timestamp_metadata;
+    FrameTimestampMetadata right_timestamp_metadata;
+    uint32_t left_sequence = 0;
+    uint32_t right_sequence = 0;
+
+    uint32_t sequence = 0;
+    uint32_t frame_sequence = 0;   // Composite frame sequence number
+    bool is_keyframe = false;
+    bool is_valid = false;        // Frame validity flag
+
+    StereoFrame() = default;
+
+    StereoFrame(const cv::Mat& left, const cv::Mat& right, uint64_t ts,
+                uint32_t seq, uint32_t frame_seq = 0)
+        : left_frame(left), right_frame(right), timestamp(ts), sequence(seq),
+          frame_sequence(frame_seq), is_valid(true) {}
+
+    // Copy source timing metadata without implying that the two cameras are synchronized.
+    void set_source_timing(const VideoFrame& left, const VideoFrame* right = nullptr) noexcept {
+        left_capture_timestamp = left.timestamp;
+        left_timestamp_metadata = left.timestamp_metadata;
+        left_sequence = left.sequence;
+
+        if (right) {
+            right_capture_timestamp = right->timestamp;
+            right_timestamp_metadata = right->timestamp_metadata;
+            right_sequence = right->sequence;
+        } else {
+            right_capture_timestamp = 0;
+            right_timestamp_metadata = FrameTimestampMetadata{};
+            right_sequence = 0;
+        }
+    }
 };
 
 // Frame buffer management
