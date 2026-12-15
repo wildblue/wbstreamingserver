@@ -1,5 +1,6 @@
 #include "video/capture.h"
 #include "video/pixel_converter.h"
+#include "video/stereo_capture_coordinator.h"
 #include "config/config_manager.h"
 #include "utils/utils.h"
 #include <fcntl.h>
@@ -15,6 +16,20 @@
 #include <algorithm>
 
 namespace fpv_streamer {
+
+namespace {
+// VideoCapture::capture_frame() uses O_NONBLOCK V4L2 dequeue semantics. This
+// adapter exposes that behavior through the dependency-inverted source contract.
+class VideoCaptureFrameSource final : public IVideoFrameSource {
+public:
+    explicit VideoCaptureFrameSource(VideoCapture& capture) : capture_(capture) {}
+    std::unique_ptr<VideoFrame> try_capture_frame() override {
+        return capture_.capture_frame();
+    }
+private:
+    VideoCapture& capture_;
+};
+} // namespace
 
 // FrameBuffer implementation
 FrameBuffer::FrameBuffer() : max_buffer_size_(5) {
@@ -696,6 +711,7 @@ DualCameraManager::DualCameraManager(const VideoConfig& config1, const StereoCon
     Logger::info("Camera 1: " + device1_path_);
     Logger::info("Camera 2: " + device2_path_);
     Logger::info("Stereo sync: " + std::string(stereo_config_.enable_frame_sync ? "enabled" : "disabled"));
+    sync_timeout_ms_.store(std::max(0, config1_.frame_sync_timeout_ms));
 }
 
 DualCameraManager::~DualCameraManager() {
@@ -703,6 +719,20 @@ DualCameraManager::~DualCameraManager() {
 }
 
 bool DualCameraManager::initialize() {
+    if (stereo_config_.enable_timestamp_pairing) {
+        if (!stereo_config_.enable_stereo) {
+            Logger::error("Timestamp pairing requires stereo mode to be enabled");
+            return false;
+        }
+        if (!stereo_config_.max_pair_skew_us.has_value()) {
+            Logger::error("Timestamp pairing requires an explicit stereo.max_pair_skew_us value");
+            return false;
+        }
+        if (stereo_config_.pair_queue_capacity == 0) {
+            Logger::error("Timestamp pairing queue capacity must be positive");
+            return false;
+        }
+    }
     if (stereo_config_.enable_stereo) {
         Logger::info("Initializing dual camera stereo setup");
         
@@ -719,21 +749,42 @@ bool DualCameraManager::initialize() {
         }
         
         if (!cam1_success) {
+            if (stereo_config_.enable_timestamp_pairing) {
+                Logger::error("Timestamp pairing requires a live non-blocking camera 1 source; sample fallback is not eligible");
+                return false;
+            }
             Logger::warn("Camera 1 not available, using sample images");
             camera1_->set_use_sample_images(true);
-            camera1_->initialize();
+            cam1_success = camera1_->initialize();
         }
         
         if (!cam2_success) {
+            if (stereo_config_.enable_timestamp_pairing) {
+                Logger::error("Timestamp pairing requires a live non-blocking camera 2 source; sample fallback is not eligible");
+                return false;
+            }
             Logger::warn("Camera 2 not available, using sample images");
             camera2_->set_use_sample_images(true);
-            camera2_->initialize();
+            cam2_success = camera2_->initialize();
+        }
+        if (!cam1_success || !cam2_success) {
+            Logger::error("Dual camera initialization failed");
+            return false;
         }
         
         Logger::info("Dual camera setup initialized (camera1: " + 
                     std::string(camera1_->is_using_sample_images() ? "sample" : "real") + 
                     ", camera2: " + 
                     std::string(camera2_->is_using_sample_images() ? "sample" : "real") + ")");
+        if (stereo_config_.enable_timestamp_pairing) {
+            camera1_source_ = std::make_unique<VideoCaptureFrameSource>(*camera1_);
+            camera2_source_ = std::make_unique<VideoCaptureFrameSource>(*camera2_);
+            stereo_coordinator_ = std::make_unique<StereoCaptureCoordinator>(
+                *camera1_source_, *camera2_source_, *stereo_config_.max_pair_skew_us,
+                stereo_config_.pair_queue_capacity);
+            Logger::info("Timestamp-based stereo pairing enabled (max skew: " +
+                         std::to_string(*stereo_config_.max_pair_skew_us) + " us)");
+        }
         healthy_ = true;
         return true;
     } else {
@@ -756,6 +807,10 @@ void DualCameraManager::shutdown() {
         stop_capture();
     }
     
+    std::lock_guard<std::mutex> capture_lock(capture_call_mutex_);
+    stereo_coordinator_.reset();
+    camera2_source_.reset();
+    camera1_source_.reset();
     if (camera1_) {
         camera1_->stop();
     }
@@ -780,6 +835,7 @@ bool DualCameraManager::is_healthy() const {
 }
 
 bool DualCameraManager::capture_stereo_frames(StereoFrame& stereo_frame) {
+    std::lock_guard<std::mutex> capture_lock(capture_call_mutex_);
     if (!is_healthy()) {
         return false;
     }
@@ -787,7 +843,66 @@ bool DualCameraManager::capture_stereo_frames(StereoFrame& stereo_frame) {
     auto start_time = std::chrono::high_resolution_clock::now();
     
     if (stereo_config_.enable_stereo) {
-        // Capture cameras sequentially; timestamp-based pairing is not implemented yet.
+        if (stereo_config_.enable_timestamp_pairing) {
+            if (!stereo_coordinator_) {
+                Logger::error("Timestamp pairing is enabled but the coordinator is unavailable");
+                return false;
+            }
+            const auto deadline = std::chrono::steady_clock::now() +
+                std::chrono::milliseconds(std::max(0, sync_timeout_ms_.load()));
+            std::optional<StereoFramePair> pair;
+            do {
+                pair = stereo_coordinator_->poll_once();
+                if (pair.has_value()) break;
+                if (std::chrono::steady_clock::now() >= deadline) break;
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            } while (true);
+            if (!pair.has_value()) {
+                // Timeout is a consumer wait policy, independent of timestamp skew.
+                frames_dropped_++;
+                return false;
+            }
+
+            stereo_frame.set_source_timing(*pair->left, pair->right.get());
+            cv::Mat mat1, mat2;
+            if (pair->left->pixel_format == V4L2_PIX_FMT_MJPEG) {
+                mat1 = cv::imdecode(cv::Mat(pair->left->data), cv::IMREAD_COLOR);
+            } else if (pair->left->pixel_format == V4L2_PIX_FMT_YUV420) {
+                cv::cvtColor(cv::Mat(pair->left->height, pair->left->width, CV_8UC3,
+                                    pair->left->data.data()), mat1, cv::COLOR_YUV2BGR);
+            } else {
+                mat1 = cv::Mat(pair->left->height, pair->left->width, CV_8UC3,
+                               pair->left->data.data()).clone();
+            }
+            if (pair->right->pixel_format == V4L2_PIX_FMT_MJPEG) {
+                mat2 = cv::imdecode(cv::Mat(pair->right->data), cv::IMREAD_COLOR);
+            } else if (pair->right->pixel_format == V4L2_PIX_FMT_YUV420) {
+                cv::cvtColor(cv::Mat(pair->right->height, pair->right->width, CV_8UC3,
+                                    pair->right->data.data()), mat2, cv::COLOR_YUV2BGR);
+            } else {
+                mat2 = cv::Mat(pair->right->height, pair->right->width, CV_8UC3,
+                               pair->right->data.data()).clone();
+            }
+            stereo_frame.left_frame = mat1;
+            stereo_frame.right_frame = mat2;
+            stereo_frame.timestamp = std::chrono::duration_cast<std::chrono::microseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count();
+            stereo_frame.timestamp_metadata.kind = FrameTimestampKind::Monotonic;
+            stereo_frame.timestamp_metadata.source = FrameTimestampSource::Unknown;
+            stereo_frame.is_valid = !mat1.empty() && !mat2.empty();
+            stereo_frame.frame_sequence = frames_captured_.load() + 1;
+            if (!stereo_frame.is_valid) {
+                frames_dropped_++;
+                return false;
+            }
+            frames_captured_++;
+            const auto end_time = std::chrono::high_resolution_clock::now();
+            const auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end_time - start_time);
+            sync_latency_ms_.store(duration.count() / 1000.0);
+            return true;
+        }
+
+        // Legacy sequential capture remains unchanged unless timestamp pairing is explicitly enabled.
         auto frame1 = camera1_->capture_frame();
         auto frame2 = camera2_->capture_frame();
         
@@ -809,7 +924,7 @@ bool DualCameraManager::capture_stereo_frames(StereoFrame& stereo_frame) {
             cv::cvtColor(cv::Mat(frame1->height, frame1->width, CV_8UC3, frame1->data.data()), 
                         mat1, cv::COLOR_YUV2BGR);
         } else {
-            mat1 = cv::Mat(frame1->height, frame1->width, CV_8UC3, frame1->data.data());
+            mat1 = cv::Mat(frame1->height, frame1->width, CV_8UC3, frame1->data.data()).clone();
         }
         
         if (frame2->pixel_format == V4L2_PIX_FMT_MJPEG) {
@@ -818,7 +933,7 @@ bool DualCameraManager::capture_stereo_frames(StereoFrame& stereo_frame) {
             cv::cvtColor(cv::Mat(frame2->height, frame2->width, CV_8UC3, frame2->data.data()), 
                         mat2, cv::COLOR_YUV2BGR);
         } else {
-            mat2 = cv::Mat(frame2->height, frame2->width, CV_8UC3, frame2->data.data());
+            mat2 = cv::Mat(frame2->height, frame2->width, CV_8UC3, frame2->data.data()).clone();
         }
         
         // Fill stereo frame structure
@@ -855,7 +970,7 @@ bool DualCameraManager::capture_stereo_frames(StereoFrame& stereo_frame) {
             cv::cvtColor(cv::Mat(frame->height, frame->width, CV_8UC3, frame->data.data()), 
                         mat, cv::COLOR_YUV2BGR);
         } else {
-            mat = cv::Mat(frame->height, frame->width, CV_8UC3, frame->data.data());
+            mat = cv::Mat(frame->height, frame->width, CV_8UC3, frame->data.data()).clone();
         }
         
         stereo_frame.left_frame = mat;
@@ -899,7 +1014,8 @@ void DualCameraManager::start_capture() {
     }
     
     // Start frame synchronization thread if enabled
-    if (stereo_config_.enable_frame_sync && stereo_config_.enable_stereo) {
+    if (stereo_config_.enable_frame_sync && stereo_config_.enable_stereo &&
+        !stereo_config_.enable_timestamp_pairing) {
         sync_thread_ = std::thread(&DualCameraManager::frame_sync_worker, this);
     }
     
@@ -930,6 +1046,12 @@ void DualCameraManager::stop_capture() {
 
 void DualCameraManager::update_stereo_config(const StereoConfig& config) {
     std::lock_guard<std::mutex> lock(frame_mutex_);
+    if (camera1_ && (config.enable_timestamp_pairing != stereo_config_.enable_timestamp_pairing ||
+                     config.max_pair_skew_us != stereo_config_.max_pair_skew_us ||
+                     config.pair_queue_capacity != stereo_config_.pair_queue_capacity)) {
+        Logger::error("Timestamp-pairing settings require DualCameraManager reinitialization; update rejected");
+        return;
+    }
     stereo_config_ = config;
     
     if (camera2_) {

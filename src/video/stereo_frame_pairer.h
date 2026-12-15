@@ -9,7 +9,7 @@
 #include <stdexcept>
 #include <utility>
 
-#include "video/video_frame.h"
+#include "video/capture.h"
 #include "video/stereo_frame_pair_validator.h"
 
 namespace fpv_streamer {
@@ -17,16 +17,16 @@ namespace fpv_streamer {
 struct StereoFramePair {
     std::unique_ptr<VideoFrame> left;
     std::unique_ptr<VideoFrame> right;
-    std::uint64_t absolute_skew_us = 0;
+    uint64_t absolute_skew_us = 0;
 };
 
 struct StereoFramePairerStats {
-    std::uint64_t pairs_emitted = 0;
-    std::uint64_t left_frames_dropped = 0;
-    std::uint64_t right_frames_dropped = 0;
-    std::uint64_t non_comparable_candidates = 0;
-    std::size_t pending_left = 0;
-    std::size_t pending_right = 0;
+    uint64_t pairs_emitted = 0;
+    uint64_t left_frames_dropped = 0;
+    uint64_t right_frames_dropped = 0;
+    uint64_t non_comparable_candidates = 0;
+    size_t pending_left = 0;
+    size_t pending_right = 0;
 };
 
 // Bounded, ownership-transferring candidate pairer. It selects only pairs whose
@@ -34,7 +34,7 @@ struct StereoFramePairerStats {
 // It does not acquire frames, calibrate clocks or guarantee synchronized exposure.
 class StereoFramePairer {
 public:
-    StereoFramePairer(std::uint64_t max_skew_us, std::size_t max_pending_per_camera)
+    StereoFramePairer(uint64_t max_skew_us, size_t max_pending_per_camera)
         : validator_(max_skew_us), max_pending_per_camera_(max_pending_per_camera) {
         if (max_pending_per_camera_ == 0) {
             throw std::invalid_argument("StereoFramePairer queue capacity must be positive");
@@ -122,7 +122,7 @@ private:
     }
 
     StereoFramePairValidator validator_;
-    const std::size_t max_pending_per_camera_;
+    const size_t max_pending_per_camera_;
     mutable std::mutex mutex_;
     std::deque<std::unique_ptr<VideoFrame>> left_frames_;
     std::deque<std::unique_ptr<VideoFrame>> right_frames_;
