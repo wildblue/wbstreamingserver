@@ -836,7 +836,7 @@ bool DualCameraManager::capture_stereo_frames(StereoFrame& stereo_frame) {
         
         auto end_time = std::chrono::high_resolution_clock::now();
         auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end_time - start_time);
-        // This is the pair-capture operation duration, not inter-camera skew.
+        // This is the capture-and-conversion operation duration, not inter-camera skew.
         sync_latency_ms_.store(duration.count() / 1000.0);
         
         return stereo_frame.is_valid;
