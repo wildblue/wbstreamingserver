@@ -244,6 +244,14 @@ target_include_directories(fpv-pixel-converter-test PRIVATE
 )
 target_link_libraries(fpv-pixel-converter-test ${OpenCV_LIBS})
 add_test(NAME v4l2-pixel-conversion COMMAND fpv-pixel-converter-test)
+
+# Immutable owned snapshot adapter for the legacy mutable VideoFrame API.
+add_executable(fpv-frame-snapshot-test tests/test_frame_snapshot.cpp)
+target_include_directories(fpv-frame-snapshot-test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${OpenCV_INCLUDE_DIRS}
+)
+add_test(NAME immutable-frame-snapshot COMMAND fpv-frame-snapshot-test)
 add_executable(fpv-rtp-packetizer-test tests/test_rtp_packetizer.cpp)
 target_include_directories(fpv-rtp-packetizer-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 add_test(NAME rtp-h264-packetizer COMMAND fpv-rtp-packetizer-test)
