@@ -4,7 +4,7 @@ The authoritative documentation starts at [INDEX.md](INDEX.md).
 
 ## Current project truth
 
-The project is in bring-up and validation. CI currently verifies CMake configure, compilation, and CLI help on x86_64 and aarch64. It does not yet verify an end-to-end video stream. The current development transport is ordinary UDP; WFB-ng and production hardware encoder support are not verified.
+The project is in bring-up and validation. CI verifies x86_64 and aarch64 builds, the CTest regression suite, H.264/H.265 RTP/UDP receiver decoding, the deterministic RTP impairment harness, package install/upgrade/rollback checks, and native Fedora 45 x86_64 RPM lifecycle checks. These are hosted synthetic/integration tests, not physical camera, RF/WFB-NG, hardware encoder, Allwinner A733 NPU, production-security, or camera-to-display latency qualification. The current tested transport is ordinary RTP/UDP; WFB-NG interoperability remains unimplemented.
 
 ## Navigation
 
@@ -13,6 +13,7 @@ The project is in bring-up and validation. CI currently verifies CMake configure
 - [Facts, gaps and feature claims](FACTS_AND_GAPS.md)
 - [Architecture](ARCHITECTURE.md)
 - [Build and validation status](BUILD_STATUS.md)
+- [Recording recovery and partial files](RECORDING_RECOVERY.md)
 - [Governance and AI authorization](GOVERNANCE.md)
 - [Four-week development plan](DEVELOPMENT_PLAN.md)
 - [Contribution workflow](CONTRIBUTING.md)
