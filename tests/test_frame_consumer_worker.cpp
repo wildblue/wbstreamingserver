@@ -67,9 +67,9 @@ bool test_handler_failure_is_isolated() {
             std::lock_guard<std::mutex> lock(mutex);
             successful.push_back(frame->sequence);
         },
-        [&](uint32_t sequence) {
+        [&](uint32_t sequence, std::exception_ptr error) {
             std::lock_guard<std::mutex> lock(mutex);
-            errors.push_back(sequence);
+            if (error) errors.push_back(sequence);
             throw std::runtime_error("error observer failure");
         });
 
