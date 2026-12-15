@@ -61,7 +61,7 @@ public:
         }
 
         result.has_comparable_timestamps = true;
-        if (right_timestamp_us >= left_timestamp_us) {
+        if (right_timestamp_us > left_timestamp_us) {
             result.right_is_later = true;
             result.absolute_skew_us = right_timestamp_us - left_timestamp_us;
         } else {

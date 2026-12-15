@@ -35,6 +35,13 @@ int main() {
         return EXIT_FAILURE;
     }
 
+    const auto equal_timestamps = validator.evaluate(1000, monotonic_soe, 1000, monotonic_soe);
+    if (!check(equal_timestamps.accepted(), "equal timestamps are within the skew limit") ||
+        !check(!equal_timestamps.right_is_later && equal_timestamps.absolute_skew_us == 0,
+               "equal timestamps do not report either camera as later")) {
+        return EXIT_FAILURE;
+    }
+
     const auto left_later = validator.evaluate(2000, monotonic_eof, 1800, monotonic_eof);
     if (!check(left_later.accepted(), "pair below skew limit is accepted") ||
         !check(!left_later.right_is_later && left_later.absolute_skew_us == 200,
