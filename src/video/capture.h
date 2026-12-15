@@ -13,6 +13,7 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include "config/config_manager.h"
+#include "video/frame_timestamp.h"
 
 namespace fpv_streamer {
 
@@ -22,7 +23,10 @@ struct VideoFrame {
     int width;
     int height;
     int pixel_format;
+    // Timestamp value is in microseconds; metadata identifies its V4L2 timestamp kind
+    // domain and capture point. Unknown is preserved rather than inferred.
     uint64_t timestamp;
+    FrameTimestampMetadata timestamp_metadata;
     uint32_t sequence;
     bool is_keyframe;
     
