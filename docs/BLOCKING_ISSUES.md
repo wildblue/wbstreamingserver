@@ -340,3 +340,20 @@ The post-merge main run [#49521452589](https://github.com/wildblue/wbstreamingse
 ### BLK-017 / Issue #35 — RPM distribution — PARTIALLY QUALIFIED, OPEN
 
 PR #42 merged as `9fff8d2131a98d53c4de59e885a9de499658b3cc`. Final exact-head [run #49518223483](https://github.com/wildblue/wbstreamingserver/actions/runs/49518223483) and post-merge main [run #49520078994](https://github.com/wildblue/wbstreamingserver/actions/runs/49520078994) passed x86_64, aarch64 and Fedora 45 x86_64. Fedora lifecycle checks are CI-qualified; Fedora RPM distribution remains blocked pending combined-binary GPL/runtime codec review. aarch64 RPM and RHEL remain unqualified. Ubuntu 24.04 DEBs remain the intended release scope.
+
+
+## Evidence refresh — 2026-12-15 (recorder and RTP measurement updates)
+
+### BLK-015 / Issue #32 — Recording — PARTIALLY IMPLEMENTED, OPEN
+PR #45 (exact-head [run #49522569692](https://github.com/wildblue/wbstreamingserver/actions/runs/49522569692)), PR #46 (run #49523490471), PR #47 (run #49524354961) and PR #48 (run #49525207888) merged to main. All four exact-head runs passed x86_64, aarch64 and Fedora 45.
+
+Current automated coverage: wrong codec, empty and oversized packets; bounded queue frame-count and byte-count limits while the worker is blocked; muxer write failure and `.partial` preservation; duration and size rotation at keyframes; non-monotonic timestamp rejection. The FFmpeg implementation is isolated behind worker-owned `IRecordingMuxer`; the producer-facing queue remains bounded.
+
+Still open: actual ENOSPC/disk-full and permission loss, physical storage I/O failure, interrupted process recovery, stale partial-file handling/recovery tooling, raw/processed frame fan-out, longer slow-storage soak, hardware-encoder packet metadata and target-board validation. Do not equate fake muxer failure injection with a real filesystem failure.
+
+### BLK-016 / Issue #16 — RTP transport robustness — PARTIALLY IMPLEMENTED, OPEN
+PR #49 merged as `d1043b75c2ba8bd72beabe92b0ac1d166e6fb9d6`; exact-head [run #49526511225](https://github.com/wildblue/wbstreamingserver/actions/runs/49526511225) passed x86_64, aarch64 and Fedora 45. The local impairment proxy measures mean/p95/max proxy residence, RFC 3550 interarrival jitter, forwarded datagrams/s and Mbps, recovered late packets, unresolved sequence gaps and incomplete access-unit rate. CI reported 606 forwarded datagrams and 230 recovered late packets on each architecture; mean proxy residence 3.154/3.188 ms, p95 6.521/6.561 ms, jitter 3.33/3.29 ms, throughput 0.449/0.448 Mbps (x86_64/aarch64).
+
+These results are loopback impairment-harness measurements, not RF/WFB-NG or end-to-end camera-to-display performance. Real WFB-NG integration, physical network tests and target-device measurements remain open.
+
+Post-PR-49 main run #49527208342 was in progress at this update. No release tag or GitHub Release was created.
