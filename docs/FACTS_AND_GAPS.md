@@ -1,6 +1,6 @@
 # Facts, gaps, and feature-claim register
 
-**Last audited:** 2026-12-07  
+**Last audited:** 2026-12-15  
 **Policy:** This register overrides older optimistic feature lists in the README and legacy reports.
 
 Status meanings:
@@ -14,25 +14,28 @@ Status meanings:
 
 | Capability | Status | Evidence / limit |
 |---|---|---|
-| CMake configure and compile | Verified in CI | x86_64 and aarch64 jobs passed on commit 2c4d784; see [run 47758123723](https://github.com/wildblue/wbstreamingserver/actions/runs/47758123723). |
-| CLI help startup | Verified in CI | fpv-streamer --help passed on both runners. This is only a smoke test. |
-| Active frame polling loop | Implemented, not end-to-end verified | Fix removes the circular wait dependency; needs synthetic-source and camera tests. |
-| Sample-image fallback health | Implemented, not end-to-end verified | Health check now accepts the fallback source. Need runtime validation. |
-| FFmpeg software encoder fallback | Implemented, not end-to-end verified | Intended operational encoder path; output validity and decode test still required. |
-| Raw encoded elementary stream over UDP | Implemented, not end-to-end verified | Current send path uses datagrams; receiver decode test and loss/fragmentation behavior still required. |
+| CMake configure and compile | Verified in CI | x86_64 and aarch64 builds passed on the post-PR-50 main commit; see [run #49528216052](https://github.com/wildblue/wbstreamingserver/actions/runs/49528216052). |
+| CTest regression suite | Verified in CI | Eight tests passed on x86_64 and aarch64, including V4L2 conversion, RTP packetizers, RTP impairment unit tests, recorder muxing and server recording E2E; same main run. |
+| H.264/H.265 RTP/UDP receiver decode | Verified in CI | Server-to-independent-FFmpeg receiver tests passed on x86_64 and aarch64; same main run. This is the ordinary RTP/UDP path, not WFB-NG. |
+| RTP impairment metrics | Verified in CI, local proxy scope | [PR #49 exact-head run #49526511225](https://github.com/wildblue/wbstreamingserver/actions/runs/49526511225) reports proxy residence latency, RFC 3550 jitter, throughput, recovered late packets and incomplete access-unit rate. This is not physical RF or camera-to-display latency. |
+| Asynchronous FFmpeg recording MVP | Verified in CI, limited scope | Bounded worker queue, H.264/H.265 MPEG-TS muxing, partial-file finalization, queue backpressure, keyframe rotation and timestamp checks are covered by recorder CTests. Exact PR evidence: [#45 run #49522569692](https://github.com/wildblue/wbstreamingserver/actions/runs/49522569692), [#46 run #49523490471](https://github.com/wildblue/wbstreamingserver/actions/runs/49523490471), [#47 run #49524354961](https://github.com/wildblue/wbstreamingserver/actions/runs/49524354961), [#48 run #49525207888](https://github.com/wildblue/wbstreamingserver/actions/runs/49525207888). Real storage failure, crash recovery and hardware packet metadata remain unverified. |
+| DEB/RPM package build and lifecycle | Verified in CI, scoped | x86_64 and aarch64 package builds/install/upgrade/rollback passed; native Fedora 45 x86_64 RPM lifecycle passed on the post-PR-50 main run. This does not qualify RHEL, Fedora aarch64 or every distro/runtime combination. |
+| CLI help startup | Verified in CI | fpv-streamer --help passed on x86_64 and aarch64. This is only a smoke test. |
 
 ## Known non-features / misleading legacy claims
 
 | Claim found in older descriptions | Current truth |
 |---|---|
-| WFB / WFB-ng transport is implemented | **False.** Current video path is ordinary UDP. Legacy custom packet/FEC code is not proof of WFB-ng interoperability. |
+| WFB / WFB-ng transport is implemented | **False.** Current tested video path is ordinary RTP/UDP. Legacy custom packet/FEC code and local impairment tests do not prove WFB-ng interoperability. |
 | Forward error correction is working | **Not established.** No verified compatible end-to-end FEC transport. |
 | Production hardware encoders are supported | **False at present.** MMAL, MPP, RGA, and V4L2 paths were incomplete/placeholders and have been disabled in the active hardware encoder initialization path. |
 | RGA is a video encoder | **False.** RGA is an image processing/2D acceleration engine, not a video codec encoder. |
-| <30 ms end-to-end latency | **Unverified target.** No instrumented camera-to-display measurement exists. |
+| <30 ms end-to-end latency | **Unverified target.** Proxy residence and RTP jitter measurements are not instrumented camera-to-display measurements. |
 | Raspberry Pi / Rockchip / SigmaStar / Allwinner production support | **Not established.** A generic aarch64 CI build is not proof for any specific board, kernel, camera, or vendor media stack. |
+| Allwinner A733 NPU low-light enhancement is implemented | **False.** No validated A733 runtime/backend, legally cleared model bundle, or target-board result is established. |
 | Object detection is enabled by default and trainable | **Not established.** Presence of detection classes/UI is not proof of a functioning training/inference product. |
-| Web UI offers complete recording/model management | **Not established.** API/UI presence needs route-level and end-to-end tests. |
+| Web UI offers complete recording/model management | **Not established.** API/UI presence needs route-level, authentication/session and end-to-end tests. |
+| Recording is production-ready and crash-recoverable | **False.** An asynchronous recording MVP exists, but actual disk-full/permission failures, interrupted-process recovery, raw/processed frame fan-out, long storage soak and hardware encoder metadata are still open. |
 | 4K@30, 1080p@60, <1 MB binary | **Unverified claims.** Do not publish as achieved specifications without measurements. |
 
 ## Product direction (not a current feature list)
@@ -56,7 +59,6 @@ A feature moves to verified only when there is:
 5. documentation of known limits.
 
 Use planned when implementation has not started. Use prototype when code exists but is not integrated or validated.
-
 
 ## Evidence update — 2026-12-07
 
