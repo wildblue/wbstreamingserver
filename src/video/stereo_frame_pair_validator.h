@@ -7,7 +7,7 @@
 namespace fpv_streamer {
 
 enum class StereoFramePairingStatus : uint8_t {
-    Paired,
+    WithinSkew,
     NonComparableTimestampKind,
     UnknownTimestampSource,
     MismatchedTimestampSource,
@@ -21,7 +21,7 @@ struct StereoFramePairingResult {
     uint64_t absolute_skew_us = 0;
 
     bool accepted() const noexcept {
-        return status == StereoFramePairingStatus::Paired;
+        return status == StereoFramePairingStatus::WithinSkew;
     }
 };
 
@@ -70,7 +70,7 @@ public:
         }
 
         result.status = result.absolute_skew_us <= max_skew_us_
-            ? StereoFramePairingStatus::Paired
+            ? StereoFramePairingStatus::WithinSkew
             : StereoFramePairingStatus::SkewExceeded;
         return result;
     }
