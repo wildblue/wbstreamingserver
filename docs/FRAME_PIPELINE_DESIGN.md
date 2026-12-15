@@ -269,6 +269,6 @@ This is provenance retention only. `DualCameraManager::capture_stereo_frames()` 
 
 ## Stereo timestamp pair validator
 
-`StereoFramePairValidator` validates one candidate left/right pair using an explicit caller-supplied maximum skew in microseconds. It compares timestamps only when both kinds are `Monotonic` and both sources identify the same known capture point (SOE/SOE or EOF/EOF). Unknown or Copied kinds, unknown sources and mismatched sources are rejected without calculating skew. Comparable pairs report absolute skew and which side is later; pairs above the configured limit are rejected.
+`StereoFramePairValidator` validates one candidate left/right pair using an explicit caller-supplied maximum skew in microseconds. It compares timestamps only when both kinds are `Monotonic` and both sources identify the same known capture point (SOE/SOE or EOF/EOF). Unknown or Copied kinds, unknown sources and mismatched sources are rejected without calculating skew. Comparable candidates report absolute skew and which side is later; candidates within the configured limit are accepted for a later pairing stage, while over-limit candidates are rejected.
 
 This is a pure candidate validator, not a frame-pairing queue or synchronizer. It does not acquire frames, buffer/retry stale frames, compare device sequence numbers, or change `DualCameraManager`. The caller must choose the skew threshold explicitly; no arbitrary default is imposed. Hardware clock behavior and actual inter-camera skew still require measurement.
