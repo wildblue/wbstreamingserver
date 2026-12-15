@@ -8,6 +8,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <mutex>
@@ -30,6 +31,8 @@ struct FakeMuxerState {
     size_t close_calls = 0;
     bool last_close_finalize = true;
     std::string last_error;
+    std::filesystem::path final_path;
+    std::filesystem::path partial_path;
 };
 
 class FakeRecordingMuxer final : public IRecordingMuxer {
@@ -37,8 +40,18 @@ public:
     explicit FakeRecordingMuxer(std::shared_ptr<FakeMuxerState> state)
         : state_(std::move(state)) {}
 
-    bool open_segment(const std::filesystem::path&, const RecordingMuxerConfig&,
+    bool open_segment(const std::filesystem::path& final_path, const RecordingMuxerConfig&,
                       int64_t) override {
+        std::lock_guard<std::mutex> lock(state_->mutex);
+        state_->final_path = final_path;
+        state_->partial_path = final_path;
+        state_->partial_path += ".partial";
+        std::ofstream output(state_->partial_path, std::ios::binary);
+        output << "test partial";
+        if (!output) {
+            state_->last_error = "cannot create fake partial file";
+            return false;
+        }
         return true;
     }
 
@@ -62,6 +75,15 @@ public:
         std::lock_guard<std::mutex> lock(state_->mutex);
         ++state_->close_calls;
         state_->last_close_finalize = finalize;
+        if (finalize && !state_->partial_path.empty() &&
+            std::filesystem::exists(state_->partial_path)) {
+            std::error_code error;
+            std::filesystem::rename(state_->partial_path, state_->final_path, error);
+            if (error) {
+                state_->last_error = "fake finalize failed: " + error.message();
+                return false;
+            }
+        }
         return true;
     }
 
@@ -149,6 +171,16 @@ bool test_slow_muxer_queue_backpressure(const std::filesystem::path& output_root
         return false;
     }
 
+    bool finalized = false;
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        finalized = std::filesystem::exists(state->final_path);
+    }
+    if (!finalized) {
+        std::cerr << "Slow-muxer test did not finalize its segment\n";
+        return false;
+    }
+
     std::cout << "PASS recorder queue remains bounded while muxer is blocked\n";
     return true;
 }
@@ -193,9 +225,17 @@ bool test_muxer_failure_aborts_partial_segment(const std::filesystem::path& outp
         aborted_without_finalize = state->close_calls > 0 && !state->last_close_finalize;
         write_attempts = state->write_attempts;
     }
+    bool partial_preserved = false;
+    bool finalized_file_exists = false;
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        partial_preserved = std::filesystem::exists(state->partial_path);
+        finalized_file_exists = std::filesystem::exists(state->final_path);
+    }
     if (!queued_one || !queued_two || recorder.is_healthy() ||
         recorder.get_frames_written() != 0 || recorder.get_frames_dropped() != 2 ||
-        write_attempts != 1 || !aborted_without_finalize ||
+        write_attempts != 1 || !aborted_without_finalize || !partial_preserved ||
+        finalized_file_exists ||
         recorder.get_last_error().find("injected storage write failure") == std::string::npos) {
         std::cerr << "Muxer failure was not isolated: written=" << recorder.get_frames_written()
                   << " dropped=" << recorder.get_frames_dropped()
