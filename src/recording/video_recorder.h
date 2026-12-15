@@ -43,7 +43,7 @@ private:
     void worker_loop();
     bool write_packet(const EncodedFrame& frame);
     bool open_segment(int64_t first_pts);
-    bool close_segment();
+    bool close_segment(bool finalize = true);
     void set_error(const std::string& message);
     std::filesystem::path make_segment_path();
 
