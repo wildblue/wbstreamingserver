@@ -122,7 +122,7 @@ required = (
 )
 print("RTP impairment metrics:")
 for key in ("received_datagrams", "forwarded_datagrams", *required,
-            "out_of_order_datagrams", "duplicate_datagrams_observed",
+            "out_of_order_datagrams", "recovered_late_datagrams", "duplicate_datagrams_observed",
             "access_units", "suspected_incomplete_access_units",
             "interarrival_jitter_ms", "mean_proxy_residence_ms",
             "p95_proxy_residence_ms", "max_proxy_residence_ms",
