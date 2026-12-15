@@ -43,3 +43,20 @@ This file stores durable engineering conclusions, not private reasoning transcri
 - Choose consumer-specific bounded queue policies; never block live producer for a slow sink.
 - Correlate raw/processed frames by sequence/timestamp and provenance.
 - Complete storage fault injection, crash-recovery tests and named hardware qualification.
+
+
+## Raw/processed frame fan-out and consumer worker — 2026-12-15
+- PR #70 merged as `51a36b78e0fb360c00f1c15ae6f1483a2535de97`; exact PR head `b174efde053a1cc1c455b0b8e5cacdd3a7a13081`; [run #49579129492](https://github.com/wildblue/wbstreamingserver/actions/runs/49579129492) passed x86_64, aarch64 and Fedora 45.
+- Raw frames are published immediately after `VideoCapture::capture_frame()` returns its owned frame and before mutable transforms. Processed frames are published after lens correction/motion/object detection/compression and before encoding.
+- Each branch owns an independent `FrameFanout` and bounded consumer queues. One immutable snapshot copy is shared within each active branch; no subscribers means no pixel copy. Raw/processed queues, limits and drop counters are independent.
+- Snapshot metadata now preserves `is_keyframe` in addition to dimensions, pixel format, capture timestamp, sequence and const pixel bytes.
+- Server shutdown closes active branch queues after the producer thread stops; queues drain accepted frames and wake waiting consumers. Fan-outs remain reusable for fresh subscriptions after restart.
+- `FrameConsumerWorker` is one-shot and sink-agnostic. It runs one callback on a dedicated thread, drains on stop, counts callback exceptions and reports sequence plus `std::exception_ptr` to an optional error observer. Callbacks must return in bounded time; arbitrary C++ callbacks cannot be forcibly cancelled.
+- CTest passed 13/13 on both x86_64 and aarch64, including `raw-frame-fanout` and `frame-consumer-worker`. Package build/lifecycle, H.264/H.265 RTP/UDP decode, impairment tests and Fedora 45 native RPM qualification also passed.
+- Important limit: snapshot copying and short queue mutex operations remain on the frame-processing thread when subscribers are active. No zero-copy/DMA-BUF, actual raw recorder, AI sink, worker registry, target hardware performance or A733 NPU qualification is established.
+- The initial worker header/test were accidentally committed directly to main before their CI registration due an omitted branch selector. PR #70 added the error-reporting contract, CMake/CI registration and validated the complete combined tree. No existing files were overwritten or deleted by those initial file creations.
+
+## User-directed personal history separation — 2026-12-15
+- PR #64 merged as `f1fc581447ea56cc1b40bed917f951733d39e852`, adding top-level `USER_HISTORY.md` outside `.memory/`.
+- This file is reserved for user-designated personal/project history, not assistant-authored engineering notes. Trigger is the user's explicit phrase **“Preserve this in LTM”** or an unmistakable equivalent. No user entry has been designated yet.
+- Preserve user meaning faithfully, append-only with stable IDs/date/type/status/source context; corrections are new linked entries. Public-repository secrets, credentials and sensitive/private personal information must never be archived.
