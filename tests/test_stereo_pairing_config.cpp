@@ -27,11 +27,11 @@ int main() {
     const std::string output = "/tmp/wbstreamer-stereo-pairing-roundtrip.conf";
     {
         std::ofstream file(input);
-        file << "stereo.enable=true\\n"
-             << "stereo.timestamp_pairing=true\\n"
-             << "stereo.max_pair_skew_us=0\\n"
-             << "stereo.pair_queue_capacity=7\\n"
-             << "stereo.pair_wait_timeout_ms=23\\n";
+        file << "stereo.enable=true\n"
+             << "stereo.timestamp_pairing=true\n"
+             << "stereo.max_pair_skew_us=0\n"
+             << "stereo.pair_queue_capacity=7\n"
+             << "stereo.pair_wait_timeout_ms=23\n";
     }
     ConfigManager configured;
     if (!check(configured.load_from_file(input), "pairing configuration parses")) return EXIT_FAILURE;
@@ -55,6 +55,6 @@ int main() {
         !check(content.find("stereo.pair_wait_timeout_ms=23") != std::string::npos,
                "consumer timeout round-trips")) return EXIT_FAILURE;
 
-    std::cout << "Stereo pairing configuration tests passed\\n";
+    std::cout << "Stereo pairing configuration tests passed\n";
     return EXIT_SUCCESS;
 }

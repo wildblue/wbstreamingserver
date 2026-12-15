@@ -732,6 +732,10 @@ bool DualCameraManager::initialize() {
             Logger::error("Timestamp pairing queue capacity must be positive");
             return false;
         }
+        if (stereo_config_.pair_wait_timeout_ms < 0) {
+            Logger::error("Timestamp pairing wait timeout cannot be negative");
+            return false;
+        }
     }
     if (stereo_config_.enable_stereo) {
         Logger::info("Initializing dual camera stereo setup");
@@ -751,6 +755,8 @@ bool DualCameraManager::initialize() {
         if (!cam1_success) {
             if (stereo_config_.enable_timestamp_pairing) {
                 Logger::error("Timestamp pairing requires a live non-blocking camera 1 source; sample fallback is not eligible");
+                if (camera1_) camera1_->stop();
+                if (camera2_) camera2_->stop();
                 return false;
             }
             Logger::warn("Camera 1 not available, using sample images");
@@ -761,6 +767,8 @@ bool DualCameraManager::initialize() {
         if (!cam2_success) {
             if (stereo_config_.enable_timestamp_pairing) {
                 Logger::error("Timestamp pairing requires a live non-blocking camera 2 source; sample fallback is not eligible");
+                if (camera1_) camera1_->stop();
+                if (camera2_) camera2_->stop();
                 return false;
             }
             Logger::warn("Camera 2 not available, using sample images");

@@ -278,7 +278,7 @@ target_include_directories(fpv-stereo-frame-pairer-test PRIVATE
 target_link_libraries(fpv-stereo-frame-pairer-test PRIVATE Threads::Threads ${OpenCV_LIBS})
 add_test(NAME stereo-frame-pairer COMMAND fpv-stereo-frame-pairer-test)
 
-# Stereo pairing configuration defaults, validation inputs and file round-trip.\nadd_executable(fpv-stereo-pairing-config-test\n    tests/test_stereo_pairing_config.cpp\n    src/config/config_manager.cpp\n    src/utils/logger.cpp\n)\ntarget_include_directories(fpv-stereo-pairing-config-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)\ntarget_link_libraries(fpv-stereo-pairing-config-test PRIVATE Threads::Threads)\nadd_test(NAME stereo-pairing-configuration COMMAND fpv-stereo-pairing-config-test)\n\n# Bounded per-consumer queue for immutable frame references.
+# Bounded per-consumer queue for immutable frame references.
 add_executable(fpv-frame-queue-test tests/test_frame_queue.cpp)
 target_include_directories(fpv-frame-queue-test PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
