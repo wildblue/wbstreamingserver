@@ -3,8 +3,8 @@
 Repository: https://github.com/wildblue/wbstreamingserver  
 Default branch: `main`  
 PR #70 merge: `51a36b78e0fb360c00f1c15ae6f1483a2535de97`  
-Current main after memory refresh: `52456fa2fa91c304e6bfab9f5bcedd6044c2356e`  
-Latest exact-head feature validation: [Actions run #49579129492](https://github.com/wildblue/wbstreamingserver/actions/runs/49579129492), head `b174efde053a1cc1c455b0b8e5cacdd3a7a13081`, passed x86_64, aarch64 and Fedora 45. Post-merge run #49580116090 was cancelled by subsequent memory-document commits. Latest memory validator [run #49580409488](https://github.com/wildblue/wbstreamingserver/actions/runs/49580409488) passed on current main; latest build run #49580409382 was queued at this checkpoint.
+Fetch the live `main` SHA at session start; subsequent memory-document commits may advance it.  
+Latest exact-head feature validation: [Actions run #49579129492](https://github.com/wildblue/wbstreamingserver/actions/runs/49579129492), head `b174efde053a1cc1c455b0b8e5cacdd3a7a13081`, passed x86_64, aarch64 and Fedora 45. Post-merge mainline checks were restarted after memory-document commits. Their exact run IDs/status are intentionally not pinned here; fetch live Actions state at session start. PR-head validation remains the acceptance evidence for the merged feature.
 
 ## Recent relevant merges
 - PR #58 → `a185058d14a3866da7cae67193825e94d2f5b0e0`: immutable owned FrameSnapshot adapter.
