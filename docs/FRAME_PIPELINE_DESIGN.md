@@ -249,3 +249,12 @@ build/fpv-frame-fanout-benchmark 100
 ```
 
 The benchmark drains consumer queues synchronously after each publish. It intentionally excludes worker scheduling, capture, transforms, encoder, disk, network and contention; it is a producer-side microbenchmark, not end-to-end latency or target-hardware qualification. CI runs a small diagnostic sample on x86_64 and aarch64 and uploads the CSV-like output as an artifact. Do not compare hosted-runner numbers as if they were physical-board measurements.
+
+
+## Capture timestamp provenance
+
+`VideoFrame::timestamp` remains a microsecond value. The accompanying `FrameTimestampMetadata` preserves the V4L2 timestamp kind (`Unknown`, `Monotonic` or `Copied`) and timestamp source (`Unknown`, `EndOfFrame` or `StartOfExposure`). `Copied` means the driver copied a timestamp from the corresponding output buffer; it does not identify that timestamp's clock domain. `FrameSnapshot` copies this metadata alongside the original timestamp value.
+
+The sample-image fallback marks its generated `steady_clock` timestamp as monotonic and its capture source as unknown. Real V4L2 frames map `v4l2_buffer.flags` without guessing when the driver reports an unknown timestamp kind. Unit tests cover monotonic/SOE, copied/EOF and unknown-kind/EOF cases.
+
+This preserves provenance; it does not convert timestamps into a shared clock, calibrate camera clocks, or prove synchronization between multiple devices. Consumers must not compare timestamps across different or unknown clock domains without an explicit conversion.

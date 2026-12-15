@@ -19,6 +19,7 @@ struct FrameSnapshot {
     int height = 0;
     int pixel_format = 0;
     uint64_t capture_timestamp = 0;
+    FrameTimestampMetadata timestamp_metadata;
     uint32_t sequence = 0;
     bool is_keyframe = false;
     std::shared_ptr<const std::vector<uint8_t>> pixels;
@@ -29,6 +30,7 @@ struct FrameSnapshot {
         snapshot->height = frame.height;
         snapshot->pixel_format = frame.pixel_format;
         snapshot->capture_timestamp = frame.timestamp;
+        snapshot->timestamp_metadata = frame.timestamp_metadata;
         snapshot->sequence = frame.sequence;
         snapshot->is_keyframe = frame.is_keyframe;
         snapshot->pixels =
