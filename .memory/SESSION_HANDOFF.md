@@ -43,3 +43,19 @@ The top-level `USER_HISTORY.md` is the user's independent history, outside `.mem
 - `recovery/pre-memory-implementation-2026-12-15` → `a185058d14a3866da7cae67193825e94d2f5b0e0`
 - `recovery/pre-memory-2026-12-15` → `b7ec5a7dc97613fe0e80fc2762b52ba6560b71d2`
 These are recovery references, not current development branches. Do not reset main automatically.
+
+
+## Updated development handoff — 2026-12-15
+
+Apply the canonical object-oriented and parallel work-package guidance in `docs/DESIGN_PRINCIPLES.md`, `docs/FEATURE_WORK_PACKAGES.md` and `docs/FEATURE_WORK_PACKAGE_TEMPLATE.md`.
+
+Continue independent work while CI runs. A running or failed workflow blocks only its own task and real dependents. Keep shared interface ownership singular, use deterministic fakes/contract tests, and distinguish implementation complete from validation accepted.
+
+### Active work
+- PR #86 / Issue #85: standalone bounded timestamp stereo candidate pairer. Merged as `0e7f9d185b99c0d62dc9fdb373c17e228fdc06c2`; exact-head run #49603528724 passed x86_64, aarch64 and Fedora 45. Issue #85 is closed. Live capture integration remains separate.
+
+### Next safe actions
+1. Inspect the remaining Fedora 45 step for PR #86 and verify the exact head.
+2. If green, review and merge PR #86; close Issue #85 only after acceptance.
+3. Treat live capture integration as a separate work package. Do not silently choose a stereo skew threshold; the caller/configuration must supply an explicit policy.
+4. Continue Issue #32's remaining storage fault, raw/processed recorder semantics and lifecycle qualification independently of stereo work.

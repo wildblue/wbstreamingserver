@@ -58,3 +58,18 @@ Top-level `USER_HISTORY.md` is the user's independent history, separate from ass
 These are recovery references, not current development branches. Never reset main to them as routine recovery.
 
 Open issue snapshot: #16, #17, #18, #19, #20, #21, #29, #30, #32, #35. Refresh live state before acting. Follow `docs/GOVERNANCE.md`; `uncertain` issues remain owner-controlled.
+
+
+## Development-process update — 2026-12-15
+
+The current canonical development method is documented in:
+- `docs/DESIGN_PRINCIPLES.md` — responsibilities, composition, dependency inversion, adapters and explicit object contracts.
+- `docs/FEATURE_WORK_PACKAGES.md` and `docs/FEATURE_WORK_PACKAGE_TEMPLATE.md` — one owner/branch/PR per independent behavior, stable shared contracts and asynchronous validation.
+- `docs/CONTRIBUTING.md` — implementation and validation rules.
+
+### Verified integration milestones
+- PR #81 merged as `5d0d6057a355ae72ac2ac1a4ef1e23cfe957013d`: pure stereo timestamp candidate validator. Exact-head run #49602410981 passed x86_64, aarch64 and Fedora 45; includes equal-timestamp semantics and regression coverage.
+- PR #83 merged as `bdb4a80e6fd7b6344754d6ad0d310868e29faa78`: object-oriented design and parallel work-package documentation. Exact-head runs #49601943725 (build matrix + Fedora) and #49601943736 (documentation validation) passed.
+- PR #84 merged as `805b63a8b745bbe71e3ed3e81d619dbd9f604b74`: recorder segment-open and finalization failure tests. Exact-head run #49602279534 passed x86_64, aarch64 and Fedora 45. Issue #32 remains open for its remaining storage/raw-processed/lifecycle/hardware scope.
+- PR #86 merged as `0e7f9d185b99c0d62dc9fdb373c17e228fdc06c2`: bounded standalone stereo candidate pairer. Exact-head run #49603528724 passed x86_64, aarch64 and Fedora 45. The component is not yet wired into DualCameraManager.
+

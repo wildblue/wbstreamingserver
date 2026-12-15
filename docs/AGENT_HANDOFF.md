@@ -532,3 +532,10 @@ The intermediate PR #42 head/run cited immediately above was superseded by final
 - **Remaining Issue #32:** real filesystem-full/permission/write failures, process interruption/recovery, raw/processed frame fan-out, long storage soak, hardware packet metadata and target-board validation. Keep disk I/O and enhancement off the live stream path.
 - **Remaining Issue #16:** actual WFB-NG transport integration and physical network/target-device measurements.
 - Post-merge main runs #49523317703, #49524262226, #49525076845 and #49526584834 passed x86_64, aarch64 and Fedora 45. No release tag or GitHub Release was created.
+
+
+## Current design and parallel-work references
+
+For new work, read [DESIGN_PRINCIPLES.md](DESIGN_PRINCIPLES.md), [FEATURE_WORK_PACKAGES.md](FEATURE_WORK_PACKAGES.md) and [FEATURE_WORK_PACKAGE_TEMPLATE.md](FEATURE_WORK_PACKAGE_TEMPLATE.md). These are the current canonical guides for responsibilities, narrow interfaces, explicit ownership, independent task boundaries and asynchronous CI.
+
+The historical workstream snapshots below must not override live GitHub state or the current feature work-package model. Continue unrelated work while a task's exact-head CI is running; do not mark that task accepted until its own gates pass.

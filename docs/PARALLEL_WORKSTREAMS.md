@@ -1,5 +1,8 @@
 # Parallel development workstreams
 
+> **Current canonical process (2026-12-15):** Use [DESIGN_PRINCIPLES.md](DESIGN_PRINCIPLES.md), [FEATURE_WORK_PACKAGES.md](FEATURE_WORK_PACKAGES.md) and [FEATURE_WORK_PACKAGE_TEMPLATE.md](FEATURE_WORK_PACKAGE_TEMPLATE.md). Historical snapshots in this file are context only. Live issues, PRs, branch heads and exact-head CI are authoritative. Independent work continues while unrelated CI runs; acceptance remains task-specific.
+
+
 > **Current governance notice (2026-12-15):** Owner delegation has been expanded. Agents may autonomously resolve non-`uncertain` issues, use task-related GitHub Actions write permissions, dispatch relevant workflows in the owner's other repositories, and merge qualified PRs after exact-head CI and review. The previous owner-approval-only merge rule below is obsolete. Issues labeled `uncertain` remain owner-controlled; releases/tags and other approval-boundary actions remain restricted. See [GOVERNANCE.md](GOVERNANCE.md).
 
 
