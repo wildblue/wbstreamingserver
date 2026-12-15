@@ -12,6 +12,7 @@ import argparse
 import csv
 import importlib.util
 import json
+import math
 import os
 import platform
 import resource
@@ -69,7 +70,10 @@ def _numeric_metrics(value: Any, source: str) -> dict[str, float]:
     for key, metric in value.items():
         if isinstance(metric, bool) or not isinstance(metric, (int, float)):
             raise ValueError(f"{source} metric {key!r} is not numeric")
-        result[str(key)] = float(metric)
+        number = float(metric)
+        if not math.isfinite(number):
+            raise ValueError(f"{source} metric {key!r} must be finite")
+        result[str(key)] = number
     return result
 
 
