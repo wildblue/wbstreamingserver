@@ -360,7 +360,8 @@ int main() {
         return 1;
     }
 
-    const bool timestamps_ok = test_reject_invalid_first_packet_timestamps(root);\n    const bool input_boundaries_ok = test_reject_invalid_packets_and_oversize(root);
+    const bool timestamps_ok = test_reject_invalid_first_packet_timestamps(root);
+    const bool input_boundaries_ok = test_reject_invalid_packets_and_oversize(root);
     const bool h264_ok = run_codec("h264", AV_CODEC_ID_H264, root);
     const bool h265_ok = run_codec("h265", AV_CODEC_ID_HEVC, root);
     std::filesystem::remove_all(root, error);
