@@ -204,3 +204,18 @@ This design follows the user's requested *Object-Oriented Analysis and Design fr
 ## Current limitation
 
 The current server still passes a mutable `VideoFrame&` through processing stages and records only encoded packets. This document proposes the next architecture; it does not claim raw/processed fan-out, immutable frame storage, zero-copy or crash-safe frame recording is implemented.
+
+
+## Implemented raw-frame fan-out status
+
+PR #65 adds the first runtime seam described by this design:
+
+- `Server::subscribe_raw_frames(max_frames, max_bytes, overflow_policy)` registers an independent consumer queue.
+- After `VideoCapture::capture_frame()` returns its owned frame, the server publishes the raw snapshot before lens correction, motion detection, object detection and compression.
+- One immutable pixel copy is shared across all active consumer queues for that captured frame. No subscribers means no snapshot copy.
+- Each consumer owns and drains its own `BoundedFrameQueue`; queue count/byte limits, overflow policy and drop metrics are independent.
+- Server shutdown closes current consumer queues after the producer thread exits. Queues retain close-and-drain behavior, waking waiting workers; a later server restart can register fresh queues.
+- Snapshot and delivery failures are contained inside the optional fan-out path and do not propagate through the frame-processing loop.
+
+This is deliberately only the raw-frame branch. It does not add a processed-frame branch, recorder/AI consumer, consumer worker thread, persistent storage path, zero-copy buffer retention, or hardware performance qualification. When subscribers are active, snapshot copying and short queue-lock operations still occur on the frame-processing thread. Measure the impact with representative resolutions, frame rates and consumer counts before enabling production sinks.
+
