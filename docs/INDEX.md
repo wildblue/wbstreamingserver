@@ -31,6 +31,7 @@ This is the authoritative documentation hub for wildblue FPV Streamer.
 ## Persistent engineering memory
 
 - [Persistent engineering memory](../.memory/README.md) — session-independent knowledge, current state, recovery instructions and compressed machine snapshot.
+- [User-directed LTM archive](../.memory/USER_ARCHIVE_INDEX.md) — information the user explicitly asks to preserve, stored as append-only dated entries.
 
 ## Historical documentation
 
