@@ -787,7 +787,7 @@ bool DualCameraManager::capture_stereo_frames(StereoFrame& stereo_frame) {
     auto start_time = std::chrono::high_resolution_clock::now();
     
     if (stereo_config_.enable_stereo) {
-        // Capture from both cameras with synchronization
+        // Capture cameras sequentially; timestamp-based pairing is not implemented yet.
         auto frame1 = camera1_->capture_frame();
         auto frame2 = camera2_->capture_frame();
         
@@ -796,6 +796,10 @@ bool DualCameraManager::capture_stereo_frames(StereoFrame& stereo_frame) {
             return false;
         }
         
+        // Preserve original source timing before converting pixels. This is
+        // provenance only; it does not claim the pair is synchronized.
+        stereo_frame.set_source_timing(*frame1, frame2.get());
+
         // Convert VideoFrame to cv::Mat
         cv::Mat mat1, mat2;
         
@@ -822,6 +826,8 @@ bool DualCameraManager::capture_stereo_frames(StereoFrame& stereo_frame) {
         stereo_frame.right_frame = mat2;
         stereo_frame.timestamp = std::chrono::duration_cast<std::chrono::microseconds>(
             std::chrono::steady_clock::now().time_since_epoch()).count();
+        stereo_frame.timestamp_metadata.kind = FrameTimestampKind::Monotonic;
+        stereo_frame.timestamp_metadata.source = FrameTimestampSource::Unknown;
         stereo_frame.is_valid = !mat1.empty() && !mat2.empty();
         stereo_frame.frame_sequence = frames_captured_.load() + 1;
         
@@ -830,6 +836,7 @@ bool DualCameraManager::capture_stereo_frames(StereoFrame& stereo_frame) {
         
         auto end_time = std::chrono::high_resolution_clock::now();
         auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end_time - start_time);
+        // This is the pair-capture operation duration, not inter-camera skew.
         sync_latency_ms_.store(duration.count() / 1000.0);
         
         return stereo_frame.is_valid;
@@ -853,8 +860,11 @@ bool DualCameraManager::capture_stereo_frames(StereoFrame& stereo_frame) {
         
         stereo_frame.left_frame = mat;
         stereo_frame.right_frame = cv::Mat();
+        stereo_frame.set_source_timing(*frame);
         stereo_frame.timestamp = std::chrono::duration_cast<std::chrono::microseconds>(
             std::chrono::steady_clock::now().time_since_epoch()).count();
+        stereo_frame.timestamp_metadata.kind = FrameTimestampKind::Monotonic;
+        stereo_frame.timestamp_metadata.source = FrameTimestampSource::Unknown;
         stereo_frame.is_valid = !mat.empty();
         stereo_frame.frame_sequence = frames_captured_.load() + 1;
         
@@ -936,6 +946,9 @@ void DualCameraManager::update_stereo_config(const StereoConfig& config) {
 
 void DualCameraManager::frame_sync_worker() {
     Logger::info("Frame synchronization worker started");
+
+    // This worker currently captures the latest frames sequentially. It does
+    // not match camera pairs by timestamp or sequence yet.
     
     while (running_.load()) {
         auto frame1 = camera1_->capture_frame();
