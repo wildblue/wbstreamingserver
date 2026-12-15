@@ -22,6 +22,8 @@ int main() {
     VideoFrame source(640, 480, 7, 123456789ULL, 42);
     source.data = {0, 1, 2, 3, 4, 5};
     source.is_keyframe = true;
+    source.timestamp_metadata.kind = FrameTimestampKind::Monotonic;
+    source.timestamp_metadata.source = FrameTimestampSource::StartOfExposure;
 
     const FrameSnapshotRef snapshot = FrameSnapshot::copy_from(source);
     if (!check(snapshot != nullptr, "snapshot created") ||
@@ -30,6 +32,10 @@ int main() {
         !check(snapshot->capture_timestamp == 123456789ULL, "capture timestamp preserved") ||
         !check(snapshot->sequence == 42, "sequence preserved") ||
         !check(snapshot->is_keyframe, "keyframe metadata preserved") ||
+        !check(snapshot->timestamp_metadata.kind == FrameTimestampKind::Monotonic,
+               "timestamp timestamp kind preserved") ||
+        !check(snapshot->timestamp_metadata.source == FrameTimestampSource::StartOfExposure,
+               "timestamp source preserved") ||
         !check(snapshot->pixels && *snapshot->pixels == source.data, "pixel bytes copied")) {
         return EXIT_FAILURE;
     }
