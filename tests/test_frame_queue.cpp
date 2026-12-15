@@ -109,7 +109,7 @@ bool test_invalid_and_close_behavior() {
                  "invalid and closed pushes are counted as rejected");
 }
 
-bool test_wait_pop_wakes_on_push_and_close() {
+bool test_wait_pop_drains_and_exits_after_close() {
     BoundedFrameQueue queue(2, 8, FrameQueueOverflowPolicy::DropNewest);
     std::atomic<uint32_t> received{0};
     std::thread consumer([&] {
@@ -118,14 +118,14 @@ bool test_wait_pop_wakes_on_push_and_close() {
         auto end = queue.wait_pop();
         if (end) received.store(999);
     });
-    if (!check(queue.try_push(make_frame(50, 4, 50)), "producer can wake waiting consumer")) {
+    if (!check(queue.try_push(make_frame(50, 4, 50)), "producer enqueues frame for consumer")) {
         queue.close();
         consumer.join();
         return false;
     }
     queue.close();
     consumer.join();
-    return check(received.load() == 50, "wait_pop receives frame and exits after close/drain");
+    return check(received.load() == 50, "wait_pop returns queued frame and exits after close/drain");
 }
 }
 
@@ -134,7 +134,7 @@ int main() {
         !test_drop_oldest() ||
         !test_byte_budget_and_oversized_frame() ||
         !test_invalid_and_close_behavior() ||
-        !test_wait_pop_wakes_on_push_and_close()) {
+        !test_wait_pop_drains_and_exits_after_close()) {
         return EXIT_FAILURE;
     }
     std::cout << "Bounded frame queue tests passed\n";
