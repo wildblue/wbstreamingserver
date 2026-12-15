@@ -1,7 +1,7 @@
 # Low-light enhancement model research (Issue #30)
 
 **Status:** Preliminary research; no model selected for production  
-**Updated:** 2026-12-14  
+**Updated:** 2026-12-15  
 **Parent:** [Issue #29 — low-light enhancement and A733 NPU](https://github.com/wildblue/wbstreamingserver/issues/29)  
 **Work package:** [Issue #30 — model, license and dataset benchmark](https://github.com/wildblue/wbstreamingserver/issues/30)
 
