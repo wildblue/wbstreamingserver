@@ -60,7 +60,6 @@ public:
             return false;
         }
 
-        started_.store(true);
         state_.store(State::Running);
         try {
             thread_ = std::thread(&FrameConsumerWorker::run, this);
@@ -69,6 +68,7 @@ public:
             queue_->close();
             throw;
         }
+        started_.store(true);
         return true;
     }
 
