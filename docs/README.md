@@ -14,6 +14,7 @@ The project is in bring-up and validation. CI verifies x86_64 and aarch64 builds
 - [Architecture](ARCHITECTURE.md)
 - [Build and validation status](BUILD_STATUS.md)
 - [Recording recovery and partial files](RECORDING_RECOVERY.md)
+- [Frame pipeline and raw/processed fan-out design](FRAME_PIPELINE_DESIGN.md)
 - [Governance and AI authorization](GOVERNANCE.md)
 - [Four-week development plan](DEVELOPMENT_PLAN.md)
 - [Contribution workflow](CONTRIBUTING.md)
