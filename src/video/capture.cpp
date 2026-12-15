@@ -1127,7 +1127,7 @@ std::unique_ptr<VideoFrame> VideoCapture::create_sample_frame() {
                                                 std::chrono::duration_cast<std::chrono::microseconds>(
                                                     std::chrono::steady_clock::now().time_since_epoch()).count(),
                                                 frame_sequence_++);
-        frame->timestamp_metadata.clock_domain = FrameTimestampClockDomain::Monotonic;
+        frame->timestamp_metadata.kind = FrameTimestampKind::Monotonic;
         frame->timestamp_metadata.source = FrameTimestampSource::Unknown;
         frame->data.resize(total_size);
         
