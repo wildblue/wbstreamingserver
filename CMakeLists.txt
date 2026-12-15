@@ -291,6 +291,12 @@ target_include_directories(fpv-stereo-pairing-config-test PRIVATE ${CMAKE_CURREN
 target_link_libraries(fpv-stereo-pairing-config-test PRIVATE Threads::Threads)
 add_test(NAME stereo-pairing-configuration COMMAND fpv-stereo-pairing-config-test)
 
+# Bounded consumer wait/cancellation policy for stereo pairing.
+add_executable(fpv-stereo-capture-waiter-test tests/test_stereo_capture_waiter.cpp)
+target_include_directories(fpv-stereo-capture-waiter-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(fpv-stereo-capture-waiter-test PRIVATE Threads::Threads)
+add_test(NAME stereo-capture-waiter COMMAND fpv-stereo-capture-waiter-test)
+
 # Bounded per-consumer queue for immutable frame references.
 add_executable(fpv-frame-queue-test tests/test_frame_queue.cpp)
 target_include_directories(fpv-frame-queue-test PRIVATE

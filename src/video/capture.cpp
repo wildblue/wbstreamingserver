@@ -1,6 +1,7 @@
 #include "video/capture.h"
 #include "video/pixel_converter.h"
 #include "video/stereo_capture_coordinator.h"
+#include "video/stereo_capture_waiter.h"
 #include "config/config_manager.h"
 #include "utils/utils.h"
 #include <fcntl.h>
@@ -752,6 +753,7 @@ DualCameraManager::~DualCameraManager() {
 }
 
 bool DualCameraManager::initialize() {
+    capture_stop_requested_.store(false);
     if (stereo_config_.enable_timestamp_pairing) {
         if (!stereo_config_.enable_stereo) {
             Logger::error("Timestamp pairing requires stereo mode to be enabled");
@@ -844,6 +846,7 @@ bool DualCameraManager::initialize() {
 }
 
 void DualCameraManager::shutdown() {
+    capture_stop_requested_.store(true);
     if (running_.load()) {
         stop_capture();
     }
@@ -889,15 +892,11 @@ bool DualCameraManager::capture_stereo_frames(StereoFrame& stereo_frame) {
                 Logger::error("Timestamp pairing is enabled but the coordinator is unavailable");
                 return false;
             }
-            const auto deadline = std::chrono::steady_clock::now() +
-                std::chrono::milliseconds(std::max(0, sync_timeout_ms_.load()));
-            std::optional<StereoFramePair> pair;
-            do {
-                pair = stereo_coordinator_->poll_once();
-                if (pair.has_value()) break;
-                if (std::chrono::steady_clock::now() >= deadline) break;
-                std::this_thread::sleep_for(std::chrono::milliseconds(1));
-            } while (true);
+            const StereoCaptureWaiter waiter;
+            auto pair = waiter.wait_for_pair(
+                *stereo_coordinator_,
+                std::chrono::milliseconds(std::max(0, sync_timeout_ms_.load())),
+                capture_stop_requested_);
             if (!pair.has_value()) {
                 // Timeout is a consumer wait policy, independent of timestamp skew.
                 frames_dropped_++;
@@ -1003,6 +1002,7 @@ void DualCameraManager::start_capture() {
         return;
     }
     
+    capture_stop_requested_.store(false);
     running_ = true;
     
     if (camera1_) {
@@ -1022,11 +1022,10 @@ void DualCameraManager::start_capture() {
 }
 
 void DualCameraManager::stop_capture() {
-    if (!running_.load()) {
+    capture_stop_requested_.store(true);
+    if (!running_.exchange(false)) {
         return;
     }
-    
-    running_ = false;
     
     // Stop frame sync thread
     if (sync_thread_.joinable()) {
