@@ -43,6 +43,7 @@ Older reports in this folder predate the current verification policy. They are r
 
 - [Recording pipeline design](RECORDING_PIPELINE_DESIGN.md) — asynchronous bounded FFmpeg muxer, encoded-output MVP and remaining raw/processed and hardware work (Issue #32).
 - [Recording recovery and partial files](RECORDING_RECOVERY.md) — safe handling of unfinalized segments; no automatic recovery or promotion is implemented yet.
+- [Frame pipeline and raw/processed fan-out design](FRAME_PIPELINE_DESIGN.md) — proposed immutable frame ownership, independent sinks, bounded backpressure and migration plan (Issue #32).
 
 ## Transport design
 
