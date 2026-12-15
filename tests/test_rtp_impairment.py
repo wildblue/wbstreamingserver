@@ -47,6 +47,24 @@ class RtpImpairmentTests(unittest.TestCase):
         self.assertEqual(monitor.metrics["out_of_order_datagrams"], 1)
         self.assertEqual(monitor.metrics["suspected_incomplete_access_units"], 1)
 
+    def test_rfc3550_interarrival_jitter_and_timestamp_wrap(self):
+        monitor = PROXY.PacketSequenceMonitor()
+        monitor.observe({"sequence": 1, "timestamp": 0, "marker": False}, arrival_time=0.0)
+        monitor.observe({"sequence": 2, "timestamp": 9000, "marker": False}, arrival_time=0.11)
+        monitor.observe({"sequence": 3, "timestamp": 18000, "marker": True}, arrival_time=0.23)
+        self.assertAlmostEqual(monitor.metrics["interarrival_jitter_ms"], 1.836, places=2)
+
+        wrapped = PROXY.PacketSequenceMonitor()
+        wrapped.observe(
+            {"sequence": 65535, "timestamp": 0xFFFFFFF0, "marker": False},
+            arrival_time=1.0,
+        )
+        wrapped.observe(
+            {"sequence": 0, "timestamp": 0x00000010, "marker": True},
+            arrival_time=1.0004,
+        )
+        self.assertAlmostEqual(wrapped.metrics["interarrival_jitter_ms"], 0.003, places=3)
+
     def test_deterministic_profile_warmup_and_impairments(self):
         warmup = PROXY.impairment_for(13, 1.0, 2.0)
         self.assertFalse(any((warmup["drop"], warmup["duplicate"], warmup["reorder"])))
