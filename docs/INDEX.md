@@ -41,7 +41,12 @@ Older reports in this folder predate the current verification policy. They are r
 
 ## Recording design
 
-- [Recording pipeline design](RECORDING_PIPELINE_DESIGN.md) — implemented encoded-output MVP, bounded FFmpeg muxer, verified behavior and remaining raw/processed, storage-failure and hardware work (Issue #32).
+- [Recording pipeline design](RECORDING_PIPELINE_DESIGN.md) — asynchronous bounded FFmpeg muxer, encoded-output MVP and remaining raw/processed and hardware work (Issue #32).
+- [Recording recovery and partial files](RECORDING_RECOVERY.md) — safe handling of unfinalized segments; no automatic recovery or promotion is implemented yet.
+
+## Transport design
+
+- [RTP/UDP transport](RTP_TRANSPORT.md) — current tested network path and explicit WFB-NG limitations.
 
 ## AI / low-light research
 
