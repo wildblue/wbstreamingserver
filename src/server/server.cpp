@@ -55,6 +55,7 @@ bool Server::start() {
 
 void Server::stop() {
     if (!running_.load()) {
+        raw_frame_fanout_.close_consumers();
         return;
     }
     
@@ -72,6 +73,10 @@ void Server::stop() {
     if (frame_processing_thread_.joinable()) {
         frame_processing_thread_.join();
     }
+
+    // Wake raw-frame consumer workers after the producer has stopped. The
+    // fan-out remains reusable if this Server instance is started again.
+    raw_frame_fanout_.close_consumers();
 
     // The frame producer is now stopped. Drain queued packets and finalize the
     // active segment before tearing down the remaining server components.
