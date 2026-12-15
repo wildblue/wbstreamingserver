@@ -1,8 +1,10 @@
 #include "video/frame_fanout.h"
 
+#include <atomic>
 #include <cstdlib>
 #include <iostream>
 #include <stdexcept>
+#include <thread>
 #include <vector>
 
 using namespace fpv_streamer;
@@ -72,10 +74,22 @@ bool test_slow_consumer_is_isolated() {
 bool test_close_consumers_allows_resubscribe() {
     FrameFanout fanout;
     auto first = fanout.subscribe(2, 8, FrameQueueOverflowPolicy::DropNewest);
+    std::atomic<bool> received{false};
+    std::atomic<bool> exited{false};
+    std::thread consumer([&] {
+        const auto frame = first->wait_pop();
+        received.store(frame && frame->sequence == 15);
+        const auto end = first->wait_pop();
+        exited.store(!end);
+    });
+
     fanout.publish(make_frame(15, 15));
     fanout.close_consumers();
+    consumer.join();
 
     if (!check(first->stats().closed, "producer shutdown closes existing consumer queue") ||
+        !check(received.load(), "consumer drains accepted frame before shutdown") ||
+        !check(exited.load(), "blocked consumer wakes and exits after queue drain") ||
         !check(fanout.stats().active_consumers == 0, "shutdown clears active subscriptions")) {
         return false;
     }
