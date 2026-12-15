@@ -435,3 +435,17 @@ Exact-run package bundle artifacts:
 I downloaded and inspected both bundles. DEB metadata reports amd64 and arm64 respectively, version 0.0.1, with glibc >= 2.38, FFmpeg 6 SONAME packages and OpenCV 4.6 runtime packages. Package file lists contain the executable, config, systemd unit and documentation. Ubuntu-built RPMs are retained only for `--nodeps` package-manager mechanics and are not dependency-qualified or released. Fedora-native RPM requirements in the exact run include FFmpeg 9 SONAMEs, OpenCV 4.13 SONAMEs and glibc 2.38; the GPL-linked Fedora RPM remains test-only.
 
 This exact-head run supersedes the intermediate-head reference above for PR #42 readiness. The run exercises synthetic/sample-image streaming, not a physical camera, WFB-NG/RF or hardware encoder. Fedora container systemd service activation is not qualified. No release tag or GitHub Release was created.
+
+
+## Verification refresh — 2026-12-15 (PR #42 current exact head)
+
+Current PR head: f2e1318c69c25071179a88b5923aef2fb488dfa5. Exact-head [Actions run #49489443965](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965) completed successfully (pull_request event).
+
+All three jobs and every listed step passed:
+- x86_64 job #152352208905: YAML validation; dependency install; configure/compile; unit, capture and protocol regression tests; DEB/RPM build and metadata; disposable install/upgrade/rollback/config preservation; CLI; H.264/H.265 RTP/UDP decode; impairment/sustained receiver; logs and build artifacts.
+- aarch64 job #152352208399: same full sequence passed.
+- Native Fedora 45 x86_64 job #152353313679: native package build, DNF dependency resolution, install, upgrade, downgrade, configuration preservation, systemd unit syntax verification and erase passed.
+
+Run artifacts (unexpired at inspection): x86_64 package bundle [16855116726](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965/artifacts/16855116726), 315,789 bytes; aarch64 package bundle [16854574203](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965/artifacts/16854574203), 292,277 bytes. Executable artifacts [16855695515](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965/artifacts/16855695515) and [16855131865](https://github.com/wildblue/wbstreamingserver/actions/runs/49489443965/artifacts/16855131865) and E2E/impairment diagnostics were also uploaded.
+
+Fedora lifecycle passed, but the container is not booted with systemd as PID 1; service activation is not qualified. Ubuntu-generated RPM install tests use --nodeps only for package-manager mechanics. Fedora-native RPM remains test-only pending GPL/runtime codec review; aarch64 RPM and RHEL remain unqualified. DEBs target Ubuntu 24.04-era userspace and require glibc 2.38 plus the recorded FFmpeg/OpenCV ABI. This supersedes older PR #42 head/run references above. PR #42 remains open/draft pending final review and merge. No release tag or GitHub Release was created.
