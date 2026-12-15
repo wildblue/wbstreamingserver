@@ -236,6 +236,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--inputs", type=Path, required=True, help="input image or clip directory")
     parser.add_argument("--references", type=Path, help="optional reference directory")
     parser.add_argument("--output", type=Path, required=True, help="directory for results.json/results.csv")
+    parser.add_argument("--device", choices=["cpu"], default="cpu", help="CPU-only; other devices are intentionally unsupported")
     parser.add_argument("--warmup", type=int, default=3)
     parser.add_argument("--limit", type=int, help="optional maximum number of cases")
     args = parser.parse_args(argv)
