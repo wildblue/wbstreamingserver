@@ -16,12 +16,12 @@ constexpr int64_t kRtpClock = 90000;
 
 class FfmpegRecordingMuxer final : public IRecordingMuxer {
 public:
-    ~FfmpegRecordingMuxer() override { close_segment(); }
+    ~FfmpegRecordingMuxer() override { close_segment(false); }
 
     bool open_segment(const std::filesystem::path& final_path,
                       const RecordingMuxerConfig& config,
                       int64_t first_pts) override {
-        if (format_context_ && !close_segment()) {
+        if (format_context_ && !close_segment(false)) {
             return false;
         }
 
@@ -40,7 +40,7 @@ public:
         stream_ = avformat_new_stream(format_context_, nullptr);
         if (!stream_) {
             set_error("Cannot create MPEG-TS video stream");
-            close_segment();
+            close_segment(false);
             return false;
         }
 
@@ -115,19 +115,19 @@ public:
         return true;
     }
 
-    bool close_segment() override {
+    bool close_segment(bool finalize) override {
         if (!format_context_) {
             stream_ = nullptr;
             return true;
         }
 
-        bool success = header_written_;
+        bool success = header_written_ && finalize;
         if (format_context_->pb && !(format_context_->oformat->flags & AVFMT_NOFILE)) {
-            if (!header_written_) {
+            if (finalize && !header_written_) {
                 set_error("Cannot finalize recording segment without a valid muxer header");
                 success = false;
             }
-            const int trailer_result = header_written_ ? av_write_trailer(format_context_) : 0;
+            const int trailer_result = (header_written_ && finalize) ? av_write_trailer(format_context_) : 0;
             if (trailer_result < 0) {
                 set_error("Cannot finalize recording segment: " + ffmpeg_error(trailer_result));
                 success = false;
