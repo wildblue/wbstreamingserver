@@ -11,6 +11,7 @@
 #include <limits>
 #include <sstream>
 #include <system_error>
+#include <utility>
 #include <unistd.h>
 
 namespace fpv_streamer {
