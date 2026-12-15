@@ -102,6 +102,7 @@ add_executable(fpv-streamer
     src/video/compression.cpp
     src/video/stereo_compositor.cpp
     src/recording/video_recorder.cpp
+    src/recording/ffmpeg_recording_muxer.cpp
     src/detection/detection.cpp
     src/web/web_interface.cpp
     src/config/config_manager.cpp
@@ -259,6 +260,7 @@ add_test(NAME rtp-transport-impairment-unit
 add_executable(fpv-video-recorder-test
     tests/test_video_recorder.cpp
     src/recording/video_recorder.cpp
+    src/recording/ffmpeg_recording_muxer.cpp
     src/video/encoder.cpp
     src/utils/logger.cpp
 )
