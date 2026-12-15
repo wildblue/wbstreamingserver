@@ -61,6 +61,8 @@ class PacketSequenceMonitor:
         self.seen = set()
         self.pending_missing = {}
         self.last_timestamp = None
+        self.last_transit = None
+        self.interarrival_jitter_90k = 0.0
         self.last_marker = True
         self.damaged_timestamps = set()
         self.metrics = {
@@ -71,11 +73,23 @@ class PacketSequenceMonitor:
             "timestamp_transitions": 0,
             "access_units": 0,
             "suspected_incomplete_access_units": 0,
+            "interarrival_jitter_ms": 0.0,
         }
 
-    def observe(self, header):
+    def observe(self, header, arrival_time=None):
         seq, timestamp = header["sequence"], header["timestamp"]
         self.metrics["forwarded_datagrams"] += 1
+        if arrival_time is not None:
+            transit = int(arrival_time * 90000) - timestamp
+            if self.last_transit is not None:
+                delta = abs(transit - self.last_transit) % (1 << 32)
+                if delta > (1 << 31):
+                    delta = (1 << 32) - delta
+                self.interarrival_jitter_90k += (delta - self.interarrival_jitter_90k) / 16.0
+            self.last_transit = transit
+            self.metrics["interarrival_jitter_ms"] = round(
+                self.interarrival_jitter_90k / 90.0, 3
+            )
         if seq in self.seen:
             self.metrics["duplicate_datagrams_observed"] += 1
             return
@@ -143,6 +157,7 @@ def run_proxy(args):
     counter = 0
     held = None
     monitor = PacketSequenceMonitor()
+    latency_samples_ms = []
     metrics = {
         "profile": "mild-deterministic",
         "listen_port": args.listen_port,
@@ -154,29 +169,37 @@ def run_proxy(args):
         "injected_duplicates": 0,
         "injected_reorder_pairs": 0,
         "jittered_datagrams": 0,
+        "proxy_latency_samples": 0,
+        "mean_proxy_residence_ms": 0.0,
+        "p95_proxy_residence_ms": 0.0,
+        "max_proxy_residence_ms": 0.0,
     }
 
-    def schedule(data, header, duplicate=False):
+    def schedule(data, header, duplicate=False, received_at=None):
         nonlocal counter
         decision = impairment_for(header["sequence"], time.monotonic() - started,
                                    args.warmup_seconds)
+        if received_at is None:
+            received_at = time.monotonic()
         delay = decision["delay_ms"] / 1000.0
         if delay:
             metrics["jittered_datagrams"] += 1
         counter += 1
-        heapq.heappush(queue, (time.monotonic() + delay, counter, data))
+        heapq.heappush(queue, (time.monotonic() + delay, counter, data, received_at))
         if duplicate:
             counter += 1
-            heapq.heappush(queue, (time.monotonic() + delay, counter, data))
+            heapq.heappush(queue, (time.monotonic() + delay, counter, data, received_at))
             metrics["injected_duplicates"] += 1
 
     def flush_due(force=False):
         while queue and (force or queue[0][0] <= time.monotonic()):
-            _, _, data = heapq.heappop(queue)
+            _, _, data, received_at = heapq.heappop(queue)
             sender.sendto(data, destination)
+            forwarded_at = time.monotonic()
+            latency_samples_ms.append(max(0.0, (forwarded_at - received_at) * 1000.0))
             header = parse_rtp_header(data)
             if header:
-                monitor.observe(header)
+                monitor.observe(header, forwarded_at)
 
     try:
         while not _STOP:
@@ -199,23 +222,32 @@ def run_proxy(args):
                     continue
                 if held is not None:
                     # Send the current datagram before the held one.
-                    schedule(packet, header, decision["duplicate"])
-                    schedule(held[0], held[1])
+                    schedule(packet, header, decision["duplicate"], received_at=now)
+                    schedule(held[0], held[1], received_at=held[2])
                     held = None
                     metrics["injected_reorder_pairs"] += 1
                 else:
-                    schedule(packet, header, decision["duplicate"])
+                    schedule(packet, header, decision["duplicate"], received_at=now)
             if held is not None and now - held[2] >= 0.020:
-                schedule(held[0], held[1])
+                schedule(held[0], held[1], received_at=held[2])
                 held = None
             flush_due()
     finally:
         if held is not None:
-            schedule(held[0], held[1])
+            schedule(held[0], held[1], received_at=held[2])
         flush_due(force=True)
         receiver.close()
         sender.close()
         metrics.update(monitor.metrics)
+        if latency_samples_ms:
+            ordered_latency = sorted(latency_samples_ms)
+            metrics["proxy_latency_samples"] = len(ordered_latency)
+            metrics["mean_proxy_residence_ms"] = round(
+                sum(ordered_latency) / len(ordered_latency), 3
+            )
+            p95_index = int(round((len(ordered_latency) - 1) * 0.95))
+            metrics["p95_proxy_residence_ms"] = round(ordered_latency[p95_index], 3)
+            metrics["max_proxy_residence_ms"] = round(ordered_latency[-1], 3)
         metrics["elapsed_seconds"] = round(time.monotonic() - started, 3)
         output = Path(args.stats_file)
         output.parent.mkdir(parents=True, exist_ok=True)
