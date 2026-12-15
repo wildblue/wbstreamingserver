@@ -169,6 +169,10 @@ def run_proxy(args):
         "injected_duplicates": 0,
         "injected_reorder_pairs": 0,
         "jittered_datagrams": 0,
+        "forwarded_bytes": 0,
+        "forwarded_datagrams_per_second": 0.0,
+        "forwarded_mbps": 0.0,
+        "incomplete_access_unit_rate_percent": 0.0,
         "proxy_latency_samples": 0,
         "mean_proxy_residence_ms": 0.0,
         "p95_proxy_residence_ms": 0.0,
@@ -195,6 +199,7 @@ def run_proxy(args):
         while queue and (force or queue[0][0] <= time.monotonic()):
             _, _, data, received_at = heapq.heappop(queue)
             sender.sendto(data, destination)
+            metrics["forwarded_bytes"] += len(data)
             forwarded_at = time.monotonic()
             latency_samples_ms.append(max(0.0, (forwarded_at - received_at) * 1000.0))
             header = parse_rtp_header(data)
@@ -248,7 +253,19 @@ def run_proxy(args):
             p95_index = int(round((len(ordered_latency) - 1) * 0.95))
             metrics["p95_proxy_residence_ms"] = round(ordered_latency[p95_index], 3)
             metrics["max_proxy_residence_ms"] = round(ordered_latency[-1], 3)
-        metrics["elapsed_seconds"] = round(time.monotonic() - started, 3)
+        elapsed = max(time.monotonic() - started, 0.001)
+        metrics["elapsed_seconds"] = round(elapsed, 3)
+        metrics["forwarded_datagrams_per_second"] = round(
+            metrics.get("forwarded_datagrams", 0) / elapsed, 2
+        )
+        metrics["forwarded_mbps"] = round(
+            metrics["forwarded_bytes"] * 8 / (elapsed * 1_000_000), 3
+        )
+        access_units = metrics.get("access_units", 0)
+        if access_units:
+            metrics["incomplete_access_unit_rate_percent"] = round(
+                metrics.get("suspected_incomplete_access_units", 0) * 100.0 / access_units, 2
+            )
         output = Path(args.stats_file)
         output.parent.mkdir(parents=True, exist_ok=True)
         temporary = output.with_suffix(output.suffix + ".tmp")
