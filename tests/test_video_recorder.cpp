@@ -5,14 +5,208 @@
 #include <libavformat/avformat.h>
 
 #include <algorithm>
+#include <chrono>
+#include <condition_variable>
 #include <filesystem>
 #include <iostream>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <unistd.h>
 
 using namespace fpv_streamer;
 
 namespace {
+
+struct FakeMuxerState {
+    std::mutex mutex;
+    std::condition_variable condition;
+    bool block_first_write = false;
+    bool release_first_write = false;
+    bool first_write_entered = false;
+    bool fail_first_write = false;
+    size_t write_attempts = 0;
+    size_t successful_writes = 0;
+    size_t close_calls = 0;
+    bool last_close_finalize = true;
+    std::string last_error;
+};
+
+class FakeRecordingMuxer final : public IRecordingMuxer {
+public:
+    explicit FakeRecordingMuxer(std::shared_ptr<FakeMuxerState> state)
+        : state_(std::move(state)) {}
+
+    bool open_segment(const std::filesystem::path&, const RecordingMuxerConfig&,
+                      int64_t) override {
+        return true;
+    }
+
+    bool write_packet(const EncodedFrame&, int64_t, int64_t, int64_t) override {
+        std::unique_lock<std::mutex> lock(state_->mutex);
+        ++state_->write_attempts;
+        if (state_->block_first_write && state_->write_attempts == 1) {
+            state_->first_write_entered = true;
+            state_->condition.notify_all();
+            state_->condition.wait(lock, [this] { return state_->release_first_write; });
+        }
+        if (state_->fail_first_write && state_->write_attempts == 1) {
+            state_->last_error = "injected storage write failure";
+            return false;
+        }
+        ++state_->successful_writes;
+        return true;
+    }
+
+    bool close_segment(bool finalize) override {
+        std::lock_guard<std::mutex> lock(state_->mutex);
+        ++state_->close_calls;
+        state_->last_close_finalize = finalize;
+        return true;
+    }
+
+    std::string get_last_error() const override {
+        std::lock_guard<std::mutex> lock(state_->mutex);
+        return state_->last_error;
+    }
+
+private:
+    std::shared_ptr<FakeMuxerState> state_;
+};
+
+EncodedFrame make_test_packet(uint32_t sequence) {
+    EncodedFrame frame;
+    frame.data = {static_cast<uint8_t>(sequence + 1)};
+    frame.codec_id = AV_CODEC_ID_H264;
+    frame.timestamp = static_cast<uint64_t>(sequence) * 3000;
+    frame.pts_90k = static_cast<int64_t>(sequence) * 3000;
+    frame.dts_90k = frame.pts_90k;
+    frame.duration_90k = 3000;
+    frame.sequence = sequence;
+    frame.is_keyframe = sequence == 0;
+    return frame;
+}
+
+bool wait_for_first_write(const std::shared_ptr<FakeMuxerState>& state) {
+    std::unique_lock<std::mutex> lock(state->mutex);
+    return state->condition.wait_for(lock, std::chrono::seconds(5),
+                                     [&state] { return state->first_write_entered; });
+}
+
+void release_first_write(const std::shared_ptr<FakeMuxerState>& state) {
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        state->release_first_write = true;
+    }
+    state->condition.notify_all();
+}
+
+bool test_slow_muxer_queue_backpressure(const std::filesystem::path& output_root) {
+    VideoConfig video;
+    video.width = 320;
+    video.height = 240;
+    video.fps = 30;
+    video.output_encoder = "h264";
+
+    RecordingConfig recording;
+    recording.enable_recording = true;
+    recording.output_directory = (output_root / "slow-muxer").string();
+    recording.format = "mpegts";
+    recording.max_file_size_mb = 0;
+    recording.max_file_duration_sec = 0;
+    recording.queue_max_frames = 2;
+    recording.queue_max_bytes = 4;
+
+    auto state = std::make_shared<FakeMuxerState>();
+    state->block_first_write = true;
+    VideoRecorder recorder(recording, video, std::make_unique<FakeRecordingMuxer>(state));
+    if (!recorder.initialize() || !recorder.enqueue(make_test_packet(0)) ||
+        !wait_for_first_write(state)) {
+        release_first_write(state);
+        recorder.stop();
+        std::cerr << "Slow-muxer worker did not enter its deterministic write gate\n";
+        return false;
+    }
+
+    const bool accepted_one = recorder.enqueue(make_test_packet(1));
+    const bool accepted_two = recorder.enqueue(make_test_packet(2));
+    const bool rejected_three = !recorder.enqueue(make_test_packet(3));
+    const bool queue_bounded = recorder.get_queue_depth() == 2 &&
+                               recorder.get_queue_high_watermark() == 2 &&
+                               recorder.get_frames_dropped() == 1;
+
+    release_first_write(state);
+    recorder.stop();
+
+    if (!accepted_one || !accepted_two || !rejected_three || !queue_bounded ||
+        !recorder.is_healthy() || recorder.get_frames_written() != 3 ||
+        recorder.get_queue_depth() != 0) {
+        std::cerr << "Slow-muxer backpressure mismatch: depth=" << recorder.get_queue_depth()
+                  << " high_water=" << recorder.get_queue_high_watermark()
+                  << " written=" << recorder.get_frames_written()
+                  << " dropped=" << recorder.get_frames_dropped()
+                  << " healthy=" << recorder.is_healthy() << "\n";
+        return false;
+    }
+
+    std::cout << "PASS recorder queue remains bounded while muxer is blocked\n";
+    return true;
+}
+
+bool test_muxer_failure_aborts_partial_segment(const std::filesystem::path& output_root) {
+    VideoConfig video;
+    video.width = 320;
+    video.height = 240;
+    video.fps = 30;
+    video.output_encoder = "h264";
+
+    RecordingConfig recording;
+    recording.enable_recording = true;
+    recording.output_directory = (output_root / "failed-muxer").string();
+    recording.format = "mpegts";
+    recording.max_file_size_mb = 0;
+    recording.max_file_duration_sec = 0;
+    recording.queue_max_frames = 2;
+    recording.queue_max_bytes = 4;
+
+    auto state = std::make_shared<FakeMuxerState>();
+    state->block_first_write = true;
+    state->fail_first_write = true;
+    VideoRecorder recorder(recording, video, std::make_unique<FakeRecordingMuxer>(state));
+    if (!recorder.initialize() || !recorder.enqueue(make_test_packet(0)) ||
+        !wait_for_first_write(state)) {
+        release_first_write(state);
+        recorder.stop();
+        std::cerr << "Failure-injection worker did not enter its write gate\n";
+        return false;
+    }
+
+    const bool queued_one = recorder.enqueue(make_test_packet(1));
+    const bool queued_two = recorder.enqueue(make_test_packet(2));
+    release_first_write(state);
+    recorder.stop();
+
+    bool aborted_without_finalize = false;
+    size_t write_attempts = 0;
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        aborted_without_finalize = state->close_calls > 0 && !state->last_close_finalize;
+        write_attempts = state->write_attempts;
+    }
+    if (!queued_one || !queued_two || recorder.is_healthy() ||
+        recorder.get_frames_written() != 0 || recorder.get_frames_dropped() != 2 ||
+        write_attempts != 1 || !aborted_without_finalize ||
+        recorder.get_last_error().find("injected storage write failure") == std::string::npos) {
+        std::cerr << "Muxer failure was not isolated: written=" << recorder.get_frames_written()
+                  << " dropped=" << recorder.get_frames_dropped()
+                  << " healthy=" << recorder.is_healthy()
+                  << " error=" << recorder.get_last_error() << "\n";
+        return false;
+    }
+
+    std::cout << "PASS recorder aborts failed muxer segment and drops queued packets\n";
+    return true;
+}
 
 bool decode_recording(const std::filesystem::path& path, AVCodecID expected_codec) {
     AVFormatContext* input = nullptr;
@@ -361,9 +555,11 @@ int main() {
     }
 
     const bool timestamps_ok = test_reject_invalid_first_packet_timestamps(root);
+    const bool backpressure_ok = test_slow_muxer_queue_backpressure(root);
+    const bool muxer_failure_ok = test_muxer_failure_aborts_partial_segment(root);
     const bool input_boundaries_ok = test_reject_invalid_packets_and_oversize(root);
     const bool h264_ok = run_codec("h264", AV_CODEC_ID_H264, root);
     const bool h265_ok = run_codec("h265", AV_CODEC_ID_HEVC, root);
     std::filesystem::remove_all(root, error);
-    return timestamps_ok && input_boundaries_ok && h264_ok && h265_ok ? 0 : 1;
+    return timestamps_ok && input_boundaries_ok && backpressure_ok && muxer_failure_ok && h264_ok && h265_ok ? 0 : 1;
 }
