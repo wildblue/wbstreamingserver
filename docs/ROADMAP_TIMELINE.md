@@ -205,3 +205,21 @@ No release tag or GitHub Release was created.
 PR #49 merged `d1043b75c2ba8bd72beabe92b0ac1d166e6fb9d6`, exact-head run #49526511225 passed x86_64/aarch64/Fedora 45. CI impairment proxy reports measured residence latency, p95, RFC 3550 jitter, throughput, recovered late packets and incomplete access-unit rate. x86_64/aarch64 results are 3.154/3.188 ms mean proxy residence, 6.521/6.561 ms p95, 3.33/3.29 ms jitter and 0.449/0.448 Mbps. These are local injected-impairment measurements, not WFB-NG or RF latency. Issue #16 remains open for actual WFB-NG and target-device/network validation.
 
 Post-PR-49 main run #49527208342 was still running when this checkpoint was prepared. No release tag or GitHub Release was created.
+
+
+## Engineering checkpoint — 2026-12-16
+
+
+### Completed since the prior checkpoint
+- Release packaging PR #31 merged (`ac6b2c0653fa2a14372359ea6823b7aa4b7c68c7`); exact-head run [#48006909410](https://github.com/wildblue/wbstreamingserver/actions/runs/48006909410) passed. This adds the experimental release path, not authorization to publish. No release/tag currently exists.
+- Low-light model/license research PR #33 merged (`748ed6296da3dbf443628ca6fb4638366d555fac`); issue #29/#30 remain open pending legally cleared inputs, CPU reference and temporal video benchmark. No A733 NPU claim.
+- Recorder design PR #34 and software encoded-output recorder PR #36 merged. Follow-up PRs #45–#48 added worker-owned muxer boundary, deterministic queue/backpressure, failure, rotation and timestamp tests. Issue #32 remains partial for real filesystem failures, crash recovery, raw/processed fan-out, soak and hardware path.
+- Immutable frame snapshot PR #58 merged (`a185058d14a3866da7cae67193825e94d2f5b0e0`); exact-head [run #49551234303](https://github.com/wildblue/wbstreamingserver/actions/runs/49551234303) passed x86_64/aarch64/Fedora 45. Snapshot owns a copy; this is not zero-copy.
+- Stereo coordinator PR #90 merged as main `dbd8c76501bbe76028b5c66cd74bca8592ebc680`; exact-head [run #49607153885](https://github.com/wildblue/wbstreamingserver/actions/runs/49607153885) passed all three jobs.
+
+### Current gate and next work
+PR #92 adds opt-in timestamp pairing to the dual-camera manager. Its current head `18d6597ff8f5063ea864cfae2a5754ae6711e3b1` has no exact-head checks and is dirty against main; predecessor run #49616739568 passed only older head `2199d321173d5520d9f1d2a733dc1e38dbf04630`. Reconcile branch history, review conversion/config/lifecycle changes, and require fresh exact-head x86_64/aarch64/Fedora 45 validation before merge. Physical camera timing/synchronization remain unqualified.
+
+Current main `dbd8c76501bbe76028b5c66cd74bca8592ebc680` passed push run #49616943652 and scheduled run #49656993326 on x86_64/aarch64/Fedora 45, including package lifecycle, H.264/H.265 RTP decode and impairment checks. These remain synthetic hosted validations. No physical camera, WFB-NG/RF, hardware encoder, A733 NPU or production security qualification is claimed.
+
+No release tag or GitHub Release exists. Fedora RPM distribution remains pending GPL/runtime codec clearance; aarch64 RPM and RHEL are unqualified.
