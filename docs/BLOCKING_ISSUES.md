@@ -376,3 +376,11 @@ PR #58 merged immutable copied frame snapshots; exact-head [run #49551234303](ht
 
 ### Current mainline validation
 Main `dbd8c76501bbe76028b5c66cd74bca8592ebc680` passed exact push run #49616943652 and scheduled run #49656993326 on x86_64, aarch64 and Fedora 45. All jobs and steps completed successfully. These are hosted software/package/loopback tests, not physical camera, RF/WFB-NG, target hardware, A733 NPU or production security qualification.
+
+
+### Issue #32 correction — frame fan-out implementation now exists
+PR #62 merged bounded immutable-frame queues (`ac31fb941bb812be80e36f781cee01e1d446785b`), exact-head [run #49566556963](https://github.com/wildblue/wbstreamingserver/actions/runs/49566556963) passed x86_64/aarch64/Fedora 45. PR #70 merged the combined raw/processed fan-out and generic consumer worker (`51a36b78e0fb360c00f1c15ae6f1483a2535de97`), exact-head [run #49579129492](https://github.com/wildblue/wbstreamingserver/actions/runs/49579129492) passed all three jobs. Raw capture snapshots are published before in-place transforms; processed snapshots are published after transforms and before encode. Each active branch creates one immutable copy per source frame, shared across independent bounded consumer queues. No active subscribers means no copy. PR #72 benchmark correction passed run #49581790892; these hosted measurements are diagnostic only.
+
+This means raw/processed frame fan-out and generic asynchronous sink-worker infrastructure are implemented, not outstanding. Issue #32 remains open for connecting an actual recording sink to raw and/or processed frame subscriptions (current recorder consumes encoded software packets only), real filesystem ENOSPC/permission/write failures, crash/restart recovery policy, long-duration slow-storage soak, and hardware-encoder metadata/target validation. The generic worker cannot forcibly cancel an arbitrary blocking callback, so shutdown behavior for real storage sinks still requires careful design and testing.
+
+PR #53's CPU benchmark harness passed exact-head run #49531528665, but it contains only a synthetic identity adapter and does not implement/select a low-light model or prove image-quality/temporal stability. Keep Issue #29/#30 open.
