@@ -223,3 +223,12 @@ PR #92 adds opt-in timestamp pairing to the dual-camera manager. Its current hea
 Current main `dbd8c76501bbe76028b5c66cd74bca8592ebc680` passed push run #49616943652 and scheduled run #49656993326 on x86_64/aarch64/Fedora 45, including package lifecycle, H.264/H.265 RTP decode and impairment checks. These remain synthetic hosted validations. No physical camera, WFB-NG/RF, hardware encoder, A733 NPU or production security qualification is claimed.
 
 No release tag or GitHub Release exists. Fedora RPM distribution remains pending GPL/runtime codec clearance; aarch64 RPM and RHEL are unqualified.
+
+
+### Frame fan-out and CPU research update — 2026-12-16
+- PR #53 merged the pluggable CPU benchmark harness; exact-head [run #49531528665](https://github.com/wildblue/wbstreamingserver/actions/runs/49531528665) passed x86_64/aarch64/Fedora 45. The synthetic identity adapter validates the harness only; no model is implemented or selected.
+- PR #62 merged bounded immutable-frame queues; exact-head [run #49566556963](https://github.com/wildblue/wbstreamingserver/actions/runs/49566556963) passed all three jobs.
+- PR #70 merged raw/processed frame fan-out and generic consumer worker; exact-head [run #49579129492](https://github.com/wildblue/wbstreamingserver/actions/runs/49579129492) passed all three jobs. The server snapshots raw frames before mutation and processed frames after transforms/before encoding, with independent per-consumer bounded queues. No sink-specific recorder/AI integration is provided yet.
+- PR #72 benchmark correction passed [run #49581790892](https://github.com/wildblue/wbstreamingserver/actions/runs/49581790892); PR #84 muxer open/finalize failure tests passed [run #49602279534](https://github.com/wildblue/wbstreamingserver/actions/runs/49602279534).
+
+Issue #32 remains partial for actual raw/processed recording sink integration, real storage faults, interrupted-process recovery, long slow-storage soak and hardware packet metadata. Issue #29 remains blocked on a legally cleared model/weight/data set, real CPU reference and temporal clip benchmarks; the harness alone does not meet that bar.
