@@ -357,3 +357,30 @@ PR #49 merged as `d1043b75c2ba8bd72beabe92b0ac1d166e6fb9d6`; exact-head [run #49
 These results are loopback impairment-harness measurements, not RF/WFB-NG or end-to-end camera-to-display performance. Real WFB-NG integration, physical network tests and target-device measurements remain open.
 
 Post-PR-49 main run #49527208342 was in progress at this update. No release tag or GitHub Release was created.
+
+
+## Evidence refresh — 2026-12-16
+
+
+### Release/package status
+PR #31 merged as `ac6b2c0653fa2a14372359ea6823b7aa4b7c68c7`; exact-head run [#48006909410](https://github.com/wildblue/wbstreamingserver/actions/runs/48006909410) passed x86_64/aarch64 package build, install/upgrade, CLI and synthetic RTP decode checks. Current exact-main scheduled [run #49656993326](https://github.com/wildblue/wbstreamingserver/actions/runs/49656993326) passed x86_64, aarch64 and Fedora 45. GitHub currently lists no releases. Do not create a tag or publish without explicit release authorization. Fedora RPM distribution remains blocked pending GPL/runtime codec review; aarch64 RPM and RHEL remain unqualified.
+
+### AI / low-light
+PR #33's research documentation is merged. Issue #29 and #30 remain open. No model or dataset is cleared for bundling; source-code licence is not checkpoint/weight/data clearance. CPU reference, golden tests, temporal video stability and benchmark execution with legally cleared inputs remain outstanding. A733 NPU validation requires the exact board image, kernel driver, VIPLite runtime and physical board.
+
+### Recording / frame fan-out
+PR #58 merged immutable copied frame snapshots; exact-head [run #49551234303](https://github.com/wildblue/wbstreamingserver/actions/runs/49551234303) passed x86_64, aarch64 and Fedora 45. This proves the snapshot value/test, not raw/processed fan-out or zero-copy. Issue #32 remains open for actual recorder sink integration using the existing capture-before-mutation fan-out and independently bounded consumer queues, real ENOSPC/permission/write failures, interrupted-process recovery, long slow-storage soak and hardware encoder metadata/target qualification. Preserve live-stream nonblocking behavior.
+
+### Stereo dual-camera integration (additional active PR)
+[PR #92](https://github.com/wildblue/wbstreamingserver/pull/92) head `18d6597ff8f5063ea864cfae2a5754ae6711e3b1` is open but not mergeable (`dirty`). The latest successful workflow [#49616739568](https://github.com/wildblue/wbstreamingserver/actions/runs/49616739568) tested older head `2199d321173d5520d9f1d2a733dc1e38dbf04630`; current head has no check runs. GitHub reports the branch diverged from current main, so rebase/conflict resolution and a fresh exact-head matrix are mandatory. No physical camera qualification.
+
+### Current mainline validation
+Main `dbd8c76501bbe76028b5c66cd74bca8592ebc680` passed exact push run #49616943652 and scheduled run #49656993326 on x86_64, aarch64 and Fedora 45. All jobs and steps completed successfully. These are hosted software/package/loopback tests, not physical camera, RF/WFB-NG, target hardware, A733 NPU or production security qualification.
+
+
+### Issue #32 correction — frame fan-out implementation now exists
+PR #62 merged bounded immutable-frame queues (`ac31fb941bb812be80e36f781cee01e1d446785b`), exact-head [run #49566556963](https://github.com/wildblue/wbstreamingserver/actions/runs/49566556963) passed x86_64/aarch64/Fedora 45. PR #70 merged the combined raw/processed fan-out and generic consumer worker (`51a36b78e0fb360c00f1c15ae6f1483a2535de97`), exact-head [run #49579129492](https://github.com/wildblue/wbstreamingserver/actions/runs/49579129492) passed all three jobs. Raw capture snapshots are published before in-place transforms; processed snapshots are published after transforms and before encode. Each active branch creates one immutable copy per source frame, shared across independent bounded consumer queues. No active subscribers means no copy. PR #72 benchmark correction passed run #49581790892; these hosted measurements are diagnostic only.
+
+This means raw/processed frame fan-out and generic asynchronous sink-worker infrastructure are implemented, not outstanding. Issue #32 remains open for connecting an actual recording sink to raw and/or processed frame subscriptions (current recorder consumes encoded software packets only), real filesystem ENOSPC/permission/write failures, crash/restart recovery policy, long-duration slow-storage soak, and hardware-encoder metadata/target validation. The generic worker cannot forcibly cancel an arbitrary blocking callback, so shutdown behavior for real storage sinks still requires careful design and testing.
+
+PR #53's CPU benchmark harness passed exact-head run #49531528665, but it contains only a synthetic identity adapter and does not implement/select a low-light model or prove image-quality/temporal stability. Keep Issue #29/#30 open.

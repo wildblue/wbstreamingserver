@@ -539,3 +539,25 @@ The intermediate PR #42 head/run cited immediately above was superseded by final
 For new work, read [DESIGN_PRINCIPLES.md](DESIGN_PRINCIPLES.md), [FEATURE_WORK_PACKAGES.md](FEATURE_WORK_PACKAGES.md) and [FEATURE_WORK_PACKAGE_TEMPLATE.md](FEATURE_WORK_PACKAGE_TEMPLATE.md). These are the current canonical guides for responsibilities, narrow interfaces, explicit ownership, independent task boundaries and asynchronous CI.
 
 The historical workstream snapshots below must not override live GitHub state or the current feature work-package model. Continue unrelated work while a task's exact-head CI is running; do not mark that task accepted until its own gates pass.
+
+
+## Live handoff — 2026-12-16
+
+
+- **Repository truth:** default branch `main` is `dbd8c76501bbe76028b5c66cd74bca8592ebc680`. Exact-main push [run #49616943652](https://github.com/wildblue/wbstreamingserver/actions/runs/49616943652) and scheduled [run #49656993326](https://github.com/wildblue/wbstreamingserver/actions/runs/49656993326) both passed x86_64, aarch64 and Fedora 45. Latest run's full job-step lists were inspected; compile, CTest, package metadata/lifecycle, CLI, H.264/H.265 RTP decode, RTP impairment, artifact uploads and cleanup all passed.
+- **Release:** PR #31 merged as `ac6b2c0653fa2a14372359ea6823b7aa4b7c68c7`; exact-head run #48006909410 passed both architectures. Current GitHub release list is empty. Do not tag/publish without separate explicit authorization and green manual-main `v0.0.1` workflow. Fedora RPM is not a distributable product yet; aarch64 RPM/RHEL are unqualified.
+- **AI:** PR #33 research merged as `748ed6296da3dbf443628ca6fb4638366d555fac`; issues #29/#30 remain open. No cleared model weights/data or CPU reference implementation exists. Official Zero-DCE/Zero-DCE++ need written commercial permission; Retinexformer checkpoint rights remain separate from MIT source; no A733 NPU claim without matching runtime and physical board tests.
+- **Recording/frame ownership:** PR #58 merged as `a185058d14a3866da7cae67193825e94d2f5b0e0`; exact-head [run #49551234303](https://github.com/wildblue/wbstreamingserver/actions/runs/49551234303) passed x86_64/aarch64/Fedora 45. Immutable snapshot adapter copies bytes; raw/processed server fan-out and independent bounded consumer queues are implemented by PR #70; actual recorder sink integration and production storage qualification remain distinct work. Issue #32 remains open for real storage faults, process crash recovery, fan-out integration, soak and hardware packet metadata.
+- **Stereo integration:** PR #90 merged as current main; exact-head run #49607153885 passed. PR #92 current head `18d6597ff8f5063ea864cfae2a5754ae6711e3b1` is not validated: only predecessor `2199d321173d5520d9f1d2a733dc1e38dbf04630` passed run #49616739568. Current PR is dirty against main, has no exact-head checks, no formal reviews. Reconcile/rebase before any merge, then run full exact-head matrix and review every changed file. No physical camera or synchronized exposure claim.
+- **No external agent:** no connected desktop device is currently available and no external coding-agent claim is evidenced. Do not report parallel agent work as active.
+- **Next priorities:** keep PR #92 unmerged until conflict and exact-head validation are resolved; independently continue #32 storage-fault/recovery work without overlapping the live frame/encoder interface. Keep live streaming isolated from disk I/O/enhancement. Preserve hardware and RF qualification gates.
+
+
+### Correction: raw/processed frame fan-out is already implemented
+The live GitHub history includes more Issue #32 work than the earlier handoff section stated:
+- PR #53 CPU benchmark harness merged as `d5c2b74a58f4c51444ada6dd4c63888b32234bbd`, exact-head run #49531528665 passed. Synthetic identity adapter only; no real low-light model is implemented or selected.
+- PR #62 bounded frame queue merged as `ac31fb941bb812be80e36f781cee01e1d446785b`, exact-head run #49566556963 passed.
+- PR #70 combined raw/processed fan-out and generic consumer worker merged as `51a36b78e0fb360c00f1c15ae6f1483a2535de97`, exact-head run #49579129492 passed. Server publishes raw snapshot before in-place transforms and processed snapshot after transforms/before encode; each branch owns independent bounded consumer queues and drop budgets. Copies are shared within a branch; no subscribers means no snapshot copy. Copy and queue operations still run on the producer thread, so measure before enabling sinks at target resolutions/FPS.
+- PR #72 fan-out benchmark metrics passed run #49581790892. PR #84 muxer open/finalize failure tests passed run #49602279534.
+
+Issue #32 remains open, but do not describe raw/processed fan-out as unimplemented. The remaining gap is sink integration and production-grade storage/recovery validation: no raw/processed recording sink consumes these queues yet; actual ENOSPC/permission/write faults, process-crash recovery, slow-storage soak, and hardware-encoder packet metadata remain outstanding. The existing VideoRecorder records processed software-encoded H.264/H.265 packets.
