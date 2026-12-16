@@ -484,3 +484,23 @@ The local deterministic RTP impairment proxy now reports proxy residence mean/p9
 Post-PR-49 main run [#49527208342](https://github.com/wildblue/wbstreamingserver/actions/runs/49527208342) was still in progress when this update was prepared; verify its exact-main result before treating it as passed.
 
 No release tag or GitHub Release was created.
+
+
+## Live evidence refresh — 2026-12-16
+
+
+### Current mainline
+- Main is `dbd8c76501bbe76028b5c66cd74bca8592ebc680` (PR #90 merge). Exact post-merge push [run #49616943652](https://github.com/wildblue/wbstreamingserver/actions/runs/49616943652) passed x86_64, aarch64 and Fedora 45 native RPM qualification. The scheduled exact-main [run #49656993326](https://github.com/wildblue/wbstreamingserver/actions/runs/49656993326) also passed all three jobs and all steps: configure, compile, CTest, diagnostic frame-fanout benchmark, DEB/RPM build and metadata, install/upgrade/rollback/config preservation, CLI smoke test, H.264/H.265 RTP receiver decode, RTP impairment/sustained receiver, artifact upload and cleanup.
+- Run #49656993326 uploaded x86_64/aarch64 executable, package, UDP E2E, RTP impairment and frame-fanout diagnostic artifacts. Artifact SHA-256 values are retained by Actions; artifacts are temporary CI outputs, not a published release.
+
+### Recent merged milestones
+- PR #31 merged as `ac6b2c0653fa2a14372359ea6823b7aa4b7c68c7`; exact-head [run #48006909410](https://github.com/wildblue/wbstreamingserver/actions/runs/48006909410) passed x86_64 and aarch64 package builds, lifecycle smoke tests, H.264/H.265 receiver decode and RTP impairment. Package artifacts were uploaded. Release list currently empty: no tag or GitHub Release has been published. Intended manual release remains from main with `v0.0.1`, only after explicit release authorization and green tag workflow.
+- PR #33 merged as `748ed6296da3dbf443628ca6fb4638366d555fac`. Research only: official Zero-DCE/Zero-DCE++ remain non-commercial; Retinexformer source MIT does not clear checkpoints; third-party reimplementation weights/data need independent clearance. Issues #29/#30 remain open; no model/data bundle or CPU reference is accepted.
+- PR #34 merged as `a17827abbd2886ff2b72c33b1842f205961f598f`; PR #36 recorder implementation merged as `3de312c3a5a1808f258463d4b66ccb42b34f9ef9`. Recorder is the bounded asynchronous software-encoded H.264/H.265 MPEG-TS path; queue, muxer, rotation and synthetic fault tests have since expanded in PRs #45–#48. Issue #32 remains partial for real filesystem faults, crash recovery, raw/processed fan-out, long storage soak and hardware metadata/board qualification.
+- PR #58 immutable captured-frame snapshot adapter merged as `a185058d14a3866da7cae67193825e94d2f5b0e0`. Exact-head [run #49551234303](https://github.com/wildblue/wbstreamingserver/actions/runs/49551234303) passed x86_64, aarch64 and Fedora 45; includes snapshot CTest, package lifecycle, H.264/H.265 decode and RTP impairment. It copies pixels into immutable owned storage; no zero-copy or raw/processed recording claim.
+- PR #90 coordinator core merged as current main `dbd8c76501bbe76028b5c66cd74bca8592ebc680`. Exact-head [run #49607153885](https://github.com/wildblue/wbstreamingserver/actions/runs/49607153885) passed x86_64, aarch64 and Fedora 45.
+
+### Current open integration PR
+- [PR #92](https://github.com/wildblue/wbstreamingserver/pull/92), head `18d6597ff8f5063ea864cfae2a5754ae6711e3b1`, integrates opt-in timestamp pairing into the dual-camera manager. Its predecessor run [#49616739568](https://github.com/wildblue/wbstreamingserver/actions/runs/49616739568) passed all steps, but tested older head `2199d321173d5520d9f1d2a733dc1e38dbf04630`, not the current head. Current head has no check runs and is pending; GitHub reports `mergeable_state=dirty` because its branch diverges from main. It has no formal review submissions or inline review threads. Do not merge until the branch is reconciled, exact-head CI and all jobs pass, and diff review is complete. No physical camera qualification is implied.
+
+RPM caveat remains: Fedora 45 native lifecycle is CI-tested, but RPM distribution remains test-only pending GPL/runtime codec review; aarch64 RPM and RHEL are not qualified. Ubuntu 24.04-built package ABI limitations remain. No release tag or GitHub Release was created.
