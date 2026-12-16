@@ -551,3 +551,13 @@ The historical workstream snapshots below must not override live GitHub state or
 - **Stereo integration:** PR #90 merged as current main; exact-head run #49607153885 passed. PR #92 current head `18d6597ff8f5063ea864cfae2a5754ae6711e3b1` is not validated: only predecessor `2199d321173d5520d9f1d2a733dc1e38dbf04630` passed run #49616739568. Current PR is dirty against main, has no exact-head checks, no formal reviews. Reconcile/rebase before any merge, then run full exact-head matrix and review every changed file. No physical camera or synchronized exposure claim.
 - **No external agent:** no connected desktop device is currently available and no external coding-agent claim is evidenced. Do not report parallel agent work as active.
 - **Next priorities:** keep PR #92 unmerged until conflict and exact-head validation are resolved; independently continue #32 storage-fault/recovery work without overlapping the live frame/encoder interface. Keep live streaming isolated from disk I/O/enhancement. Preserve hardware and RF qualification gates.
+
+
+### Correction: raw/processed frame fan-out is already implemented
+The live GitHub history includes more Issue #32 work than the earlier handoff section stated:
+- PR #53 CPU benchmark harness merged as `d5c2b74a58f4c51444ada6dd4c63888b32234bbd`, exact-head run #49531528665 passed. Synthetic identity adapter only; no real low-light model is implemented or selected.
+- PR #62 bounded frame queue merged as `ac31fb941bb812be80e36f781cee01e1d446785b`, exact-head run #49566556963 passed.
+- PR #70 combined raw/processed fan-out and generic consumer worker merged as `51a36b78e0fb360c00f1c15ae6f1483a2535de97`, exact-head run #49579129492 passed. Server publishes raw snapshot before in-place transforms and processed snapshot after transforms/before encode; each branch owns independent bounded consumer queues and drop budgets. Copies are shared within a branch; no subscribers means no snapshot copy. Copy and queue operations still run on the producer thread, so measure before enabling sinks at target resolutions/FPS.
+- PR #72 fan-out benchmark metrics passed run #49581790892. PR #84 muxer open/finalize failure tests passed run #49602279534.
+
+Issue #32 remains open, but do not describe raw/processed fan-out as unimplemented. The remaining gap is sink integration and production-grade storage/recovery validation: no raw/processed recording sink consumes these queues yet; actual ENOSPC/permission/write faults, process-crash recovery, slow-storage soak, and hardware-encoder packet metadata remain outstanding. The existing VideoRecorder records processed software-encoded H.264/H.265 packets.
