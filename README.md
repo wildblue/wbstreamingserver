@@ -2,36 +2,37 @@
 
 An in-development C++ video streaming server for Linux systems, with FPV use as the long-term target. This README separates verified behavior from planned features.
 
-## Current status — 8 December 2026
+## Current status — 16 December 2026
 
-- [x] Native x86_64 and aarch64 CMake builds.
-- [x] CTest suites for RTP packetizers, V4L2 pixel conversion, web request/security regressions and RTP impairment accounting.
-- [x] Actual server → FFmpeg software encoder → H.264 RTP/UDP → FFmpeg receiver decode.
-- [x] Actual server → FFmpeg software encoder → H.265 RTP/UDP → FFmpeg receiver decode.
-- [x] Eight-second deterministic RTP impairment session with injected loss, duplication, reordering and jitter.
-- [x] CI artifacts and diagnostic logs on both architectures.
-- [ ] Physical V4L2 camera qualification.
-- [ ] WFB-NG interoperability and real RF validation.
-- [ ] Hardware encoder qualification on a named board.
-- [ ] Authentication/session/CSRF completion for the management API.
-- [ ] Validated package install/upgrade/rollback and first public release.
-- [ ] Low-light AI enhancement and A733 NPU inference.
+Latest exact-main scheduled validation: [Actions run #49656993326](https://github.com/wildblue/wbstreamingserver/actions/runs/49656993326), source commit `dbd8c76501bbe76028b5c66cd74bca8592ebc680`. x86_64, aarch64 and Fedora 45 jobs passed configure, compilation, CTest, package build/metadata and install/upgrade/rollback/configuration-preservation tests, CLI smoke test, H.264/H.265 RTP/UDP receiver decode, RTP impairment/sustained receiver tests and artifact uploads.
 
-Latest mainline CI: [run #181](https://github.com/wildblue/wbstreamingserver/actions/runs/47950482675), exact commit `69a1ad30721b346464c82087cf14e9bc7b0e2c87`. Both x86_64 and aarch64 passed dependency installation, configure, compilation, all CTests, CLI smoke test, H.264/H.265 receiver decode, the impaired RTP receiver test, diagnostics and build artifact uploads.
+### Implemented and CI-tested
 
-## What is currently implemented
+- Native x86_64 and aarch64 builds, CTest suites and hosted package lifecycle tests.
+- H.264/H.265 FFmpeg software encoding, RTP packetization over ordinary UDP and FFmpeg receiver decode; deterministic loopback impairment tests.
+- Experimental DEB packages for amd64 and arm64. They target Ubuntu 24.04-era dependencies (including glibc 2.38, FFmpeg 6 and OpenCV 4.6); other distro baselines are not qualified.
+- A bounded asynchronous software-encoded H.264/H.265 MPEG-TS recorder, packet queue, `.partial` finalization semantics and synthetic muxer/backpressure/rotation/failure tests.
+- Immutable frame snapshots, bounded per-consumer queues, raw-frame fan-out before transforms, processed-frame fan-out after transforms, and a generic asynchronous consumer-worker seam. No raw/processed recorder sink is wired yet.
+- Capture timestamp provenance, timestamp compatibility validation, bounded stereo candidate pairing and an injectable dual-source coordinator.
 
-The repository contains a C++ server, V4L2 single-planar capture and pixel conversion, sample-image fallback, FFmpeg software encoding, H.264/H.265 RTP packetization over ordinary UDP, a loopback-only web-management subsystem with parser hardening, and CI integration tests.
+### Partial, experimental or not qualified
 
-**Important boundaries:**
+- Dual-camera timestamp-pairing integration is under review in [PR #92](https://github.com/wildblue/wbstreamingserver/pull/92). Its current head is not validated and the branch is dirty against main; no physical camera synchronization claim is made.
+- The CPU low-light benchmark harness exists, but its test adapter is synthetic identity. No cleared model/weights/dataset, real CPU enhancement reference, temporal-stability results or Allwinner A733 NPU runtime validation exists.
+- Fedora 45 native RPM build/dependency/install tests pass in CI, but no RPM binary is distributed pending licensing/runtime codec review. aarch64 RPM and RHEL are unqualified.
+- Web management remains localhost-only pending authentication/session/CSRF and deployment threat-model completion.
+- The recorder still records processed software-encoded packets, not raw/processed frame snapshots; real filesystem exhaustion/permission faults, crash recovery, long slow-storage soak and hardware encoder metadata qualification remain open.
 
-- RTP/UDP is ordinary IP transport; it is not WFB-NG.
-- The impairment test is a short deterministic loopback test, not retransmission/FEC, long-duration soak, receiver recovery or RF qualification.
-- Hosted aarch64 CI is not validation of a specific ARM board.
-- Hardware encoder paths are not qualified; software FFmpeg is the verified baseline.
-- Physical cameras, multi-planar V4L2, compressed H.264 camera input and board-specific media stacks remain open.
-- Web management must remain localhost-only until authentication, sessions, CSRF and deployment security are complete.
-- Recording and low-light enhancement are not yet qualified product features.
+### Not implemented or hardware-unverified
+
+- Physical V4L2 camera qualification.
+- WFB-NG interoperability, real RF tests, FEC and end-to-end flight validation.
+- Hardware encoder qualification on a named board.
+- A733 NPU inference and model distribution.
+- Production management API security.
+- A public release or stable production-readiness claim.
+
+No GitHub Release or `v0.0.1` tag exists. The manual release workflow must be dispatched from `main` with `v0.0.1`; it creates the tag only after both architecture package/test jobs and the native Fedora 45 RPM qualification pass. Publication still requires separate explicit owner authorization.
 
 ## Build from source (Ubuntu / Debian)
 
@@ -51,7 +52,7 @@ ctest --test-dir build --output-on-failure
 
 ## Packages and releases
 
-The project is adding native DEB and RPM packages for amd64 and arm64. The first intended version is **v0.0.1**. The release workflow and package install/upgrade checks are still under review; no first release is published yet.
+Experimental amd64 and arm64 DEB packages are built and lifecycle-tested in CI. RPM packages are test-only and are not shipped. The first intended release is **v0.0.1**, but no release tag or GitHub Release exists; publication requires separate owner authorization and the release workflow gates described in [the package guide](docs/RELEASING.md).
 
 See [Linux package and release guide](docs/RELEASING.md) and the [visual development timeline](docs/ROADMAP_TIMELINE.md).
 
