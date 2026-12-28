@@ -801,24 +801,12 @@ bool DualCameraManager::initialize() {
         }
         
         if (!cam1_success) {
-            if (stereo_config_.enable_timestamp_pairing) {
-                Logger::error("Timestamp pairing requires a live non-blocking camera 1 source; sample fallback is not eligible");
-                if (camera1_) camera1_->stop();
-                if (camera2_) camera2_->stop();
-                return false;
-            }
             Logger::warn("Camera 1 not available, using sample images");
             camera1_->set_use_sample_images(true);
             cam1_success = camera1_->initialize();
         }
         
         if (!cam2_success) {
-            if (stereo_config_.enable_timestamp_pairing) {
-                Logger::error("Timestamp pairing requires a live non-blocking camera 2 source; sample fallback is not eligible");
-                if (camera1_) camera1_->stop();
-                if (camera2_) camera2_->stop();
-                return false;
-            }
             Logger::warn("Camera 2 not available, using sample images");
             camera2_->set_use_sample_images(true);
             cam2_success = camera2_->initialize();
