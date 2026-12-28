@@ -1,5 +1,6 @@
 #include "video/capture.h"
 #include "video/pixel_converter.h"
+#include "video/stereo_capture_policy.h"
 #include "video/stereo_capture_coordinator.h"
 #include "video/stereo_capture_waiter.h"
 #include "config/config_manager.h"
@@ -781,7 +782,19 @@ bool DualCameraManager::initialize() {
         
         bool cam1_success = camera1_->initialize();
         bool cam2_success = camera2_->initialize();
-        
+
+        // initialize() can succeed after silently selecting sample-image fallback.
+        if (stereo_config_.enable_timestamp_pairing &&
+            !timestamp_pairing_sources_are_live(
+                cam1_success, camera1_->is_using_sample_images(),
+                cam2_success, camera2_->is_using_sample_images())) {
+            Logger::error("Timestamp pairing requires two live camera sources; sample fallback is not eligible");
+            camera1_->stop();
+            camera2_->stop();
+            healthy_.store(false);
+            return false;
+        }
+
         if (!cam1_success && !cam2_success) {
             Logger::error("Failed to initialize both cameras");
             return false;
