@@ -302,6 +302,30 @@ add_executable(fpv-stereo-capture-policy-test tests/test_stereo_capture_policy.c
 target_include_directories(fpv-stereo-capture-policy-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 add_test(NAME stereo-capture-source-eligibility COMMAND fpv-stereo-capture-policy-test)
 
+# Manager-level regression: initialize() succeeds via sample fallback, but
+# timestamp-pairing startup must reject the synthetic sources.
+add_executable(fpv-stereo-manager-fallback-test
+    tests/test_stereo_manager_fallback.cpp
+    src/video/capture.cpp
+    src/video/pixel_converter.cpp
+    src/config/config_manager.cpp
+    src/utils/logger.cpp
+)
+target_include_directories(fpv-stereo-manager-fallback-test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${V4L2_INCLUDE_DIRS}
+    ${JSON_INCLUDE_DIRS}
+    ${OpenCV_INCLUDE_DIRS}
+)
+target_link_libraries(fpv-stereo-manager-fallback-test
+    ${V4L2_LIBRARIES}
+    ${JSON_LIBRARIES}
+    ${OpenCV_LIBS}
+    Threads::Threads
+    m pthread dl
+)
+add_test(NAME stereo-manager-sample-fallback COMMAND fpv-stereo-manager-fallback-test)
+
 # Bounded per-consumer queue for immutable frame references.
 add_executable(fpv-frame-queue-test tests/test_frame_queue.cpp)
 target_include_directories(fpv-frame-queue-test PRIVATE
