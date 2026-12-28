@@ -297,6 +297,11 @@ target_include_directories(fpv-stereo-capture-waiter-test PRIVATE ${CMAKE_CURREN
 target_link_libraries(fpv-stereo-capture-waiter-test PRIVATE Threads::Threads)
 add_test(NAME stereo-capture-waiter COMMAND fpv-stereo-capture-waiter-test)
 
+# Timestamp pairing must reject successful sample-image fallback initialization.
+add_executable(fpv-stereo-capture-policy-test tests/test_stereo_capture_policy.cpp)
+target_include_directories(fpv-stereo-capture-policy-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+add_test(NAME stereo-capture-source-eligibility COMMAND fpv-stereo-capture-policy-test)
+
 # Bounded per-consumer queue for immutable frame references.
 add_executable(fpv-frame-queue-test tests/test_frame_queue.cpp)
 target_include_directories(fpv-frame-queue-test PRIVATE
