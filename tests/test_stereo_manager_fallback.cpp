@@ -10,6 +10,8 @@ int main() {
     video.device_path = "/dev/wbstreamer-no-such-camera-left";
     video.width = 64;
     video.height = 64;
+    video.camera2_width = 64;
+    video.camera2_height = 64;
     video.fps = 30;
 
     StereoConfig stereo;
