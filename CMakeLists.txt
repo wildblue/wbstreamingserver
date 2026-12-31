@@ -281,6 +281,51 @@ target_include_directories(fpv-stereo-capture-coordinator-test PRIVATE ${CMAKE_C
 target_link_libraries(fpv-stereo-capture-coordinator-test PRIVATE Threads::Threads)
 add_test(NAME stereo-capture-coordinator COMMAND fpv-stereo-capture-coordinator-test)
 
+# Stereo pairing configuration defaults and key-value file round-trip.
+add_executable(fpv-stereo-pairing-config-test
+    tests/test_stereo_pairing_config.cpp
+    src/config/config_manager.cpp
+    src/utils/logger.cpp
+)
+target_include_directories(fpv-stereo-pairing-config-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(fpv-stereo-pairing-config-test PRIVATE Threads::Threads)
+add_test(NAME stereo-pairing-configuration COMMAND fpv-stereo-pairing-config-test)
+
+# Bounded consumer wait/cancellation policy for stereo pairing.
+add_executable(fpv-stereo-capture-waiter-test tests/test_stereo_capture_waiter.cpp)
+target_include_directories(fpv-stereo-capture-waiter-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(fpv-stereo-capture-waiter-test PRIVATE Threads::Threads)
+add_test(NAME stereo-capture-waiter COMMAND fpv-stereo-capture-waiter-test)
+
+# Timestamp pairing must reject successful sample-image fallback initialization.
+add_executable(fpv-stereo-capture-policy-test tests/test_stereo_capture_policy.cpp)
+target_include_directories(fpv-stereo-capture-policy-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+add_test(NAME stereo-capture-source-eligibility COMMAND fpv-stereo-capture-policy-test)
+
+# Manager-level regression: initialize() succeeds via sample fallback, but
+# timestamp-pairing startup must reject the synthetic sources.
+add_executable(fpv-stereo-manager-fallback-test
+    tests/test_stereo_manager_fallback.cpp
+    src/video/capture.cpp
+    src/video/pixel_converter.cpp
+    src/config/config_manager.cpp
+    src/utils/logger.cpp
+)
+target_include_directories(fpv-stereo-manager-fallback-test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${V4L2_INCLUDE_DIRS}
+    ${JSON_INCLUDE_DIRS}
+    ${OpenCV_INCLUDE_DIRS}
+)
+target_link_libraries(fpv-stereo-manager-fallback-test
+    ${V4L2_LIBRARIES}
+    ${JSON_LIBRARIES}
+    ${OpenCV_LIBS}
+    Threads::Threads
+    m pthread dl
+)
+add_test(NAME stereo-manager-sample-fallback COMMAND fpv-stereo-manager-fallback-test)
+
 # Bounded per-consumer queue for immutable frame references.
 add_executable(fpv-frame-queue-test tests/test_frame_queue.cpp)
 target_include_directories(fpv-frame-queue-test PRIVATE
