@@ -55,7 +55,7 @@ int main() {
 
     const auto rejects_skew = [&](const std::string& value) {
         std::ofstream file(input, std::ios::trunc);
-        file << "stereo.max_pair_skew_us=" << value << "\\n";
+        file << "stereo.max_pair_skew_us=" << value << "\n";
         file.close();
         ConfigManager invalid;
         return !invalid.load_from_file(input);
