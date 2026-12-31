@@ -3,11 +3,29 @@
 #include <iostream>
 #include <fstream>
 #include <algorithm>
+#include <limits>
 #include <sstream>
+#include <stdexcept>
 #include <unistd.h>
 #include <sys/utsname.h>
 
 namespace fpv_streamer {
+
+namespace {
+bool parse_unsigned_decimal(const std::string& text, std::uint64_t& result) noexcept {
+    if (text.empty()) return false;
+    std::uint64_t value = 0;
+    constexpr auto maximum = std::numeric_limits<std::uint64_t>::max();
+    for (const unsigned char character : text) {
+        if (character < '0' || character > '9') return false;
+        const std::uint64_t digit = static_cast<std::uint64_t>(character - '0');
+        if (value > (maximum - digit) / 10) return false;
+        value = value * 10 + digit;
+    }
+    result = value;
+    return true;
+}
+} // namespace
 
 ConfigManager::ConfigManager() {
     load_defaults();
@@ -140,7 +158,12 @@ bool ConfigManager::load_from_file(const std::string& file_path) {
             } else if (key == "stereo.timestamp_pairing") {
                 stereo_config_.enable_timestamp_pairing = (value == "true");
             } else if (key == "stereo.max_pair_skew_us") {
-                stereo_config_.max_pair_skew_us = static_cast<std::uint64_t>(std::stoull(value));
+                std::uint64_t parsed_skew = 0;
+                if (!parse_unsigned_decimal(value, parsed_skew)) {
+                    throw std::invalid_argument(
+                        "stereo.max_pair_skew_us must be a non-empty unsigned decimal integer");
+                }
+                stereo_config_.max_pair_skew_us = parsed_skew;
             } else if (key == "stereo.pair_queue_capacity") {
                 stereo_config_.pair_queue_capacity = static_cast<std::size_t>(std::stoull(value));
             } else if (key == "stereo.pair_wait_timeout_ms") {

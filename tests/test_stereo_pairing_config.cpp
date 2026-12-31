@@ -44,8 +44,6 @@ int main() {
     if (!check(configured.save_to_file(output), "pairing configuration saves")) return EXIT_FAILURE;
     std::ifstream saved(output);
     const std::string content((std::istreambuf_iterator<char>(saved)), std::istreambuf_iterator<char>());
-    std::remove(input.c_str());
-    std::remove(output.c_str());
     if (!check(content.find("stereo.timestamp_pairing=true") != std::string::npos,
                "timestamp pairing opt-in round-trips") ||
         !check(content.find("stereo.max_pair_skew_us=0") != std::string::npos,
@@ -54,6 +52,23 @@ int main() {
                "queue capacity round-trips") ||
         !check(content.find("stereo.pair_wait_timeout_ms=23") != std::string::npos,
                "consumer timeout round-trips")) return EXIT_FAILURE;
+
+    const auto rejects_skew = [&](const std::string& value) {
+        std::ofstream file(input, std::ios::trunc);
+        file << "stereo.max_pair_skew_us=" << value << "\\n";
+        file.close();
+        ConfigManager invalid;
+        return !invalid.load_from_file(input);
+    };
+    if (!check(rejects_skew("-1"), "negative skew is rejected") ||
+        !check(rejects_skew("100us"), "trailing characters are rejected") ||
+        !check(rejects_skew("18446744073709551616"), "uint64 overflow is rejected")) {
+        std::remove(input.c_str());
+        std::remove(output.c_str());
+        return EXIT_FAILURE;
+    }
+    std::remove(input.c_str());
+    std::remove(output.c_str());
 
     std::cout << "Stereo pairing configuration tests passed\n";
     return EXIT_SUCCESS;
